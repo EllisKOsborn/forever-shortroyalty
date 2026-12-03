@@ -37,7 +37,8 @@ bridged to the addon only by copy and paste.
   `docs/design/v0.18/index.html` + `tokens.css` (Hallmark custom direction:
   spec-sheet figures, gold = chosen, red = needs fixing, Michroma + Hanken
   Grotesk, no cards, cut-corner primary button; owner round 2: **keep the
-  sidebar on the left, with a glass-like gradient**, `--glass-*` tokens); pictures `docs/design/v0.18/*.png` (`compare-*` = now vs
+  sidebar on the left, with a glass-like gradient**; round 3: glass in plum from the crest's
+  pink #F06BB0, softer; `--glass-*` tokens); pictures `docs/design/v0.18/*.png` (`compare-*` = now vs
   proposed). Plan, hex tokens, port steps and owner questions:
   `docs/proposals/v0.18-redesign.md`. **Nothing built in Lua; waiting on
   the owner.** Skills Hallmark and Astryx are committed in
