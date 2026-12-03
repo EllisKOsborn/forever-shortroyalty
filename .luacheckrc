@@ -25,7 +25,9 @@ read_globals = {
 	-- Frames & UI
 	"CreateFrame", "UIParent", "GameTooltip", "Minimap", "DEFAULT_CHAT_FRAME", "GameFontNormal",
 	"CreateColor", "BackdropTemplateMixin", "UIPanelCloseButton", "STANDARD_TEXT_FONT",
-	"PlaySound", "SOUNDKIT", "IsShiftKeyDown", "IsAltKeyDown", "SendChatMessage", "C_UI", "ReloadUI", "IsControlKeyDown", "ChatEdit_InsertLink",
+	"PlaySound", "SOUNDKIT", "IsShiftKeyDown", "IsAltKeyDown", "SendChatMessage",
+	"RandomRoll", "UnitIsUnit", "GetMasterLootCandidate", "GiveMasterLoot", "CheckInteractDistance", "InitiateTrade",
+	"GetUnitName", "C_Container", "ClickTradeButton", "CursorHasItem", "ClearCursor", "C_UI", "ReloadUI", "IsControlKeyDown", "ChatEdit_InsertLink",
 	"ChatFrame_SendTell", "ChatFrame_OpenChat", "ChatFrame_AddMessageEventFilter", "ChatFrameUtil", "HandleModifiedItemClick", "GetCursorPosition",
 	"RAID_CLASS_COLORS", "ITEM_QUALITY_COLORS", "Settings", "ToggleCalendar", "Calendar_Toggle",
 	"FACTION_BAR_COLORS", "TooltipDataProcessor", "ItemRefTooltip", "unpack", "ColorPickerFrame", "SetPortraitTexture", "GetScreenWidth", "GetScreenHeight",

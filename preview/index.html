@@ -253,6 +253,14 @@
   .flightbox .close { position: static; }
   .flightbox.remind { width: 400px; }
   .flightshot.remindshot { width: 1000px; }
+  .flightshot.rollshot { width: 1040px; }
+  .flightbox.rollbar { width: 440px; height: 64px; padding: 0 8px 0 12px; }
+  .flightbox.rollbar .ricon { width: 32px; height: 32px; flex: none; background: #3a3340; border: 1px solid var(--line); box-sizing: border-box; }
+  .flightbox.rollbar .ricon.q4 { border-color: #a335ee; } .flightbox.rollbar .ricon.q3 { border-color: #0070dd; }
+  .flightbox.rollbar .ft > div:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .flightbox.rollbar .rleft { position: absolute; right: 8px; top: 4px; }
+  .flightbox.rollbar .rtrack { position: absolute; left: 1px; right: 1px; bottom: 1px; height: 2px; background: var(--raised); }
+  .flightbox.rollbar .rtrack i { display: block; height: 100%; background: var(--accent); }
   .flightbox.remind .edge { background: var(--spark); }
   .flightbox.remind.calm .edge { background: var(--accent); }
   .flightbox.remind.calm .fi { color: var(--accent); }
@@ -367,7 +375,7 @@ const SLOT = { 1: "Head", 2: "Neck", 3: "Shoulder", 15: "Back", 5: "Chest", 4: "
 const S = { view: "after", screen: "overview", data: "full", scale: 1, open: true, reduce: false, sort: { key: "seen", desc: false },
   accent: "pink", font: "inter", setView: "general", optOpen: false,
   search: "", raid: "none", attFilter: "all", groupAlts: true, crafterQuery: "arcanite", recipe: 0, charIdx: 1, menuOpen: false,
-  copy: false, checks: { sync: true, gear: true, recipes: true, tips: true, feed: true, nudges: true, minimap: true, reduce: false, debug: false, flight: true, words: true } };
+  copy: false, checks: { sync: true, gear: true, recipes: true, tips: true, feed: true, nudges: true, minimap: true, reduce: false, debug: false, flight: true, words: true, rollbar: true } };
 let G = makeGuild("full");
 
 // ---------------------------------------------------------------- helpers
@@ -872,7 +880,8 @@ function settings() {
       { name: "Record guild milestones", desc: "For the Overview; kept on this computer.", ctl: sw("feed") }], `left:0;top:${t0 + 20 + 4 * T.sizes.settingRow + 2 + 22 + T.space.l}px;width:${W}px`)
     + setCard("Display", [{ name: "Accent colour", desc: "Pink like the crest, gold, or your class.", ctl: swatches }, { name: "Font", desc: "Changes after a reload.", ctl: font },
       { name: "Window width", desc: "Room for names. After a reload.", ctl: widthMenu }, { name: "Window size", ctl: slider }, { name: "Minimap button", ctl: sw("minimap") }, { name: "Reduce motion", desc: "No window, tab or sync animations.", ctl: sw("reduce") },
-      { name: "Short Words on flights", desc: "A small box offers a game on flight paths.", ctl: sw("flight") }],
+      { name: "Short Words on flights", desc: "A small box offers a game on flight paths.", ctl: sw("flight") },
+      { name: "Roll window in raids", desc: "MS, OS and Pass when an officer starts a roll.", ctl: sw("rollbar") }],
       `left:${x2}px;top:${t0}px;width:${W}px`);
 }
 
@@ -1219,9 +1228,34 @@ function loot() {
   }
 
   // Loot night (officer)
-  const end = S.lootMode === "end";
-  const top = `<div class="abs small" style="left:0;top:${t0 + 4}px;right:240px"><span class="good">Tonight</span> <span class="dim">Onyxia's Lair (Today 20:00)  ·  reserves locked 19:55  ·  bench: 2 online, <span class="spark">1 offline</span></span></div>
-    <div class="abs" style="right:0;top:${t0}px;display:flex;gap:8px">${btn("Unlock reserves")}${btn("End of night", end ? "on" : "", 'data-lm="end"')}</div>`;
+  const end = S.lootMode === "end", give = S.lootMode === "give";
+  const top = `<div class="abs small" style="left:0;top:${t0 + 4}px;right:370px"><span class="good">Tonight</span> <span class="dim">Onyxia's Lair (Today 20:00)  ·  reserves locked 19:55  ·  bench: 2 online, <span class="spark">1 offline</span></span></div>
+    <div class="abs" style="right:0;top:${t0}px;display:flex;gap:8px">${btn("Hand out (2)", give ? "on" : "", 'data-lm="give"')}${btn("Unlock reserves")}${btn("End of night", end ? "on" : "", 'data-lm="end"')}</div>`;
+  if (give) {
+    // v0.17.0 Hand out: the disenchanter, loot rules (master loot), still to hand out.
+    const LW = 270, RX = LW + 20, y = t0 + 36;
+    const rules = [[3, "Me"], [8, "Disenchanter"], [11, esc(M[4].name)]];
+    const owed = [[0, 1, "Won", ""], [7, 4, "Won", ""], [5, 8, "Disenchant", "Traded"], [2, 0, "Won", "Given (master loot)"], [9, 3, "Loot rule", "Given (master loot)"]]
+      .map(([i, m, k, d]) => ({ i, m: M[m], k, d }));
+    return head + top +
+      `<div class="abs display dim" style="left:0;top:${y}px;font-size:11px">DISENCHANTER</div>` +
+      menu(`${esc(M[8].name)} (Enchanting 225)`, `left:0;top:${y + 20}px;width:${LW}px`) +
+      `<div class="abs display dim" style="left:0;top:${y + 64}px;font-size:11px">LOOT RULES (MASTER LOOT)</div><div class="abs" style="left:${LW - 28}px;top:${y + 62}px"><span class="sw on"><i></i></span></div>` +
+      menu("Green and lower: Round robin", `left:0;top:${y + 84}px;width:${LW}px`) +
+      menu("Blue and better: Roll it out", `left:0;top:${y + 116}px;width:${LW}px`) +
+      list([{ key: "i", t: "Item rule", w: 160 }, { key: "t", t: "To", w: 90 }], rules, (r, c) => c.key === "i" ? itm(r[0]) : r[1],
+        { style: `left:0;top:${y + 156}px;bottom:${2 * 32}px;width:${LW}px` }) +
+      menu("To: Me", `left:0;bottom:32px;width:${LW}px`) +
+      `<div class="search" style="position:absolute;left:0;bottom:0;width:${LW - 78}px"><input placeholder="Item link or ID"></div>${btn("Add rule", "", `style="position:absolute;left:${LW - 70}px;bottom:0;width:70px"`)}` +
+      `<div class="abs" style="left:${RX}px;top:${y + 2}px;font-size:15px">2 to hand out</div>
+      <div class="abs dim small ell" style="left:${RX}px;right:0;top:${y + 24}px">Loot method: Group  ·  Trade: open a trade with them and their items go in; you press Trade</div>
+      <div class="abs" style="left:${RX}px;top:${y + 46}px;display:flex;gap:8px">${btn("Trade", "primary")}${btn("Mark as given")}</div>` +
+      list([{ key: "i", t: "Item", w: 170 }, { key: "m", t: "To", w: 110 }, { key: "k", t: "For", w: 76 }, { key: "d", t: "State", w: 90 }], owed,
+        (r, c) => c.key === "i" ? (r.d ? `<span class="faint">${esc(LOOT[r.i][0])}</span>` : itm(r.i)) : c.key === "m" ? (r.d ? `<span class="faint">${esc(r.m.name)}</span>` : nm(r.m))
+          : c.key === "k" ? `<span class="${r.d ? "faint" : "dim"}">${r.k}</span>` : r.d ? `<span class="good">${r.d}</span>` : `<span class="spark">To hand out</span>`,
+        { sel: (r) => r === owed[0], style: `left:${RX}px;right:0;top:${y + 84}px;bottom:40px` }) +
+      `<div class="abs dim small" style="left:${RX}px;right:0;bottom:0;line-height:1.5">${esc(M[1].name)} isn't in trade range: whispered them. A trade with someone on this list puts their items in. Loot rules only work with master loot.</div>`;
+  }
   if (end) {
     const rows = [[1, 0, "Won it", "acc", "Points go to 0"], [5, 0, "+10", "good", "In the raid"], [0, 2, "+10", "good", "In the raid"], [4, 1, "+10", "good", "In the raid"],
       [7, 2, "+10", "good", "In the raid"], [10, 1, "+10", "good", "In the raid"], [9, 0, "+10", "good", "In the raid"],
@@ -1244,7 +1278,7 @@ function loot() {
       (d, c) => c.key === "i" ? itm(d[0]) + (d[2] ? ' <span class="good">•</span>' : "") : d[1] || DASH,
       { click: true, sel: (d) => d === drops[0], style: `left:0;top:${t0 + 36}px;bottom:${64 + 28 + 24}px;width:${LW}px` }) +
     `<div class="search" style="position:absolute;left:0;bottom:${64 + 16}px;width:${LW - 78}px"><input placeholder="Item link or ID"></div>${btn("Add", "", `style="position:absolute;left:${LW - 70}px;bottom:${64 + 16}px;width:70px"`)}` +
-    `<div class="abs" style="left:${RX}px;top:${t0 + 38}px;font-size:15px">${itm(0)}</div>
+    `<div class="abs" style="left:${RX}px;top:${t0 + 38}px;font-size:15px">${itm(0)}</div><div class="abs" style="right:0;top:${t0 + 36}px">${btn("Disenchant", "quiet small")}</div>
     <div class="abs dim small ell" style="left:${RX}px;right:0;top:${t0 + 60}px">Reserved by 4  ·  MS + reserve, MS, OS + reserve, OS; highest roll + points (MS only) wins; equal: more points, then re-roll</div>
     <div class="abs" style="left:${RX}px;top:${t0 + 82}px;display:flex;gap:8px">${btn("Stop (4 s)", "primary")}${btn("Post results")}${btn("Award to Fizzwick")}${btn("Re-roll")}</div>` +
     list([{ key: "n", t: "Name", w: 130 }, { key: "s", t: "Type", w: 100 }, { key: "r", t: "Roll", w: 50, r: 1 }, { key: "p", t: "Points", w: 60, r: 1 }, { key: "t", t: "Total", w: 60, r: 1 }], rolls,
@@ -1336,6 +1370,13 @@ function reminderShot() {
   return `<div class="flightshot remindshot"><div><div class="cap">At login: signed up for a raid this week</div>${box("calm", "Onyxia's Lair, Fri 20:00", "Signed up, nothing reserved yet.")}</div>
     <div><div class="cap">Raid day (from 00:01), or in tonight's raid group</div>${box("", "Raid today: Hyjal Summit, 20:00", "Only 1 of 2 reserved.")}</div></div>`;
 }
+// v0.17.0 the raiders' roll window (an officer pressed Start).
+function rollBarShot() {
+  const bar = (i, text, left, pct) => `<div class="flightbox rollbar"><i class="edge"></i><i class="ricon q4"></i><div class="ft"><div style="color:#a335ee">${esc(LOOT[i][0])}</div><div class="dim">${text}</div></div>
+    <div class="rleft dim small">${left} s</div>${btn("MS", "primary", 'style="width:44px"')}${btn("OS", "", 'style="width:44px"')}${btn("Pass", "quiet")}<i class="rtrack"><i style="width:${pct}%"></i></i></div>`;
+  return `<div class="flightshot rollshot"><div><div class="cap">You reserved it</div>${bar(0, "Reserved: +40 points on MS.", 8, 80)}</div>
+    <div><div class="cap">No reserve</div>${bar(5, "Not reserved: roll MS or OS.", 3, 30)}</div></div>`;
+}
 function copyWin() {
   const lines = ["Short Royalty roster", ...rosterRows().slice(0, 30).map((m) => `${m.name}  ${m.level}  ${m.rank}  ${m.spec || "-"}  ${m.ilvl || "-"}`)];
   return `<div class="copywin"><div class="abs display" style="left:16px;top:16px;font-size:13px">Copy as text</div>
@@ -1355,6 +1396,7 @@ function render(opts = {}) {
   const stage = $("#stage");
   if (SHOT === "flight") { stage.innerHTML = flightShot(); return; }
   if (SHOT === "reminder") { stage.innerHTML = reminderShot(); return; }
+  if (SHOT === "rollbar") { stage.innerHTML = rollBarShot(); return; }
   if (SHOT === "loottip") { stage.innerHTML = `<div style="position:relative;width:800px;height:250px">${lootTipShot()}</div>`; return; }
   if (SHOT === "tooltip") { stage.innerHTML = `<div style="position:relative;width:${T.sizes.windowW}px;height:440px">${tooltipShot()}</div>`; return; }
   // Window size (as in game) times a fit-to-screen factor for narrow browser windows.

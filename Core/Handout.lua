@@ -1,0 +1,370 @@
+-- Handing loot out (v0.17.0, step 3 of docs/proposals/gargul-officers-review.md).
+-- The loot officer's own game only (SK.DB.lootNight and SK.DB.lootRules);
+-- nothing here is sent to anyone.
+--
+-- Two ways, picked by the game at the moment of giving:
+--   * Master loot (if Forever allows it and you are the master looter):
+--     Award gives the item straight from the open loot window
+--     (GiveMasterLoot), loot rules hand out the rest, the disenchanter gets
+--     what nobody wants.
+--   * Otherwise the trade helper: every Award goes on a "still to hand
+--     out" list; Give opens a trade with the winner (or whispers them that
+--     they're out of range), and any trade with someone on the list puts
+--     their items in. The officer always presses Trade: the game doesn't
+--     let an addon accept a trade (C_SecureTransfer.AcceptTrade is
+--     restricted).
+--
+--   night.give = { { i = itemID, g = guid, at, k = "win" | "de" | "rule",
+--                    done = nil | "ml" | "trade" | "hand" } }
+--   night.de   = the disenchanter's GUID (asked once per night)
+--   night.rr   = name of the last round-robin receiver
+--   SK.DB.lootRules = { on, low, high, items = { [itemID] = target } }
+--     target = "roll" (leave it, roll it out) | "me" | "rr" | "de" | a GUID
+--
+-- Pure parts (tested): RuleFor, MatchCandidate, NextRR, Recipient, Owed,
+-- ForTrade, Disenchanters, Settle, Mode, RangeText.
+local _, SK = ...
+
+local HO = SK:NewModule("Handout")
+local Compat = SK.Compat
+local R, LN, Board = SK.Reserves, SK.LootNight, SK.RaidBoard
+
+HO.HIGH_QUALITY = 3          -- Rare and better: the "high" quality rule
+HO.TRADE_SLOTS = 6           -- items per trade (the 7th slot is for enchants)
+HO.MAX_GIVE = 200            -- hand-out entries kept per night
+HO.MAX_RULES = 100           -- item rules
+HO.SETTLE_DELAY = 1          -- after a trade closes, check the bags this much later
+HO.ENCHANTING = 333
+HO.TARGETS = { "roll", "me", "rr", "de" }
+HO.TARGET_TEXT = { roll = "Roll it out", me = "Me", rr = "Round robin", de = "Disenchanter" }
+HO.KIND_TEXT = { win = "Won", de = "Disenchant", rule = "Loot rule" }
+HO.DONE_TEXT = { ml = "Given (master loot)", trade = "Traded", hand = "Marked as given" }
+
+HO.offered = nil             -- the trade in progress: { g, items = { { entry, i, before } } }
+HO.last = nil                -- the last thing Give did (for the page's note)
+
+---------------------------------------------------------------------------
+-- Pure helpers
+---------------------------------------------------------------------------
+-- "master" when the game says you are the master looter, else "trade".
+function HO.Mode(ml)
+	return ml and ml.me and "master" or "trade"
+end
+
+-- The target for an item under the rules, or nil (roll it out by hand).
+-- An item rule beats the quality rule.
+function HO.RuleFor(rules, itemID, quality)
+	if type(rules) ~= "table" or not rules.on then return nil end
+	local t = type(rules.items) == "table" and rules.items[itemID] or nil
+	if t == nil then t = (quality or 0) >= HO.HIGH_QUALITY and rules.high or rules.low end
+	if t == nil or t == "roll" then return nil end
+	return t
+end
+
+local function lower(s) return type(s) == "string" and s:lower() or "" end
+local function first(s) return lower(s):match("^(%S+)") or "" end
+
+-- A master loot candidate by name: exact (any case), else a first name
+-- that only one candidate has. cands = { { index, name } }.
+function HO.MatchCandidate(cands, name)
+	if type(name) ~= "string" or name == "" then return nil end
+	for _, c in ipairs(cands) do if lower(c.name) == lower(name) then return c end end
+	local found
+	for _, c in ipairs(cands) do
+		if first(c.name) == first(name) then
+			if found then return nil end
+			found = c
+		end
+	end
+	return found
+end
+
+-- Round robin: the next candidate by name after `last`, wrapping round.
+function HO.NextRR(cands, last)
+	if #cands == 0 then return nil end
+	local sorted = {}
+	for _, c in ipairs(cands) do sorted[#sorted + 1] = c end
+	table.sort(sorted, function(a, b) return lower(a.name) < lower(b.name) end)
+	if type(last) == "string" then
+		for _, c in ipairs(sorted) do if lower(c.name) > lower(last) then return c end end
+	end
+	return sorted[1]
+end
+
+-- Who gets the item for a target. ctx = { cands, me = my name, de = the
+-- disenchanter's name or nil, rr = last round-robin name, nameOf(guid) }.
+-- Returns the candidate, or nil and why.
+function HO.Recipient(target, ctx)
+	local c
+	if target == "me" then c = HO.MatchCandidate(ctx.cands, ctx.me)
+	elseif target == "rr" then c = HO.NextRR(ctx.cands, ctx.rr)
+	elseif target == "de" then
+		if not ctx.de then return nil, "no disenchanter picked yet" end
+		c = HO.MatchCandidate(ctx.cands, ctx.de)
+	elseif type(target) == "string" and target ~= "roll" then
+		c = HO.MatchCandidate(ctx.cands, ctx.nameOf(target))
+	else
+		return nil, "rolled out"
+	end
+	if not c then return nil, "not someone who can take this loot" end
+	return c
+end
+
+-- The entries still to hand out, oldest first.
+function HO.Owed(night)
+	local out = {}
+	for _, e in ipairs(night and night.give or {}) do
+		if not e.done then out[#out + 1] = e end
+	end
+	return out
+end
+
+-- What a trade with `guid` should hold: their items still to hand out, at
+-- most TRADE_SLOTS.
+function HO.ForTrade(night, guid)
+	local out = {}
+	for _, e in ipairs(HO.Owed(night)) do
+		if e.g == guid then
+			out[#out + 1] = e
+			if #out >= HO.TRADE_SLOTS then break end
+		end
+	end
+	return out
+end
+
+-- Raid members who could disenchant, Enchanting first (highest skill),
+-- then everyone else by name. members = { { guid, name } };
+-- profileOf(guid) -> a shared profile or nil.
+function HO.Disenchanters(members, profileOf)
+	local out = {}
+	for _, m in ipairs(members) do
+		if m.guid and m.name then
+			local p = profileOf(m.guid)
+			local prof = type(p) == "table" and type(p.profs) == "table" and p.profs[HO.ENCHANTING] or nil
+			local skill = type(prof) == "table" and type(prof.rank) == "number" and prof.rank or nil
+			out[#out + 1] = { guid = m.guid, name = m.name, skill = skill }
+		end
+	end
+	table.sort(out, function(a, b)
+		if (a.skill ~= nil) ~= (b.skill ~= nil) then return a.skill ~= nil end
+		if a.skill and b.skill and a.skill ~= b.skill then return a.skill > b.skill end
+		return lower(a.name) < lower(b.name)
+	end)
+	return out
+end
+
+-- After a trade: the entries whose item left the bags are done.
+-- offered = { items = { { entry, i, before } } }; countOf(itemID) -> now.
+-- Returns how many were settled.
+function HO.Settle(offered, countOf)
+	if not offered then return 0 end
+	local gone, n = {}, 0
+	for _, x in ipairs(offered.items) do
+		if gone[x.i] == nil then gone[x.i] = math.max(0, x.before - countOf(x.i)) end
+		if gone[x.i] > 0 and not x.entry.done then
+			x.entry.done = "trade"
+			gone[x.i] = gone[x.i] - 1
+			n = n + 1
+		end
+	end
+	return n
+end
+
+-- The whisper when the winner is too far away to trade (the officers'
+-- doc: Gargul says "I tried to trade you X but you were not in range").
+function HO.RangeText(itemName)
+	return string.format("I tried to trade you %s but you're not in trade range. Come closer, or open a trade with me.", itemName)
+end
+
+---------------------------------------------------------------------------
+-- Stored rules (this computer)
+---------------------------------------------------------------------------
+function HO.Rules()
+	SK.DB.lootRules = SK.DB.lootRules or {}
+	local r = SK.DB.lootRules
+	r.items = type(r.items) == "table" and r.items or {}
+	r.low = r.low or "roll"
+	r.high = r.high or "roll"
+	return r
+end
+
+function HO:SetItemRule(itemID, target)
+	local rules = HO.Rules()
+	if not R.IsItem(itemID) then return nil, "not an item" end
+	if target == nil or target == "roll" then
+		rules.items[itemID] = nil
+	else
+		local n = 0
+		for _ in pairs(rules.items) do n = n + 1 end
+		if not rules.items[itemID] and n >= HO.MAX_RULES then return nil, "too many item rules" end
+		rules.items[itemID] = target
+	end
+	LN:Changed()
+	return true
+end
+
+---------------------------------------------------------------------------
+-- Actions (officer)
+---------------------------------------------------------------------------
+local function nameOf(guid)
+	local m = SK.Identity:Member(guid)
+	return m and m.name or nil
+end
+
+local function myName()
+	return nameOf(Compat.PlayerGUID())
+end
+
+-- Adds an entry to tonight's "still to hand out" list.
+function HO:Owe(night, itemID, guid, kind)
+	night.give = night.give or {}
+	if #night.give >= HO.MAX_GIVE then table.remove(night.give, 1) end
+	local e = { i = itemID, g = guid, at = Compat.Now(), k = kind or "win" }
+	night.give[#night.give + 1] = e
+	LN:Changed()
+	return e
+end
+
+-- Master loot one slot to a candidate. Returns true if the game took it.
+local function giveSlot(night, slot, c, entry)
+	if not Compat.GiveMasterLoot(slot, c.index) then return false end
+	if entry then entry.done = "ml" end
+	night.rr = c.name
+	return true
+end
+
+local function ctxFor(night, cands)
+	return { cands = cands, me = myName(), de = night.de and nameOf(night.de) or nil, rr = night.rr, nameOf = nameOf }
+end
+
+-- Give one entry now: from the loot window when you're the master looter
+-- and it's there, else by trade. Only from a button press. Returns a
+-- short result for the page.
+function HO:Give(night, entry)
+	if not night or not entry or entry.done then return nil end
+	local item = SK.LootTab and SK.LootTab.ItemName and SK.LootTab.ItemName(entry.i) or ("item " .. entry.i)
+	local who = nameOf(entry.g) or "?"
+	if HO.Mode(Compat.MasterLoot()) == "master" then
+		local slot = Compat.LootSlotOf(entry.i)
+		if slot then
+			local c = HO.MatchCandidate(Compat.MasterLootCandidates(slot), who)
+			if not c then
+				HO.last = who .. " can't take this loot (not in the loot list)."
+			elseif giveSlot(night, slot, c, entry) then
+				HO.last = item .. " given to " .. who .. "."
+			else
+				HO.last = "The game refused master loot. Trade it instead."
+			end
+			LN:Changed()
+			return HO.last
+		end
+	end
+	local unit = Compat.UnitForGUID(entry.g)
+	if not unit then
+		HO.last = who .. " isn't in your group."
+	elseif Compat.InTradeRange(unit) == false then
+		HO.last = who .. " isn't in trade range: whispered them."
+		local text = HO.RangeText(item)
+		if not Compat.SendChat(text, "WHISPER", who) then
+			Compat.SendTell(who)
+			HO.last = who .. " isn't in trade range."
+		end
+	elseif Compat.InitiateTrade(unit) then
+		HO.last = "Trade opened with " .. who .. ": their items go in, then press Trade."
+	else
+		HO.last = "Couldn't open a trade with " .. who .. "."
+	end
+	LN:Changed()
+	return HO.last
+end
+
+function HO:MarkGiven(entry)
+	if not entry or entry.done then return end
+	entry.done = "hand"
+	LN:Changed()
+end
+
+-- Disenchant the current item: it goes on the list for the disenchanter
+-- (and straight to them under master loot). No win: points stay.
+function HO:Disenchant(night, itemID)
+	if not night or not night.de or not R.IsItem(itemID) then return nil, "pick a disenchanter first" end
+	local e = self:Owe(night, itemID, night.de, "de")
+	self:Give(night, e)
+	return e
+end
+
+function HO:SetDisenchanter(night, guid)
+	if not night then return end
+	night.de = guid
+	LN:Changed()
+end
+
+-- Loot window opened while you're the master looter: the rules hand out
+-- what they cover. An item someone reserved tonight is never handed out
+-- by a rule: it's rolled for.
+function HO:OnLootOpened()
+	if not Board.OfficerView() then return end
+	local rules = HO.Rules()
+	if not rules.on or HO.Mode(Compat.MasterLoot()) ~= "master" then return end
+	local ev, night = LN:Current(true)
+	if not night then return end
+	local st, rs = R:State(), R:Get()
+	local picks = R.PicksOf(rs, ev.id, R.EventPicks(st, ev))
+	local used = {}
+	for _, it in ipairs(Compat.LootItems()) do
+		local target = HO.RuleFor(rules, it.itemID, it.quality)
+		if target and #R.ReservedBy(picks, it.itemID) == 0 then
+			local slot = Compat.LootSlotOf(it.itemID, used)
+			if slot then
+				used[slot] = true
+				local c = HO.Recipient(target, ctxFor(night, Compat.MasterLootCandidates(slot)))
+				if c then
+					local e = self:Owe(night, it.itemID, SK.Identity:ResolveSender(c.name) or night.de or Compat.PlayerGUID(), "rule")
+					if not giveSlot(night, slot, c, e) then e.done = nil end
+				end
+			end
+		end
+	end
+end
+
+-- A trade window opened: put in what we owe that player.
+function HO:OnTradeShow()
+	HO.offered = nil
+	if not Board.OfficerView() then return end
+	local _, night = LN:Current(false)
+	if not night then return end
+	local guid, name = Compat.TradePartner()
+	guid = guid or (name and SK.Identity:ResolveSender(name))
+	if not guid then return end
+	local list = HO.ForTrade(night, guid)
+	if #list == 0 then return end
+	local offered = { g = guid, items = {} }
+	local before, skip = {}, {}
+	for n, e in ipairs(list) do
+		before[e.i] = before[e.i] or Compat.BagCount(e.i)
+		local bag, slot = Compat.FindBagItem(e.i, skip)
+		if bag then
+			skip[bag .. ":" .. slot] = true
+			if Compat.PutInTrade(bag, slot, n) then
+				offered.items[#offered.items + 1] = { entry = e, i = e.i, before = before[e.i] }
+			end
+		end
+	end
+	if #offered.items > 0 then
+		HO.offered = offered
+		SK:Print("Put %d item(s) for %s in the trade. Check them and press Trade.", #offered.items, nameOf(guid) or name or "?")
+	end
+end
+
+function HO:OnTradeClosed()
+	local offered = HO.offered
+	HO.offered = nil
+	if not offered then return end
+	SK.After(HO.SETTLE_DELAY, function()
+		if HO.Settle(offered, Compat.BagCount) > 0 then LN:Changed() end
+	end)
+end
+
+SK:RegisterEvent("LOOT_OPENED", function() HO:OnLootOpened() end)
+SK:RegisterEvent("TRADE_SHOW", function() HO:OnTradeShow() end)
+SK:RegisterEvent("TRADE_CLOSED", function() HO:OnTradeClosed() end)

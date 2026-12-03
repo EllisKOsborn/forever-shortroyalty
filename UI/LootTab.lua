@@ -9,6 +9,7 @@ local _, SK = ...
 local LT = SK:NewModule("LootTab")
 local Theme, W, Compat = SK.Theme, SK.Widgets, SK.Compat
 local R, LN, Board = SK.Reserves, SK.LootNight, SK.RaidBoard
+local HO = SK.Handout
 local S, SP = Theme.SIZES, Theme.SPACE
 local C = Theme.Code
 
@@ -105,6 +106,22 @@ function LT.ChatKind(state, warn, canWarn)
 		return "PARTY", "/p "
 	end
 	return nil
+end
+
+-- v0.17.0: a hand-out target's name ("Me", "Round robin", or a player's).
+function LT.TargetText(t, nameFn)
+	return HO.TARGET_TEXT[t] or nameFn(t)
+end
+
+-- The Hand out list: still to hand out first (oldest first), then what's
+-- done (newest first).
+function LT.GiveRows(night)
+	local owed, done = {}, {}
+	for _, e in ipairs(night and night.give or {}) do
+		if e.done then table.insert(done, 1, e) else owed[#owed + 1] = e end
+	end
+	for _, e in ipairs(done) do owed[#owed + 1] = e end
+	return owed
 end
 
 function LT.View(officer)
@@ -254,6 +271,17 @@ LT.ROLL_COLUMNS = {
 	{ key = "roll", title = "Roll", width = 50, align = "RIGHT" },
 	{ key = "bonus", title = "Points", width = 60, align = "RIGHT" },
 	{ key = "total", title = "Total", width = LT.NIGHT_RIGHT_W - 130 - 96 - 50 - 60 - SP.m, align = "RIGHT" },
+}
+-- v0.17.0 Hand out.
+LT.RULE_COLUMNS = {
+	{ key = "item", title = "Item rule", width = 160 },
+	{ key = "to", title = "To", width = LT.NIGHT_LEFT_W - 160 - SP.m },
+}
+LT.GIVE_COLUMNS = {
+	{ key = "item", title = "Item", width = 170 },
+	{ key = "to", title = "To", width = 110 },
+	{ key = "kind", title = "For", width = 76 },
+	{ key = "state", title = "State", width = LT.NIGHT_RIGHT_W - 170 - 110 - 76 - SP.m },
 }
 LT.END_COLUMNS = {
 	{ key = "name", title = "Name", width = 130 },
@@ -462,11 +490,21 @@ function LT:Build(page)
 	self.nightPage = nv
 	self.nightLine = line(nv)
 	self.nightLine:SetPoint("TOPLEFT", 0, -SP.xs)
-	self.nightLine:SetPoint("RIGHT", -260, 0)
-	self.endBtn = W.Button(nv, "End of night", nil, S.control, function() LT.endMode = not LT.endMode; LT:Refresh() end)
+	self.nightLine:SetPoint("RIGHT", -370, 0)
+	self.endBtn = W.Button(nv, "End of night", nil, S.control, function()
+		LT.endMode, LT.giveMode = not LT.endMode, false
+		LT:Refresh()
+	end)
 	self.endBtn:SetPoint("TOPRIGHT")
 	self.lockBtn = W.Button(nv, "Lock reserves", nil, S.control, function() LT:ToggleLock() end)
 	self.lockBtn:SetPoint("RIGHT", self.endBtn, "LEFT", -SP.s, 0)
+	-- v0.17.0: the disenchanter, loot rules and what's still to hand out.
+	self.handBtn = W.Button(nv, "Hand out", nil, S.control, function()
+		LT.giveMode, LT.endMode = not LT.giveMode, false
+		LT:Refresh()
+	end)
+	self.handBtn:SetPoint("RIGHT", self.lockBtn, "LEFT", -SP.s, 0)
+	self.handBtn.tooltip = "Who disenchants, loot rules (master loot) and every item still to hand out (trade or master loot)."
 	local nTop = -(S.control + SP.m)
 	self.dropList = W.List(nv, {
 		columns = LT.DROP_COLUMNS, setCell = setCell, onEnter = rowTip,
@@ -493,6 +531,11 @@ function LT:Build(page)
 	local rx = LT.NIGHT_LEFT_W + SP.xl
 	self.curTitle = Theme.Text(nv, "title", "text")
 	self.curTitle:SetPoint("TOPLEFT", rx, nTop - SP.xxs)
+	self.deBtn = W.Button(nv, "Disenchant", nil, S.controlSmall, function() LT:Disenchant() end, "quiet")
+	self.deBtn:SetPoint("TOPRIGHT", 0, nTop)
+	self.deBtn.tooltip = "Nobody wants it: it goes to tonight's disenchanter (Hand out). Nobody's points change."
+	self.curTitle:SetPoint("RIGHT", self.deBtn, "LEFT", -SP.s, 0)
+	self.curTitle:SetWordWrap(false)
 	self.curSub = line(nv)
 	self.curSub:SetPoint("TOPLEFT", rx, nTop - 24)
 	self.curSub:SetPoint("RIGHT")
@@ -562,6 +605,7 @@ function LT:Build(page)
 	self.endNote = line(nv)
 	self.endNote:SetPoint("LEFT", self.saveBtn, "RIGHT", SP.m, 0)
 	self.endNote:SetPoint("RIGHT")
+	self:BuildGive(nv, nTop, rx)
 
 	-------------------------------------------------------------------------
 	-- Rules (officers)
@@ -641,6 +685,108 @@ function LT:Build(page)
 	SK:On("RAIDS_UPDATED", function() if page:IsShown() then LT:Refresh() end end)
 	SK:On("NAMES_LOADED", function() if page:IsShown() then LT:Refresh() end end)
 	SK:On("ROSTER_UPDATED", function() if page:IsShown() then SK:Debounce("loottab", 1, function() LT:Refresh() end) end end)
+end
+
+-- v0.17.0 Hand out (Loot night): the disenchanter and loot rules on the
+-- left, the items still to hand out on the right.
+function LT:BuildGive(nv, nTop, rx)
+	local gv = frame(nv, nTop)
+	self.giveView = gv
+	local lw = LT.NIGHT_LEFT_W
+	local y = 0
+	label(gv, "Disenchanter"):SetPoint("TOPLEFT", 0, y)
+	self.deMenu = W.Menu(gv, {
+		width = lw,
+		items = function() return LT:DisenchanterItems() end,
+		get = function() return LT.night and LT.night.de or false end,
+		set = function(v) if LT.night then HO:SetDisenchanter(LT.night, v or nil) end; LT:Refresh() end,
+	})
+	self.deMenu:SetPoint("TOPLEFT", 0, y - W.CARD_LABEL_H)
+	y = y - W.CARD_LABEL_H - S.control - SP.l
+	label(gv, "Loot rules (master loot)"):SetPoint("TOPLEFT", 0, y)
+	self.rulesSwitch = W.Switch(gv, function() return HO.Rules().on == true end, function(v)
+		HO.Rules().on = v and true or false
+		LT:Refresh()
+	end)
+	self.rulesSwitch:SetPoint("TOPRIGHT", gv, "TOPLEFT", lw, y + 2)
+	self.rulesSwitch.tooltip = "On: when you open a loot window as master looter, items covered by a rule go out by " ..
+		"themselves. Never an item someone reserved tonight."
+	local function qualityMenu(key, prefix)
+		local m = W.Menu(gv, {
+			width = lw,
+			items = function()
+				local out = {}
+				for _, t in ipairs(HO.TARGETS) do out[#out + 1] = { value = t, text = prefix .. HO.TARGET_TEXT[t] } end
+				return out
+			end,
+			get = function() return HO.Rules()[key] end,
+			set = function(v) HO.Rules()[key] = v; LT:Refresh() end,
+		})
+		return m
+	end
+	self.lowMenu = qualityMenu("low", "Green and lower: ")
+	self.lowMenu:SetPoint("TOPLEFT", 0, y - W.CARD_LABEL_H)
+	self.highMenu = qualityMenu("high", "Blue and better: ")
+	self.highMenu:SetPoint("TOPLEFT", self.lowMenu, "BOTTOMLEFT", 0, -SP.s)
+	self.ruleList = W.List(gv, {
+		columns = LT.RULE_COLUMNS,
+		setCell = function(fs, r, col)
+			if col.key == "item" then fs:SetText(itemText(r.item))
+			else fs:SetText(LT.TargetText(r.target, function(g) return (nameOf(g)) end)) end
+		end,
+		onEnter = rowTip,
+		onClick = function(r, button)
+			if button == "RightButton" then HO:SetItemRule(r.item, nil); LT:Refresh() end
+		end,
+	})
+	self.ruleList:SetPoint("TOPLEFT", self.highMenu, "BOTTOMLEFT", 0, -SP.m)
+	self.ruleList:SetPoint("BOTTOMLEFT", 0, (S.control + SP.s) * 2)
+	self.ruleList:SetWidth(lw)
+	self.ruleList:SetEmptyText("Item rules beat the quality rules. Add one below; right-click one to remove it.")
+	self.ruleTarget = W.Menu(gv, {
+		width = lw,
+		items = function() return LT:RuleTargetItems() end,
+		get = function() return LT.ruleTo or "me" end,
+		set = function(v) LT.ruleTo = v end,
+	})
+	self.ruleTarget:SetPoint("BOTTOMLEFT", 0, S.control + SP.s)
+	self.ruleBox = W.SearchBox(gv, lw - 70 - SP.s, "Item link or ID", function(text) LT.ruleText = text end)
+	self.ruleBox:SetPoint("BOTTOMLEFT")
+	self.ruleAdd = W.Button(gv, "Add rule", 70, S.control, function() LT:AddRule() end)
+	self.ruleAdd:SetPoint("LEFT", self.ruleBox, "RIGHT", SP.s, 0)
+	-- Right: still to hand out.
+	self.giveTitle = Theme.Text(gv, "title", "text")
+	self.giveTitle:SetPoint("TOPLEFT", rx, -SP.xxs)
+	self.giveSub = line(gv)
+	self.giveSub:SetPoint("TOPLEFT", rx, -24)
+	self.giveSub:SetPoint("RIGHT")
+	self.giveGo = W.Button(gv, "Give", nil, S.control, function() LT:GiveSelected() end, "primary")
+	self.giveGo:SetPoint("TOPLEFT", rx, -46)
+	self.giveGo.tooltip = "Master loot: gives it from the open loot window. Otherwise opens a trade (their items go in, " ..
+		"you press Trade), or whispers them that they're out of range."
+	self.giveMark = W.Button(gv, "Mark as given", nil, S.control, function() LT:MarkGiven() end)
+	self.giveMark:SetPoint("LEFT", self.giveGo, "RIGHT", SP.s, 0)
+	self.giveList = W.List(gv, {
+		columns = LT.GIVE_COLUMNS,
+		setCell = function(fs, r, col)
+			local k = col.key
+			local tone = r.done and "faint" or nil
+			if k == "item" then fs:SetText(r.done and Theme.Paint("faint", itemName(r.i)) or itemText(r.i))
+			elseif k == "to" then fs:SetText(r.done and Theme.Paint("faint", (nameOf(r.g))) or who(r.g))
+			elseif k == "kind" then fs:SetText(Theme.Paint(tone or "dim", HO.KIND_TEXT[r.k] or r.k))
+			else fs:SetText(r.done and Theme.Paint("good", HO.DONE_TEXT[r.done] or r.done) or Theme.Paint("spark", "To hand out")) end
+		end,
+		onEnter = function(row, r) LT.ItemTip(row, r.i) end,
+		onClick = function(r) LT.giveSel = r; LT:Refresh() end,
+	})
+	self.giveList:SetPoint("TOPLEFT", rx, -46 - S.control - SP.m)
+	self.giveList:SetPoint("BOTTOMRIGHT", 0, 32 + SP.s)
+	self.giveList:SetEmptyText("Items you award or send to the disenchanter show here until they're handed out.")
+	self.giveNote = line(gv)
+	self.giveNote:SetPoint("BOTTOMLEFT", rx, 0)
+	self.giveNote:SetPoint("RIGHT")
+	self.giveNote:SetHeight(32)
+	self.giveNote:SetJustifyV("BOTTOM")
 end
 
 -- Officers: change points by hand / move them (Points → Everyone).
@@ -813,11 +959,14 @@ function LT:StartStop()
 	if not night or not night.current then return end
 	if LN.TimeLeft(night, Compat.Now()) then
 		LN:Stop(night.e)
+		SK.RollSync:Close()
 		return self:PostResults()
 	end
 	local secs = math.max(LN.TIMER_MIN, math.min(LN.TIMER_MAX, SK.DB.settings.lootTimer or LN.TIMER))
 	if not LN:Start(night.e, night.current, secs) then return end
 	LT.winner = nil
+	-- v0.17.0: raiders with Short Royalty get the roll window.
+	SK.RollSync:Announce(night.e, night.current, secs)
 	local name = itemName(night.current)
 	self:Say({ { LN.StartText(name, secs), true }, { LN.PostText(name, (self:Reservers(night, night.current))) } })
 	if LT.ticker then LT.ticker:Cancel() end
@@ -847,8 +996,88 @@ function LT:Award()
 	if e then
 		local name = itemName(night.current)
 		self:Say({ { LN.AwardText(name, (nameOf(LT.winner)), row) } })
+		SK.RollSync:Close()
+		-- v0.17.0: on the "still to hand out" list; master loot gives it now.
+		local entry = HO:Owe(night, night.current, LT.winner, "win")
+		if HO.Mode(Compat.MasterLoot()) == "master" and Compat.LootSlotOf(night.current) then HO:Give(night, entry) end
 		LT.winner = nil
 	end
+end
+
+-- v0.17.0: nobody wants it: to tonight's disenchanter (asked once a night).
+function LT:Disenchant()
+	local night = LT.night
+	if not night or not night.current then return end
+	if not night.de then
+		LT.giveMode, LT.endMode = true, false
+		HO.last = "Pick tonight's disenchanter first, then press Disenchant again."
+		return self:Refresh()
+	end
+	LN:Stop(night.e)
+	SK.RollSync:Close()
+	local name = itemName(night.current)
+	if HO:Disenchant(night, night.current) then
+		self:Say({ { string.format("%s goes to %s to disenchant.", name, (nameOf(night.de))) } })
+	end
+	LT.winner = nil
+	self:Refresh()
+end
+
+-- Who's in the group: { { guid, name } } (raid, else party and you).
+function LT.GroupMembers()
+	local out = {}
+	for _, m in ipairs(Compat.RaidMembers()) do
+		if m.guid then out[#out + 1] = { guid = m.guid, name = m.name } end
+	end
+	if #out > 0 then return out end
+	local me = Compat.PlayerGUID()
+	out[1] = { guid = me, name = (nameOf(me)) }
+	for _, n in ipairs(Compat.PartyNames()) do
+		local g = SK.Identity:ResolveSender(n)
+		if g then out[#out + 1] = { guid = g, name = n } end
+	end
+	return out
+end
+
+function LT:DisenchanterItems()
+	local guild = SK.DBM:Guild()
+	local list = HO.Disenchanters(LT.GroupMembers(), function(g) return guild and guild.profiles[g] end)
+	local out = { { value = false, text = "Nobody yet: pick who disenchants" } }
+	local have = false
+	for _, d in ipairs(list) do
+		if LT.night and d.guid == LT.night.de then have = true end
+		out[#out + 1] = { value = d.guid, text = d.name .. (d.skill and (" (Enchanting " .. d.skill .. ")") or "") }
+	end
+	if LT.night and LT.night.de and not have then out[#out + 1] = { value = LT.night.de, text = (nameOf(LT.night.de)) } end
+	return out
+end
+
+function LT:RuleTargetItems()
+	local out = {}
+	for _, t in ipairs(HO.TARGETS) do
+		if t ~= "roll" then out[#out + 1] = { value = t, text = "To: " .. HO.TARGET_TEXT[t] } end
+	end
+	for _, m in ipairs(LT.GroupMembers()) do out[#out + 1] = { value = m.guid, text = "To: " .. m.name } end
+	return out
+end
+
+function LT:AddRule()
+	local id = LT.ParseItem(LT.ruleText)
+	if not id then return self:Result(nil, "paste an item link or type an item ID") end
+	if self:Result(HO:SetItemRule(id, LT.ruleTo or "me")) then self.ruleBox:SetText(""); LT.ruleText = nil end
+	self:Refresh()
+end
+
+function LT:GiveSelected()
+	local e = LT.giveSel
+	if LT.night and e and not e.done then HO:Give(LT.night, e) end
+	self:Refresh()
+end
+
+function LT:MarkGiven()
+	local e = LT.giveSel
+	if e then HO:MarkGiven(e) end
+	self:Refresh()
 end
 
 function LT:CopyLoot()
@@ -873,6 +1102,7 @@ function LT:Reroll()
 		night.rolls[night.current] = {}
 		if night.timer and night.timer.i == night.current then night.timer = nil end
 	end
+	SK.RollSync:Close()
 	LT.winner = nil
 	LT:Refresh()
 end
@@ -1058,11 +1288,16 @@ function LT:RefreshNight(st, now)
 	LT.night = night
 	local store = R:Get()
 	local endMode = LT.endMode and night ~= nil
+	local giveMode = LT.giveMode and night ~= nil and not endMode
 	for _, f in ipairs({ self.dropList, self.addBox, self.addBtn, self.check, self.remindBtn, self.curTitle, self.curSub, self.startBtn,
-		self.postBtn, self.awardBtn, self.rerollBtn, self.rollList, self.rollNote }) do f:SetShown(night ~= nil and not endMode) end
+		self.postBtn, self.awardBtn, self.rerollBtn, self.rollList, self.rollNote, self.deBtn }) do
+		f:SetShown(night ~= nil and not endMode and not giveMode)
+	end
 	for _, f in ipairs({ self.endList, self.endSum, self.saveBtn, self.endNote }) do f:SetShown(endMode) end
+	self.giveView:SetShown(giveMode)
 	self.lockBtn:SetShown(night ~= nil)
 	self.endBtn:SetShown(night ~= nil)
+	self.handBtn:SetShown(night ~= nil)
 	if not night then
 		self.nightLine:SetText("No raid tonight. A loot night starts with a raid on the Raids page, from 3 hours before its start.")
 		return
@@ -1079,6 +1314,11 @@ function LT:RefreshNight(st, now)
 	self.lockBtn.tooltip = "Locking also notes who on the bench is online: they get the bonus at the end of the night."
 	self.endBtn.active = endMode
 	self.endBtn:Paint("rest")
+	local owed = #HO.Owed(night)
+	self.handBtn:SetText(owed > 0 and string.format("Hand out (%d)", owed) or "Hand out")
+	self.handBtn.active = giveMode
+	self.handBtn:Paint("rest")
+	if giveMode then return self:RefreshGive(night) end
 	local limit = R.EventPicks(st, ev)
 	local picks = R.PicksOf(store, ev.id, limit)
 	if endMode then
@@ -1134,6 +1374,7 @@ function LT:RefreshNight(st, now)
 	local left = LN.TimeLeft(night, now)
 	local queued = LT.chatQueue and #LT.chatQueue or 0
 	self.startBtn:SetDisabled(cur == nil)
+	self.deBtn:SetDisabled(cur == nil)
 	self.startBtn:SetText(left and string.format("Stop (%d s)", math.ceil(left)) or "Start")
 	self.postBtn:SetDisabled(cur == nil and queued == 0)
 	self.postBtn:SetText(queued > 0 and string.format("Next chat line (%d)", queued) or "Post results")
@@ -1174,6 +1415,38 @@ function LT:RefreshNight(st, now)
 	self.rollNote:SetText((timeUp and Theme.Paint("good", "Time's up: Post results, then Award.  ") or "") ..
 		(#waiting > 0 and ("Waiting for: " .. table.concat(waiting, ", ")) or
 		"/roll = MS, /roll 99 = OS. Points count on MS rolls. A second roll doesn't count."))
+end
+
+-- v0.17.0 Hand out view.
+function LT:RefreshGive(night)
+	self.deMenu:Refresh()
+	self.rulesSwitch:Refresh()
+	local rules = HO.Rules()
+	self.lowMenu:Refresh()
+	self.highMenu:Refresh()
+	self.lowMenu:SetDisabled(not rules.on)
+	self.highMenu:SetDisabled(not rules.on)
+	local rows = {}
+	for id, t in pairs(rules.items) do rows[#rows + 1] = { item = id, target = t } end
+	table.sort(rows, function(a, b) return itemName(a.item):lower() < itemName(b.item):lower() end)
+	self.ruleList:SetItems(rows)
+	self.ruleTarget:Refresh()
+	local ml = Compat.MasterLoot()
+	local master = HO.Mode(ml) == "master"
+	local owed = HO.Owed(night)
+	self.giveTitle:SetText(#owed > 0 and string.format("%d to hand out", #owed) or "Nothing to hand out")
+	self.giveSub:SetText(master and (Theme.Paint("good", "Master loot: you") .. "  ·  Give hands it over from the open loot window")
+		or ("Loot method: " .. tostring(ml.method or "none") .. "  ·  Trade: open a trade with them and their items go in; " ..
+			"you press Trade"))
+	if LT.giveSel and (LT.giveSel.done or not night.give) then LT.giveSel = nil end
+	if not LT.giveSel then LT.giveSel = owed[1] end
+	self.giveList:SetItems(LT.GiveRows(night))
+	self.giveList:SetSelected(function(r) return r == LT.giveSel end)
+	self.giveGo:SetDisabled(LT.giveSel == nil)
+	self.giveMark:SetDisabled(LT.giveSel == nil)
+	self.giveGo:SetText(LT.giveSel and (master and Compat.LootSlotOf(LT.giveSel.i) and "Give" or "Trade") or "Give")
+	self.giveNote:SetText(HO.last or (night.de and "" or Theme.Paint("spark", "No disenchanter yet: pick one on the left. ")) ..
+		"A trade with someone on this list puts their items in. Loot rules only work with master loot.")
 end
 
 function LT:Refresh()
@@ -1230,6 +1503,8 @@ Theme.OnWidth(function()
 	Theme.Grow(LT.HISTORY_COLUMNS, { item = half, why = extra - half })
 	Theme.Grow(LT.DROP_COLUMNS, "item", left)
 	Theme.Grow(LT.ROLL_COLUMNS, "name", extra - left)
+	Theme.Grow(LT.RULE_COLUMNS, "item", left)
+	Theme.Grow(LT.GIVE_COLUMNS, "item", extra - left)
 	Theme.Grow(LT.END_COLUMNS, { items = half, why = extra - half })
 end)
 

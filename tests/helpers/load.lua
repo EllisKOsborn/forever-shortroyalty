@@ -17,20 +17,20 @@ local FILES = {
 	"Core/RaidGroups.lua", "Core/Absences.lua", "Core/RaidAssign.lua", "Core/Attendance.lua",
 	"Core/OfficerDir.lua",
 	"Core/RosterPlan.lua", "Core/Promotion.lua",
-	"Core/Reserves.lua", "Core/LootNight.lua",
+	"Core/Reserves.lua", "Core/LootNight.lua", "Core/Handout.lua",
 	"Data/Professions.lua", "Data/Recipes.lua", "Data/Attunements.lua", "Data/Factions.lua", "Data/Enchants.lua", "Data/Words.lua",
 	"Data/Roles.lua", "Data/Loot.lua",
 	"Collect/Character.lua", "Collect/Talents.lua", "Collect/Professions.lua",
 	"Collect/Reputation.lua", "Collect/Attunements.lua", "Collect/Profile.lua",
 	"Sync/Codec.lua", "Sync/Frames.lua", "Sync/Merge.lua", "Sync/Sync.lua", "Sync/RaidSync.lua",
-	"Sync/AttendanceSync.lua", "Sync/OfficerSync.lua", "Sync/ReserveSync.lua", "Sync/WordsSync.lua",
+	"Sync/AttendanceSync.lua", "Sync/OfficerSync.lua", "Sync/ReserveSync.lua", "Sync/WordsSync.lua", "Sync/RollSync.lua",
 }
 
 -- UI files in TOC order (the stubbed frames are enough for them to build).
 local UI_FILES = {
 	"UI/Theme.lua", "UI/Motion.lua", "UI/Widgets.lua", "UI/MainFrame.lua", "UI/OverviewTab.lua", "UI/RosterTab.lua",
 	"UI/CharacterTab.lua", "UI/RaidsTab.lua", "UI/LootTab.lua",
-	"UI/CraftersTab.lua", "UI/ProfessionsTab.lua", "UI/WordsTab.lua", "UI/FlightWords.lua", "UI/ReserveReminder.lua",
+	"UI/CraftersTab.lua", "UI/ProfessionsTab.lua", "UI/WordsTab.lua", "UI/FlightWords.lua", "UI/ReserveReminder.lua", "UI/RollBar.lua",
 	"UI/SettingsTab.lua", "UI/DebugWindow.lua",
 	"UI/Minimap.lua", "UI/Tooltip.lua", "Commands.lua",
 }

@@ -3,7 +3,21 @@
 ## v0.17.0 (not released yet): roll-outs the officers' way
 
 From the officers' "How I use Gargul" notes (25 Nov) and the owner's
-answers (3 Dec). Loot page, officers:
+answers (3 Dec). Then the rest of that plan (owner: "Can you build it all
+please."): the raiders' roll window and handing the loot out.
+
+**Everyone in the raid:**
+
+- **Roll window.** When the loot officer presses Start, a small bar opens
+  near the top of your screen: the item, whether you reserved it and your
+  points, **MS** (`/roll`), **OS** (`/roll 99`) and **Pass**, with a
+  countdown. It closes by itself when the time is up or the officer stops.
+  Players without Short Royalty just /roll as before. Turn it off in
+  Settings → "Roll window in raids". This is the one message the addon
+  sends inside instances (tiny, only from the officer, never in combat or
+  boss fights); only an officer or raid leader in your group can open it.
+
+**Loot page, officers:**
 
 - **Main spec and off spec rolls.** `/roll` is MS, `/roll 99` is OS. The
   order is MS with a reserve, MS, OS with a reserve, OS. Points are added
@@ -32,6 +46,24 @@ answers (3 Dec). Loot page, officers:
   without the rolls.
 - `/sr debug`: a "Roll-outs" line (chat lines sent, refused or blocked, and
   whether Alt-click is hooked).
+- **Hand out** (Loot night): every Award goes on a "still to hand out" list.
+  - **With master loot** (if Forever allows it and you're the master
+    looter): Award gives the item straight from the open loot window.
+  - **Without it:** **Trade** opens a trade with the winner and puts their
+    items in; you press Trade (the game doesn't let an addon accept a
+    trade). Any trade someone on the list opens with you fills in the same
+    way. If they're too far away, they get a whisper: "I tried to trade
+    you … but you're not in trade range."
+  - **Disenchanter**, picked once a night (Enchanters first, with their
+    skill). The **Disenchant** button sends the item there; nobody's
+    points change.
+  - **Loot rules** (master loot only): green and lower / blue and better go
+    to round robin, you, the disenchanter, or are rolled out; **item rules**
+    (to you, round robin, the disenchanter or a player) beat them. An item
+    someone reserved tonight is never handed out by a rule.
+  - **Mark as given** for anything handed over another way.
+- `/sr debug`: "Roll window" and "Hand out" lines (messages sent and
+  received, whether you're the master looter, which game calls answered).
 
 ## v0.16.8 (25 Nov 2026): dungeon groups (UBRS), Raider check
 

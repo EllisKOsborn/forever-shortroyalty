@@ -39,6 +39,7 @@ Core\RosterPlan.lua
 Core\Promotion.lua
 Core\Reserves.lua
 Core\LootNight.lua
+Core\Handout.lua
 
 Data\Professions.lua
 Data\Recipes.lua
@@ -65,6 +66,7 @@ Sync\AttendanceSync.lua
 Sync\OfficerSync.lua
 Sync\WordsSync.lua
 Sync\ReserveSync.lua
+Sync\RollSync.lua
 
 Media\Fonts.xml
 UI\Theme.lua
@@ -81,6 +83,7 @@ UI\ProfessionsTab.lua
 UI\WordsTab.lua
 UI\FlightWords.lua
 UI\ReserveReminder.lua
+UI\RollBar.lua
 UI\SettingsTab.lua
 UI\DebugWindow.lua
 UI\Minimap.lua

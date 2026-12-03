@@ -12,8 +12,12 @@ screenshots from a TBC raid, Gargul 8.1.1), plus this ask from the owner:
 **Status (3 Dec):** the owner answered the questions below (1 MS only,
 2 yes, 3 OK, 4 "whatever you suggest": all rolls best first, top 10 then
 "and N more", "+ 0" shown, 5 yes, 6 yes). **Step 1 is built as v0.17.0**
-(not released). Steps 2 and 3 wait for step 1's raid test and the master
-loot test. It extends
+(not released). Then the owner asked for the rest ("Can you build it all
+please."): **steps 2, 3a and 3b are built in the same version**; the addon
+uses master loot when the game says you are the master looter and the
+trade helper otherwise, so the master loot test decides nothing in advance.
+Not built: giving to "a player" from a quality rule (item rules can).
+Everything needs the in-game test (TESTING 108–118). It extends
 "Replacing Gargul" in `loot-addon-plan.md`. As always we take features
 only, written from scratch, never Gargul's code or art.
 

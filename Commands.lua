@@ -499,6 +499,16 @@ function Commands.ReserveLines()
 	add("Roll-outs (v0.17.0): chat lines sent %d, refused %d, blocked by the game: %s, send setting: %s, Alt-click hooked: %s",
 		chat.sent or 0, chat.failed or 0, yesno(chat.blocked), SK.DB.settings.lootChatDirect ~= false and "send" or "type in",
 		yesno(Compat.altClickHooked))
+	-- v0.17.0 steps 2 and 3: the roll window message and handing loot out.
+	local ro, ho, calls = SK.RollSync.stats, Compat.handout, Compat.HandoutCalls()
+	add("Roll window (v0.17.0): sent %d, not sent %d (last: %s), group sends failed %d, received %d, shown %d, refused %d (last: %s), " ..
+		"setting: %s", ro.sent, ro.refused, tostring(SK.RollSync.lastRefused or "none"), SK.Sync.groupFailed or 0, ro.got,
+		ro.accepted, ro.rejected, tostring(SK.RollSync.lastReject or "none"), SK.DB.settings.rollBar ~= false and "on" or "off")
+	local ml = Compat.MasterLoot()
+	add("Hand out (v0.17.0): master looter: %s (method %s); calls: roll %s, master loot %s, trade %s, range %s; " ..
+		"rolls %d, given %d, refused %d, trades opened %d, items put in %d, failed %d, loot rules %s",
+		yesno(ml.me), tostring(ml.method or "?"), yesno(calls.roll), yesno(calls.masterLoot), yesno(calls.trade), yesno(calls.range),
+		ho.rolls, ho.given, ho.giveFailed, ho.trades, ho.putIn, ho.putFailed, SK.Handout.Rules().on and "on" or "off")
 	add("Reserved-by tooltip lines (same switch as the guild lines): %s", yesno(SK.DB.settings.craftTooltips))
 	local ej = Compat.JournalState()
 	local counts = {}

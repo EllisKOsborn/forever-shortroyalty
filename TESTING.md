@@ -449,3 +449,24 @@ addon read.
     for the rolls; search a name; **Copy loot**.
 113. [ ] Rules → Rolling: switch **Send chat lines** off, Start again: the
     line is typed into the chat box; **Next chat line** types the next one.
+114. [ ] **Roll window** (needs a second player with this version, in your
+    group, inside the dungeon/raid): you press Start; they get the bar with
+    the item and a countdown. Their **MS** rolls 1-100, **OS** 1-99, and the
+    roll shows in your list. Stop closes their bar. If no bar, send both
+    `/sr debug` "Roll window" lines.
+115. [ ] **Master loot test** (the party leader's portrait menu → Loot
+    method → Master Looter; a 5-player dungeon works). `/sr debug` "Hand
+    out" line: "master looter: yes"? Loot a boss, roll an item, **Award**:
+    does the item go to the winner by itself?
+116. [ ] **Without master loot:** Award, then **Hand out** → **Trade**
+    with the winner next to you: a trade opens and the item is in it;
+    press Trade. The row turns "Traded". Try again far away: they get the
+    "not in trade range" whisper. Let them open the trade instead: the
+    item goes in too.
+117. [ ] **Disenchant**: pick a disenchanter in Hand out (Enchanters at
+    the top with their skill), roll something, **Disenchant**: raid chat
+    says "… goes to … to disenchant." and it's on the list for them.
+118. [ ] **Loot rules** (master loot only): switch them on, green and lower
+    → Round robin; add an item rule. Open a boss's loot: greens go out by
+    themselves, the item rule's item goes to its player, a reserved item
+    stays. Tell me if the game refused (`/sr debug` "refused").

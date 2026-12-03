@@ -994,12 +994,14 @@ end
 -- the caller types the line into the chat box instead (OpenChat).
 -- Returns true if handed to the game.
 Compat.chat = { sent = 0, failed = 0, blocked = false }
-function Compat.SendChat(text, kind)
+function Compat.SendChat(text, kind, target)
 	if type(text) ~= "string" or text == "" or #text > 255 or text:find("[%c]") then return false end
 	if Compat.chat.blocked or Compat.InChatLockdown() then return false end
 	local fn = has("C_ChatInfo", "SendChatMessage") and C_ChatInfo.SendChatMessage or SendChatMessage
 	if type(fn) ~= "function" then return false end
-	local ok = pcall(fn, text, kind)
+	-- v0.17.0: a whisper names its target (Gargul's "not in range" note).
+	if kind == "WHISPER" and (type(target) ~= "string" or target == "" or #target > 60 or target:find("[%c|]")) then return false end
+	local ok = pcall(fn, text, kind, nil, kind == "WHISPER" and target or nil)
 	if ok then Compat.chat.sent = Compat.chat.sent + 1 else Compat.chat.failed = Compat.chat.failed + 1 end
 	return ok
 end
@@ -1310,6 +1312,161 @@ function Compat.LootMethodName()
 		for k, v in pairs(names) do if v == m then return k end end
 	end
 	return tostring(m)
+end
+
+---------------------------------------------------------------------------
+-- v0.17.0 hand-out (the officers' Gargul workflow). From Forever's API
+-- files and UI source (3 Dec):
+--   C_PartyInfo.GetLootMethod -> method, masterLootPartyID, masterLooterRaidID
+--     (PartyInfoDocumentation; 0 = the player in a party).
+--   GetMasterLootCandidate(slot, i) -> name, class, className and
+--     GiveMasterLoot(slot, i): old globals, not in the generated docs;
+--     Forever's own GroupLootFrame.lua (MasterLooterFrame) calls both.
+--   RandomRoll(min, max): PlayerScript, SecretArguments only (no restriction).
+--   InitiateTrade(unit), CheckInteractDistance(unit, 2): no restriction.
+--   C_Container.GetContainerNumSlots / GetContainerItemID /
+--     PickupContainerItem: no restriction. ClickTradeButton(slot): old
+--     global, Forever's TradeFrame.lua calls it. GetUnitName("NPC") = the
+--     trade partner (TradeFrame.lua). C_SecureTransfer.AcceptTrade IS
+--     restricted, so the officer always presses Trade themselves.
+-- All of it is unconfirmed from an addon in game; every call is pcall'd
+-- and /sr debug reports what answered.
+---------------------------------------------------------------------------
+Compat.handout = { rolls = 0, given = 0, giveFailed = 0, trades = 0, putIn = 0, putFailed = 0 }
+
+-- The player's /roll lo-hi (the raiders' roll window buttons).
+function Compat.RandomRoll(lo, hi)
+	if type(RandomRoll) ~= "function" then return false end
+	local ok = pcall(RandomRoll, lo, hi)
+	if ok then Compat.handout.rolls = Compat.handout.rolls + 1 end
+	return ok
+end
+
+-- { method = "Masterlooter" | ..., me = true when the player is the master looter }.
+function Compat.MasterLoot()
+	local out = { method = Compat.LootMethodName(), me = false }
+	if not has("C_PartyInfo", "GetLootMethod") then return out end
+	local ok, m, partyID, raidID = pcall(C_PartyInfo.GetLootMethod)
+	if not ok then return out end
+	m, partyID, raidID = clean(m), clean(partyID), clean(raidID)
+	local master = Enum and Enum.LootMethod and Enum.LootMethod.Masterlooter or 2
+	if m ~= master then return out end
+	if type(raidID) == "number" and raidID > 0 and Compat.InRaidGroup() then
+		local okU, same = pcall(UnitIsUnit or function() return false end, "raid" .. raidID, "player")
+		out.me = okU and clean(same) and true or false
+	elseif partyID == 0 then
+		out.me = true
+	end
+	return out
+end
+
+-- The loot window slot holding `itemID` (the first one not in `skip`), or nil.
+function Compat.LootSlotOf(itemID, skip)
+	if not (GetNumLootItems and GetLootSlotLink) then return nil end
+	local okN, n = pcall(GetNumLootItems)
+	n = okN and clean(n) or 0
+	for slot = 1, math.min(n or 0, 40) do
+		local okL, link = pcall(GetLootSlotLink, slot)
+		link = okL and clean(link) or nil
+		if type(link) == "string" and tonumber(link:match("item:(%d+)")) == itemID and not (skip and skip[slot]) then return slot end
+	end
+	return nil
+end
+
+-- Who may receive a loot slot: { { index, name } }.
+function Compat.MasterLootCandidates(slot)
+	local out = {}
+	if type(GetMasterLootCandidate) ~= "function" then return out end
+	for i = 1, 40 do
+		local ok, name = pcall(GetMasterLootCandidate, slot, i)
+		name = ok and clean(name) or nil
+		if type(name) == "string" and name ~= "" then out[#out + 1] = { index = i, name = name } end
+	end
+	return out
+end
+
+function Compat.GiveMasterLoot(slot, index)
+	if type(GiveMasterLoot) ~= "function" then return false end
+	local ok = pcall(GiveMasterLoot, slot, index)
+	if ok then Compat.handout.given = Compat.handout.given + 1 else Compat.handout.giveFailed = Compat.handout.giveFailed + 1 end
+	return ok
+end
+
+-- Close enough to trade (CheckInteractDistance index 2 = trade).
+function Compat.InTradeRange(unit)
+	if type(CheckInteractDistance) ~= "function" or not unit then return nil end
+	local ok, v = pcall(CheckInteractDistance, unit, 2)
+	if not ok or Compat.IsSecret(v) then return nil end
+	return v and true or false
+end
+
+function Compat.InitiateTrade(unit)
+	if type(InitiateTrade) ~= "function" or not unit then return false end
+	local ok = pcall(InitiateTrade, unit)
+	if ok then Compat.handout.trades = Compat.handout.trades + 1 end
+	return ok
+end
+
+-- The trade partner: guid, name (nil when no trade is open).
+function Compat.TradePartner()
+	local guid, name
+	if UnitGUID then
+		local ok, g = pcall(UnitGUID, "NPC")
+		guid = ok and clean(g) or nil
+	end
+	local fn = GetUnitName or UnitName
+	if fn then
+		local ok, n = pcall(fn, "NPC", false)
+		name = ok and clean(n) or nil
+	end
+	return guid, name
+end
+
+local BAGS = 4 -- backpack 0 and bags 1-4
+-- How many of an item are in the bags (not the bank).
+function Compat.BagCount(itemID)
+	if has("C_Item", "GetItemCount") then
+		local ok, n = pcall(C_Item.GetItemCount, itemID, false, false, false, false)
+		n = ok and clean(n) or nil
+		if type(n) == "number" then return n end
+	end
+	return 0
+end
+
+-- The first bag slot with `itemID` not in `skip` ("bag:slot" keys): bag, slot.
+function Compat.FindBagItem(itemID, skip)
+	if not (has("C_Container", "GetContainerNumSlots") and has("C_Container", "GetContainerItemID")) then return nil end
+	for bag = 0, BAGS do
+		local okN, n = pcall(C_Container.GetContainerNumSlots, bag)
+		n = okN and clean(n) or 0
+		for slot = 1, math.min(n or 0, 40) do
+			local okI, id = pcall(C_Container.GetContainerItemID, bag, slot)
+			if okI and clean(id) == itemID and not (skip and skip[bag .. ":" .. slot]) then return bag, slot end
+		end
+	end
+	return nil
+end
+
+-- Puts a bag item in trade slot `n` (1-6). The officer still presses Trade.
+function Compat.PutInTrade(bag, slot, n)
+	if not has("C_Container", "PickupContainerItem") or type(ClickTradeButton) ~= "function" then return false end
+	local ok = pcall(C_Container.PickupContainerItem, bag, slot) and pcall(ClickTradeButton, n)
+	if CursorHasItem and ClearCursor then
+		local okC, held = pcall(CursorHasItem)
+		if okC and clean(held) then pcall(ClearCursor) end
+	end
+	if ok then Compat.handout.putIn = Compat.handout.putIn + 1 else Compat.handout.putFailed = Compat.handout.putFailed + 1 end
+	return ok
+end
+
+-- What the hand-out can use on this client (for /sr debug).
+function Compat.HandoutCalls()
+	return {
+		roll = type(RandomRoll) == "function",
+		masterLoot = type(GiveMasterLoot) == "function" and type(GetMasterLootCandidate) == "function",
+		trade = type(InitiateTrade) == "function" and type(ClickTradeButton) == "function" and has("C_Container", "PickupContainerItem"),
+		range = type(CheckInteractDistance) == "function",
+	}
 end
 
 -- Is a guild member online right now (from the guild roster)?

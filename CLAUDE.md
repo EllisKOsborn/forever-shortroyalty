@@ -66,11 +66,44 @@ bridged to the addon only by copy and paste.
   - Tests `tests/v0170_rolls_spec.lua`; pictures loot-night/rules/history.
     TESTING 108–113. Unverified in game: chat sent on the button press
     (Forever marks SendChatMessage restricted), Alt-click hook.
-  - Next steps in the review: raiders' roll bar (needs a RAID addon message
-    in instances), then master loot (Award gives the item, disenchanter,
-    loot rules) or a trade helper. API check: `SendChatMessage`,
-    `SetLootMethod`, `C_SecureTransfer.AcceptTrade` have restrictions;
-    `RandomRoll`, `InitiateTrade`, `CheckInteractDistance` don't.
+  - **Steps 2 and 3 built too (owner, 3 Dec: "Can you build it all
+    please.")**, same version. Roll window: `Sync/RollSync.lua` (`RO`),
+    message **LR** on RAID/PARTY `{e, i, d, n, x}` (`RO.Valid`, `RO.Dist`
+    never in combat/lockdown, `RO.NextN` = clock or last+1, `Announce` on
+    Start, `Close` on Stop/Award/Re-roll/Disenchant; receiver: `CanLead`
+    sender, in my group via `Compat.UnitForGUID`, newer n) → `ROLLBAR_SHOW/
+    STOP`. `Sync.GROUP_CHANNELS` {RAID, PARTY} + `GROUP_TYPES` {LR}: handled
+    at once (never buffered, inside instances), any other type on them is
+    dropped ("not allowed on RAID"); `Sync:SendGroup(dist, msg)` (one piece,
+    ALERT, pcall'd transport, `Sync.groupFailed`). `UI/RollBar.lua`
+    (`ShortRoyaltyRollBar`, `SIZES.rollBar` 440 × 64 under the reminder box,
+    `Bar.Offer/MineText/LeftText`, `Bar:Roll` MS 1-100 / OS 1-99 / pass,
+    `settings.rollBar`, Settings → Display switch). Hand out:
+    `Core/Handout.lua` (`HO`): `night.give = { {i, g, at, k = win|de|rule,
+    done = ml|trade|hand} }`, `night.de`, `night.rr`; `SK.DB.lootRules =
+    {on, low, high, items}` (targets roll|me|rr|de|guid, local); pure
+    `Mode/RuleFor/MatchCandidate/NextRR/Recipient/Owed/ForTrade/
+    Disenchanters/Settle/RangeText`; `HO:Owe/Give` (master loot from the
+    open window, else range check → whisper, else `InitiateTrade`)/
+    `MarkGiven(entry)/Disenchant/SetDisenchanter/SetItemRule`;
+    LOOT_OPENED rules (master looter only, never a reserved item);
+    TRADE_SHOW puts the partner's owed items in (max 6), TRADE_CLOSED +1 s
+    settles by bag count. Compat: `RandomRoll`, `MasterLoot()` (GetLootMethod
+    + raid/party index), `LootSlotOf`, `MasterLootCandidates`,
+    `GiveMasterLoot` (legacy globals, Forever's GroupLootFrame.lua calls
+    them), `InTradeRange`, `InitiateTrade`, `TradePartner` ("NPC"),
+    `BagCount`, `FindBagItem`, `PutInTrade` (PickupContainerItem +
+    ClickTradeButton), `HandoutCalls`, `Compat.handout` counts;
+    `SendChat(text, kind, target)` whispers. LootTab: `handBtn` "Hand out
+    (n)" (`LT.giveMode`), `BuildGive/RefreshGive` (deMenu, rulesSwitch,
+    low/highMenu, ruleList, ruleTarget → `LT.ruleTo`, giveList, Give/Trade,
+    Mark as given), `deBtn` Disenchant, `LT.GroupMembers`, `LT.GiveRows`,
+    `LT.TargetText`. `/sr debug` "Roll window" and "Hand out" lines. Tests
+    `tests/v0170_handout_spec.lua` + security case; pictures
+    `loot-night-handout.png` (preview `lootMode=give`), `loot-rollbar.png`
+    (`shot=rollbar`). TESTING 114–118. Unverified in game: all of it,
+    especially whether GiveMasterLoot/ClickTradeButton work from an addon
+    and whether Forever has master loot at all.
 - **v0.16.8 (released 25 Nov on `main`, owner: "push to main with these changes and the ready for raider stuff"; ships v0.16.7 too;
   owner: "add a change where you can create dungeon groups as well - for
   UBRS being the main one"; owner's answers: **anyone** can make one,
@@ -1187,7 +1220,10 @@ bridged to the addon only by copy and paste.
 - Pause sync in combat, in every instance type (party/raid/pvp/arena/scenario)
   and during `C_ChatInfo.InChatMessagingLockdown()`. All sends go through
   ChatThrottleLib (directly since v0.4.2, `Sync.transport`, same wire format
-  as AceComm single-part; receiving stays on AceComm).
+  as AceComm single-part; receiving stays on AceComm). **One exception
+  (v0.17.0, owner-approved plan):** the LR roll-window message on RAID/PARTY
+  (`Sync.GROUP_TYPES`), sent and handled inside instances, never in combat
+  or chat lockdown. Don't add other types to it without asking.
 - **Security** (`docs/SECURITY-REVIEW.md`, 3 Nov): everything received is
   untrusted. New profile fields need a check in `Merge.FIELDS`; never run,
   link or chat received text unchecked; keep `tests/security_spec.lua` green.
@@ -1276,7 +1312,8 @@ Core/     Init (events, timers, modules), Log (+ error capture: SK:Safe,
           Promotion (v0.16.7 Raider check: 80% over two months),
           RaidGroups, Absences, RaidAssign (v0.11.0 groups, away days, boss jobs),
           Reserves (v0.9.0 points ledger, reserves, locks), LootNight
-          (v0.9.0 officer's rolls, drops, awards, end of night; local)
+          (v0.9.0 officer's rolls, drops, awards, end of night; local),
+          Handout (v0.17.0 master loot, trade helper, disenchanter, loot rules; local)
 Data/     Professions, Recipes (GENERATED by tools/recipes.js), Attunements
           (quest IDs), Factions, Enchants, Words (GENERATED by tools/words.js),
           Roles (v0.8.0 role guess by class and tree order, todo),
@@ -1286,7 +1323,7 @@ Collect/  Character, Talents, Professions (recipe scan), Reputation,
 Sync/     Codec (LibSerialize stable → LibDeflate), Merge (rules), Sync (protocol),
           RaidSync (v0.8.0 RB/RD), AttendanceSync (v0.8.1 AR/AQ, officers only),
           OfficerSync (v0.10.1 OR/OQ, officers only),
-          ReserveSync (v0.9.0 LE/LP/LQ)
+          ReserveSync (v0.9.0 LE/LP/LQ), RollSync (v0.17.0 LR roll window, raid channel)
 UI/       Theme (EVERY colour/font/size/spacing/motion value, the accent),
           Motion (AnimationGroups, Reduce motion), Widgets (Button,
           CloseButton, Tab, Chip, Check, Menu, SearchBox, List, TextPanel,
@@ -1300,6 +1337,7 @@ UI/       Theme (EVERY colour/font/size/spacing/motion value, the accent),
           FlightWords (v0.7.2 box offering Short Words on flight paths),
           RaidsTab (v0.8.0 raids, sign-ups, New raid, Attendance),
           LootTab (v0.9.0 Reserve+: Reserves, Points, History, Loot night, Rules),
+          RollBar (v0.17.0 raiders' MS / OS / Pass bar),
           SettingsTab, DebugWindow,
           Minimap, Tooltip
 Media/    Fonts.xml (Inter and Arial Narrow families + CJK fallback),
@@ -1350,6 +1388,7 @@ players. **Don't go back to AceComm multi-part messages.**
 | `LE` | GUILD | v0.9.0 points history entries (`Sync/ReserveSync.lua`); accepted only from officer/raid leader senders |
 | `LP` | GUILD | v0.9.0 reserves (`q`, from their player or an officer) and locks (`k`, officers) |
 | `LQ` | GUILD | v0.9.0 once per session: weekly history fingerprints and per-raid reserve fingerprints |
+| `LR` | RAID / PARTY | v0.17.0 the officer's roll-out start/stop `{ e, i, d, n, x }` for the raiders' roll window; the only message on group channels and inside instances, never in combat or chat lockdown (`Sync/RollSync.lua`) |
 
 Merge rules (`Sync/Merge.lua`, tested):
 - The character must be a guild member.

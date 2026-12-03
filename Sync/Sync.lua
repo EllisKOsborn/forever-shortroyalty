@@ -30,7 +30,13 @@ Sync.FRESH_INTERVAL = 30        -- "Ask for latest": at most one request per tar
 Sync.REBUILD_INTERVAL = 10      -- an RQ for our own character rebuilds it at most every 10 s
 Sync.MAX_STRIKES = 3            -- undecodable/oversized messages before a sender is ignored for the session
 Sync.MAX_RATE_KEYS = 200        -- forget idle senders in the rate table beyond this many
-Sync.CHANNELS = { GUILD = true, WHISPER = true } -- we never send on any other
+Sync.CHANNELS = { GUILD = true, WHISPER = true } -- profiles and everything else: only these
+-- v0.17.0: the one exception. The officer's roll window message (LR,
+-- Sync/RollSync.lua) goes to the raid (or party) and is handled at once,
+-- inside instances too: a roll-out is only worth anything right now.
+-- No other message type is accepted on these channels.
+Sync.GROUP_CHANNELS = { RAID = true, PARTY = true }
+Sync.GROUP_TYPES = { LR = true }
 Sync.PIECE_RATE_MAX = 1500     -- raw pieces per sender per window (a full backfill is ~1000)
 -- Whispers to players who have logged off (v0.8.2). Each one made the game
 -- print "No player named X is currently playing." in the chat.
@@ -281,6 +287,28 @@ function Sync:SendItem(item, now)
 	else
 		SK:Debug("encode failed: %s", tostring(text))
 	end
+end
+
+-- v0.17.0: one small message straight to the raid or party, outside the
+-- queue and the instance pause (Sync/RollSync.lua checks combat and chat
+-- lockdown first). Returns true if handed to the game.
+Sync.GROUP_MAX = 255 -- one piece (an addon message): nothing to reassemble
+function Sync:SendGroup(dist, msg)
+	if not self.GROUP_CHANNELS[dist] or not self.GROUP_TYPES[msg.t] then return false, "not allowed" end
+	if not self:Enabled() then return false, "sync off" end
+	if not self:CanSend() then return false, "can't send addon messages" end
+	msg.p, msg.s, msg.v = SK.PROTOCOL, myGUID(), SK.VERSION
+	local ok, text = pcall(SK.Codec.Encode, msg)
+	if not ok then return false, "encode failed" end
+	local wires = SK.Frames.Split(text)
+	if #wires ~= 1 or #wires[1] > self.GROUP_MAX then return false, "too long" end
+	local sent = pcall(self.transport, wires[1], dist, nil, "ALERT", function(_, _, _, result)
+		local outcome = Sync.SendOutcome(result, dist)
+		if outcome ~= "ok" then Sync.groupFailed = (Sync.groupFailed or 0) + 1 end
+	end)
+	if not sent then return false, "send failed" end
+	self.stats.sent = self.stats.sent + 1
+	return true
 end
 
 function Sync:Flush()
@@ -607,7 +635,7 @@ end
 function Sync:Handle(text, dist, sender)
 	-- Cheap checks first: nothing is decompressed for strangers, for other
 	-- channels (party, raid, custom) or for a sender already ignored.
-	if not self.CHANNELS[dist] or self.blocked[sender] or not SK.Identity:KnownSender(sender) then
+	if not (self.CHANNELS[dist] or self.GROUP_CHANNELS[dist]) or self.blocked[sender] or not SK.Identity:KnownSender(sender) then
 		self.stats.dropped = self.stats.dropped + 1
 		if self.blocked[sender] then self.stats.blocked = self.stats.blocked + 1 end
 		return
@@ -628,6 +656,11 @@ function Sync:Handle(text, dist, sender)
 	end
 	if type(msg.p) ~= "number" or msg.p > SK.PROTOCOL then
 		self.stats.dropped = self.stats.dropped + 1
+		return
+	end
+	if self.GROUP_CHANNELS[dist] and not self.GROUP_TYPES[msg.t] then
+		self.stats.dropped = self.stats.dropped + 1
+		self.lastReject = "not allowed on " .. dist
 		return
 	end
 	if not SK.Merge.IsVersion(msg.v) then msg.v = nil end
@@ -692,7 +725,7 @@ function Sync:OnCommReceived(prefix, wire, dist, sender)
 	self:MarkBack(sender)
 	-- Strangers, other channels and ignored senders are dropped before any
 	-- piece is stored (the same checks Handle makes before decoding).
-	if not self.CHANNELS[dist] or self.blocked[sender] or not SK.Identity:KnownSender(sender) then
+	if not (self.CHANNELS[dist] or self.GROUP_CHANNELS[dist]) or self.blocked[sender] or not SK.Identity:KnownSender(sender) then
 		self.stats.dropped = self.stats.dropped + 1
 		if self.blocked[sender] then self.stats.blocked = self.stats.blocked + 1 end
 		return
@@ -722,6 +755,12 @@ function Sync:OnCommReceived(prefix, wire, dist, sender)
 	self.stats.received = self.stats.received + 1
 	if not self:AllowFrom(sender, now) then
 		self.stats.limited = self.stats.limited + 1
+		return
+	end
+	if self.GROUP_CHANNELS[dist] then
+		-- v0.17.0 roll window: now or never (never buffered, never paused).
+		local ok, err = pcall(self.Handle, self, text, dist, sender)
+		if not ok then SK:RecordError("sync message", err) end
 		return
 	end
 	if self:IsPaused() then
