@@ -32,6 +32,17 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18 redesign: proposal only (3 Dec, owner: "complete redesign from
+  scratch … just design … Apple, Ferrari, Lamborghini")**. Mock-up
+  `docs/design/v0.18/index.html` + `tokens.css` (Hallmark custom direction:
+  spec-sheet figures, gold = chosen, red = needs fixing, Michroma + Hanken
+  Grotesk, top bar instead of the sidebar, no cards, cut-corner primary
+  button); pictures `docs/design/v0.18/*.png` (`compare-*` = now vs
+  proposed). Plan, hex tokens, port steps and owner questions:
+  `docs/proposals/v0.18-redesign.md`. **Nothing built in Lua; waiting on
+  the owner.** Skills Hallmark and Astryx are committed in
+  `.claude/skills/` (`.gitignore` keeps only that folder; `.pkgmeta`
+  ignores `.claude`).
 - **v0.17.0 (released 3 Dec on `main`, owner: "push to main"): roll-outs the
   officers' way** = step 1 of `docs/proposals/gargul-officers-review.md`
   (officers' "How I use Gargul" doc; owner's ask: raid chat "Name rolls

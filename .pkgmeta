@@ -31,3 +31,4 @@ ignore:
   - PRODUCT.md
   - DESIGN.md
   - discord-bot
+  - .claude

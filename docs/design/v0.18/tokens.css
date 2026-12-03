@@ -1,0 +1,57 @@
+/* Hallmark · v2.0.0 · redesign: full, from scratch · scope: app · shape: app screen · theme: custom · idea: "every screen reads like a supercar's spec sheet: a few figures set large, everything else quiet" · vibe: "night garage, gold signal, Italian precision" · posture: restrained, two signals (gold chosen, red needs fixing) · axes: dark/wide-grotesk/chromatic-gold · deal: none (custom, the user asked for Apple, Ferrari and Lamborghini) */
+/* Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V5 · weakest: S, a wide display face is the expected car move; earned by using it only for titles and figures, never for names or player text, and by keeping the guild's own crest */
+/* Hallmark · answered F-body-size · body is 13px, not 16px: a 960 x 600 window inside the game at the player's UI scale; nothing functional goes under 11px (75) */
+/* Hallmark · answered F-buttons · controls are uppercase: legal under 67 because the display is uppercase; untracked because WoW has no letter-spacing */
+
+/* Short Royalty v0.18 design tokens. Every colour, face, size and space in
+   index.html comes from here; UI/Theme.lua takes the same values (hex in
+   docs/proposals/v0.18-redesign.md). */
+:root {
+  /* Lacquer: near-black with a trace of warmth, never pure black. */
+  --color-paper: oklch(12% 0.004 85);
+  --color-paper-2: oklch(16.5% 0.005 85);   /* raised: menus, the chosen row, fields */
+  --color-paper-3: oklch(21% 0.006 85);     /* hover, pressed */
+  --color-bar: oklch(9.5% 0.004 85);        /* the top bar */
+  --color-rule: oklch(23% 0.006 85);        /* hairlines */
+  --color-rule-2: oklch(34% 0.006 85);      /* control edges */
+
+  /* Ink. */
+  --color-ink: oklch(96% 0.004 85);
+  --color-ink-2: oklch(82% 0.006 85);
+  --color-muted: oklch(64% 0.008 85);
+  --color-faint: oklch(45% 0.008 85);
+
+  /* Two signals. Gold: chosen, on, the one main button. Red: needs fixing. */
+  --color-accent: oklch(82% 0.135 86);
+  --color-accent-hi: oklch(88% 0.12 88);
+  --color-accent-deep: oklch(60% 0.11 82);
+  --color-accent-ink: oklch(16% 0.03 80);
+  --color-focus: oklch(84% 0.15 86);
+  --color-alert: oklch(63% 0.2 28);
+
+  /* The game's own colours, exactly as Blizzard sets them. */
+  --class-warrior: #C69B6D; --class-druid: #FF7C0A; --class-rogue: #FFF468;
+  --class-priest: #FFFFFF;  --class-mage: #3FC7EB;  --class-hunter: #AAD372;
+  --class-paladin: #F48CBA; --class-warlock: #8788EE;
+  --quality-epic: #A335EE;
+
+  /* Type. Michroma: titles, figures, the wordmark. Hanken Grotesk: everything people read. */
+  --font-display: "Michroma", ui-sans-serif, sans-serif;
+  --font-body: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --text-micro: 11px;   /* figure labels, button text */
+  --text-label: 12px;   /* column heads, captions */
+  --text-body: 13px;
+  --text-lead: 16px;    /* the item or raid on the bench */
+  --text-title: 19px;   /* page title, uppercase */
+  --text-spec: 30px;    /* spec figures */
+  --text-spec-l: 40px;  /* the Overview's figures */
+
+  /* Space. */
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px;
+  --space-md: 16px; --space-lg: 24px; --space-xl: 32px; --space-2xl: 48px;
+
+  /* Size. */
+  --bar-h: 48px; --row: 30px; --control: 30px; --cut: 9px;
+  --dur-micro: 120ms; --dur-short: 220ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
