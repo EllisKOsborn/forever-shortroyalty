@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.0 (not released yet): a new look
+## v0.18.0 (3 Dec 2026): a new look
 
 The owner asked for "a complete redesign from scratch … just design … Apple,
 Ferrari, Lamborghini". The plan and the mock-up are in
