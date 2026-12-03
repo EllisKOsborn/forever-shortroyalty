@@ -288,6 +288,9 @@ end
 -- (v0.18.0: sentence case, like every label).
 RT.SIGN_LABEL_H = 18
 RT.SIGN_Y = 44 + SP.xs + RT.SIGN_LABEL_H
+-- v0.18.0: where the line-up starts: your answer, your line, the figures,
+-- one line of what else matters (two at most).
+RT.LINEUP_Y = RT.SIGN_Y + S.control + SP.s + 18 + SP.s + S.statHM + SP.s + 32 + SP.s
 
 function RT:Build(page)
 	self.page = page
@@ -320,7 +323,7 @@ function RT:Build(page)
 	d:SetPoint("TOPLEFT", RT.LEFT_W + SP.xl, 0)
 	d:SetPoint("BOTTOMRIGHT")
 	self.detail = d
-	self.title = Theme.Text(d, "title", "text")
+	self.title = Theme.Text(d, "displayS", "text") -- v0.18.0: the display face, in capitals
 	self.title:SetPoint("TOPLEFT", 0, -SP.xxs)
 	self.sub = Theme.Text(d, "small", "dim")
 	self.sub:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", 0, -SP.xs)
@@ -408,10 +411,12 @@ function RT:Build(page)
 	self.mine:SetPoint("RIGHT", self.reserveBtn, "LEFT", -SP.s, 0)
 	self.mine:SetJustifyH("LEFT")
 	self.mine:SetWordWrap(false)
-	self.counts = Theme.Text(d, "small", "dim")
-	self.counts:SetPoint("TOPLEFT", self.mine, "BOTTOMLEFT", 0, -SP.xs)
+	-- v0.18.0: the line-up as spec figures (In or Coming, Tanks, Healers,
+	-- DPS, Bench or Tentative), then one quiet line with the rest.
+	self.counts = W.StatStrip(d, RT.RIGHT_W, 5, "mid")
+	self.counts:SetPoint("TOPLEFT", self.mine, "BOTTOMLEFT", 0, -SP.s)
 	self.ready = Theme.Text(d, "small", "dim")
-	self.ready:SetPoint("TOPLEFT", self.counts, "BOTTOMLEFT", 0, -SP.xs)
+	self.ready:SetPoint("TOPLEFT", self.counts, "BOTTOMLEFT", 0, -SP.s)
 	self.ready:SetPoint("RIGHT", 0, 0)
 	self.ready:SetJustifyH("LEFT")
 	self.ready:SetJustifyV("TOP")
@@ -444,7 +449,7 @@ function RT:Build(page)
 		end,
 	})
 	self.rowMenu = W.PopMenu(d, 190)
-	self.lineup:SetPoint("TOPLEFT", 0, -(RT.SIGN_Y + S.control + SP.s + 18 + SP.xs + 16 + SP.xs + 32 + SP.s))
+	self.lineup:SetPoint("TOPLEFT", 0, -RT.LINEUP_Y)
 	self.lineup:SetPoint("BOTTOMRIGHT")
 	self.lineup:SetEmptyText("Nobody has answered yet.")
 	self.empty = Theme.Text(d, "body", "dim")
@@ -620,6 +625,44 @@ function RT.OutText(rows)
 	return out .. " can't come" .. (away > 0 and (" (" .. Theme.Paint("bad", away .. " away") .. ")") or "")
 end
 
+-- v0.18.0: the line-up as spec figures. Placed In = "In 18/40" and Bench;
+-- before anyone is placed, "Coming" and Tentative. Pure; tested.
+function RT.LineUpFigures(sum)
+	local placed = (sum.placedIn or 0) > 0
+	local roles = placed and sum.inRoles or sum.roles
+	local n = placed and sum.placedIn or sum.coming
+	local over = sum.size and n > sum.size
+	return {
+		{ figure = tostring(n), suffix = sum.size and ("/" .. sum.size) or nil, caption = placed and "In" or "Coming",
+			tone = over and "spark" or "text" },
+		{ figure = tostring(roles.TANK), caption = "Tanks" },
+		{ figure = tostring(roles.HEALER), caption = "Healers" },
+		{ figure = tostring(roles.DPS), caption = "DPS" },
+		placed and { figure = tostring(sum.placedBench or 0), caption = "Bench" }
+			or { figure = tostring(sum.maybe or 0), caption = "Tentative" },
+	}
+end
+
+-- The quiet line under the figures: tentative (when Bench takes the
+-- figure), can't come, roles nobody knows, then readiness. Pure; tested.
+function RT.LineUpCaption(sum, rows)
+	local placed = (sum.placedIn or 0) > 0
+	local roles = placed and sum.inRoles or sum.roles
+	local parts = {}
+	if placed and (sum.maybe or 0) > 0 then parts[#parts + 1] = sum.maybe .. " tentative" end
+	parts[#parts + 1] = RT.OutText(rows)
+	if (roles.unknown or 0) > 0 then parts[#parts + 1] = roles.unknown .. " role unknown" end
+	local shown = 0
+	for _, r in ipairs(Board.Readiness(sum)) do
+		-- Tentative is already a figure or the first part.
+		if not r.text:find("^%d+ tentative$") and shown < 4 then
+			shown = shown + 1
+			parts[#parts + 1] = Theme.Paint(r.tone, r.text)
+		end
+	end
+	return table.concat(parts, ", ") .. "."
+end
+
 -- v0.16.4: the line-up's right-click menu. Remove = officers, or one of
 -- your own characters; not for "Away" rows (nothing to remove).
 function RT.RowItems(r)
@@ -783,7 +826,7 @@ function RT:RefreshUpcoming(board, now, me)
 	local creator = SK.Identity:Member(ev.by)
 	local keys = Board.Keys(ev)
 	local size = Board.EventSize(ev)
-	self.title:SetText(Board.EventName(ev, #keys > 1) .. (size and (" (" .. size .. ")") or ""))
+	self.title:SetText((Board.EventName(ev, #keys > 1) .. (size and (" (" .. size .. ")") or "")):upper())
 	local on = {}
 	for _, k in ipairs(keys) do on[k] = true end
 	for _, c in ipairs(self.keyChips) do c:SetActive(on[c.value] == true) end
@@ -818,13 +861,8 @@ function RT:RefreshUpcoming(board, now, me)
 	-- v0.16.2: players away that day who didn't answer, after everyone else.
 	local awayRows = Board.AwayRows(board, ev, RT.Ctx(), rows2, Board.OfficerView() and SK.OfficerDir:Get() or nil)
 	for _, r in ipairs(awayRows) do rows2[#rows2 + 1] = r end
-	self.counts:SetText(Board.CountsText(sum) .. "  ·  " .. sum.maybe .. " tentative  ·  " .. RT.OutText(rows2))
-	local parts = {}
-	for i, r in ipairs(Board.Readiness(sum)) do
-		if i > 4 then break end
-		parts[#parts + 1] = Theme.Paint(r.tone, r.text)
-	end
-	self.ready:SetText(table.concat(parts, C("faint") .. "  ·  |r"))
+	self.counts:SetStats(RT.LineUpFigures(sum))
+	self.ready:SetText(RT.LineUpCaption(sum, rows2))
 	self.lineup:SetItems(rows2)
 end
 

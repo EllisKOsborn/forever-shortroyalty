@@ -1527,7 +1527,11 @@ end
 ---------------------------------------------------------------------------
 function W.StatStrip(parent, width, count, big)
 	local f = CreateFrame("Frame", nil, parent)
-	local h = big and S.statHL or S.statH
+	-- big: true = the Overview's 40 px figures; "mid" (v0.18.0) = 24 px,
+	-- tighter, for a strip inside a page (the Raids line-up).
+	local mid = big == "mid"
+	if mid then big = false end
+	local h = big and S.statHL or (mid and S.statHM or S.statH)
 	f:SetSize(width, h)
 	local top = Theme.Rule(f, "rule")
 	top:SetPoint("TOPLEFT")
@@ -1553,13 +1557,13 @@ function W.StatStrip(parent, width, count, big)
 			sep:SetWidth(Theme.BORDER.hairline)
 			Theme.Solid(sep, "rule")
 		end
-		local x = i > 1 and SP.xl or 0
-		c.figure = Theme.Text(c, big and "figureL" or "figure", "text")
-		c.figure:SetPoint("TOPLEFT", x, -SP.l)
+		local x = i > 1 and (mid and SP.l or SP.xl) or 0
+		c.figure = Theme.Text(c, big and "figureL" or (mid and "figureM" or "figure"), "text")
+		c.figure:SetPoint("TOPLEFT", x, mid and -SP.m or -SP.l)
 		c.suffix = Theme.Text(c, "figureS", "dim")
 		c.suffix:SetPoint("BOTTOMLEFT", c.figure, "BOTTOMRIGHT", SP.xs, 2)
 		c.caption = Theme.Text(c, "small", "dim")
-		c.caption:SetPoint("TOPLEFT", c.figure, "BOTTOMLEFT", 0, -SP.s)
+		c.caption:SetPoint("TOPLEFT", c.figure, "BOTTOMLEFT", 0, mid and -SP.xs - 2 or -SP.s)
 		c.caption:SetPoint("RIGHT", -SP.s, 0)
 		c.caption:SetWordWrap(false)
 		c.stat = false
@@ -1589,6 +1593,73 @@ function W.StatStrip(parent, width, count, big)
 				c.caption:SetText(st.caption or "")
 			end
 		end
+	end
+	return f
+end
+
+---------------------------------------------------------------------------
+-- Head figures (v0.18.0): up to HEAD_FIGS figures on the right of a page's
+-- head, like a spec sheet: a 24 px figure in the display face over a small
+-- caption, hairlines between them. f:SetFigures({ { figure, caption,
+-- tone, tip } }) lays them out from the right; nil or {} hides them.
+-- f.width = the room they take (the page sentence stops before it).
+---------------------------------------------------------------------------
+W.HEAD_FIGS = 3
+
+function W.HeadFigures(parent)
+	local f = CreateFrame("Frame", nil, parent)
+	f:SetSize(1, S.headFigs)
+	f.cells = {}
+	f.width = 0
+	for i = 1, W.HEAD_FIGS do
+		local c = CreateFrame("Frame", nil, f)
+		c:SetHeight(S.headFigs)
+		c.figure = Theme.Text(c, "figureM", "text")
+		c.figure:SetPoint("TOPLEFT")
+		c.caption = Theme.Text(c, "micro", "dim")
+		c.caption:SetPoint("TOPLEFT", c.figure, "BOTTOMLEFT", 0, -SP.xs)
+		c.caption:SetWordWrap(false)
+		c.sep = c:CreateTexture(nil, "BORDER")
+		c.sep:SetPoint("TOPLEFT", -SP.l, 0)
+		c.sep:SetPoint("BOTTOMLEFT", -SP.l, 0)
+		c.sep:SetWidth(Theme.BORDER.hairline)
+		Theme.Solid(c.sep, "rule")
+		c.stat = false
+		c:EnableMouse(true)
+		c:SetScript("OnEnter", function(self)
+			if not (self.stat and self.stat.tip) then return end
+			GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+			self.stat.tip(GameTooltip)
+			GameTooltip:Show()
+		end)
+		c:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		c:Hide()
+		f.cells[i] = c
+	end
+	function f:SetFigures(figs)
+		figs = figs or {}
+		local n = math.min(#figs, W.HEAD_FIGS)
+		local x = 0
+		for i = W.HEAD_FIGS, 1, -1 do
+			local c, st = self.cells[i], i <= n and figs[i] or nil
+			c.stat = st or false
+			c:SetShown(st ~= nil)
+			if st then
+				-- Right to left: the last figure sits at the right edge.
+				c.figure:SetText(st.figure or "-")
+				c.figure:SetTextColor(Theme.RGB(st.tone or "text"))
+				c.caption:SetText(st.caption or "")
+				local w = math.ceil(math.max(c.figure:GetStringWidth() or 0, c.caption:GetStringWidth() or 0))
+				c:SetWidth(math.max(1, w))
+				c:ClearAllPoints()
+				c:SetPoint("TOPRIGHT", self, "TOPRIGHT", -x, 0)
+				c.sep:SetShown(i > 1)
+				x = x + w + SP.l * 2
+			end
+		end
+		self.width = n > 0 and (x - SP.l * 2) or 0
+		self:SetWidth(math.max(1, self.width))
+		self:SetShown(n > 0)
 	end
 	return f
 end

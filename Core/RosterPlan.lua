@@ -242,7 +242,30 @@ function RP.SummaryText(s)
 	return table.concat(parts, "  ·  ")
 end
 
-local function groupLine(title, list)
+-- v0.18.0: group lines in sentence case, like the mock-up: "2 main tanks"
+-- with "All at 60 and attuned." beside it, and "Bob is away this week."
+RP.ROLE_PLURAL = { T = "tanks", H = "healers", D = "DPS" }
+RP.ROLE_ONE = { T = "tank", H = "healer", D = "DPS" }
+
+function RP.GroupDetail(n, at60, attuned)
+	if n == 0 then return "None yet." end
+	if at60 == n and attuned == n then return "All at 60 and attuned." end
+	local function part(k, what) return (k == n and "all" or tostring(k)) .. " " .. what end
+	local text = part(at60, "at 60") .. ", " .. part(attuned, "attuned") .. "."
+	return text:sub(1, 1):upper() .. text:sub(2)
+end
+
+function RP.AwayLine(names)
+	local n = #names
+	if n == 0 then return nil end
+	if n == 1 then return names[1] .. " is away this week." end
+	local shown = math.min(n, 3)
+	local list = table.concat(names, ", ", 1, shown - (n <= 3 and 1 or 0))
+	if n <= 3 then list = list .. " and " .. names[n] else list = list .. " and " .. (n - 3) .. " more" end
+	return list .. " are away this week."
+end
+
+local function groupLine(title, list, role)
 	local at60, attuned, away = 0, 0, {}
 	for _, r in ipairs(list) do
 		if r.level >= RP.MAX_LEVEL then at60 = at60 + 1 end
@@ -250,18 +273,8 @@ local function groupLine(title, list)
 		if r.awayNow then away[#away + 1] = r.name end
 	end
 	local n = #list
-	local parts = { title .. " " .. n }
-	if n > 0 then
-		parts[#parts + 1] = (at60 == n and "all" or tostring(at60)) .. " at 60"
-		parts[#parts + 1] = (attuned == n and "all" or tostring(attuned)) .. " attuned"
-	end
-	local text = table.concat(parts, "  ·  "):upper()
-	local awayText
-	if #away > 0 then
-		awayText = ("Away this week: " .. table.concat(away, ", ", 1, math.min(#away, 3))
-			.. (#away > 3 and " +" .. (#away - 3) or "")):upper()
-	end
-	return text, awayText
+	local text = n .. " " .. title .. " " .. ((n == 1 and RP.ROLE_ONE or RP.ROLE_PLURAL)[role] or "")
+	return text, RP.GroupDetail(n, at60, attuned), RP.AwayLine(away)
 end
 
 local function match(r, opts)
@@ -274,7 +287,8 @@ end
 -- opts = { role = "A" | "T" | "H" | "D" | "N", status = nil | "r" | "b" | "s",
 --          needs = bool, search = text }
 -- Items get g (group) for sorting; group headers are { section = true, g,
--- text, away = "AWAY THIS WEEK: NAME" or nil }.
+-- text = "2 main tanks", detail = "All at 60 and attuned.",
+-- away = "Bob Stone is away this week." or nil }.
 function RP.View(rows, opts)
 	opts = opts or {}
 	local items = {}
@@ -295,16 +309,16 @@ function RP.View(rows, opts)
 			elseif not r.sorted and r.guess == key then fits[#fits + 1] = r end
 		end
 	end
-	local function add(g, text, list, always, away)
+	local function add(g, text, list, always, detail, away)
 		if #list == 0 and not always then return end
-		items[#items + 1] = { section = true, g = g, text = text, away = away }
+		items[#items + 1] = { section = true, g = g, text = text, detail = detail, away = away }
 		for _, r in ipairs(list) do r.g = g; items[#items + 1] = r end
 	end
-	local t1, a1 = groupLine("Main", mains)
-	local t2, a2 = groupLine("Off", backs)
-	add(1, t1, mains, true, a1)
-	add(2, t2, backs, true, a2)
-	add(3, "NOT SORTED YET, SPEC FITS", fits, false)
+	local t1, d1, a1 = groupLine("main", mains, role)
+	local t2, d2, a2 = groupLine("off", backs, role)
+	add(1, t1, mains, true, d1, a1)
+	add(2, t2, backs, true, d2, a2)
+	add(3, "Not sorted yet", fits, false, "Their spec fits the role.")
 	return items
 end
 

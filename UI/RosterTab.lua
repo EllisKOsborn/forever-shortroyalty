@@ -476,7 +476,6 @@ local function nameOf(guid)
 	local m = guild and guild.members[guid]
 	return m and m.name or nil
 end
-Roster.PILL_W = 42
 
 local function ageSort(a, b) return (a.age or 1e12) < (b.age or 1e12) end
 local function tierRank(role) return function(a, b)
@@ -600,17 +599,38 @@ local function rowTooltip(row, r)
 	GameTooltip:Show()
 end
 
--- Clickable cells: a pill for status and roles, the note text for notes.
+-- v0.18.0: words instead of pills. "Main" strong, "Off" quiet, a dash for
+-- no; "Ready" in the accent when someone can be made Raider. Pure; tested.
+-- Returns text, type role, colour.
+function Roster.CellLook(r, key)
+	if key == "status" then
+		if r.promo and r.promo.todo then return "Ready", "smallStrong", "accent" end
+		if r.status then return RP.STATUS_NAME[r.status], "small", r.status == "r" and "text" or (r.status == "b" and "dim" or "faint") end
+		return "Not set", "small", "dim"
+	end
+	local t = r.tiers and r.tiers[key]
+	if t == "m" then return "Main", "smallStrong", "text" end
+	if t == "b" then return "Off", "small", "dim" end
+	return "-", "small", "faint"
+end
+
+-- Clickable cells: words for status and roles, the note text for notes.
+-- Group lines (v0.18.0): "2 main tanks" strong, its detail quiet, who's
+-- away in red, over a stronger hairline.
 local function decoratePlanRow(row)
-	row.span = Theme.Text(row, "small", "dim")
-	row.span:SetPoint("LEFT", SP.s, 0)
-	row.span:SetPoint("RIGHT", -SP.s, 0)
-	row.span:SetJustifyH("LEFT")
+	row.span = Theme.Text(row, "strong", "text")
+	row.span:SetPoint("BOTTOMLEFT", SP.s, SP.xs)
 	row.span:SetWordWrap(false)
 	row.span:Hide()
-	row.band = row:CreateTexture(nil, "BACKGROUND", nil, 0)
-	row.band:SetAllPoints()
-	Theme.Solid(row.band, "rule")
+	row.detail = Theme.Text(row, "small", "dim")
+	row.detail:SetPoint("BOTTOMLEFT", row.span, "BOTTOMRIGHT", SP.m, 0)
+	row.detail:SetPoint("RIGHT", -SP.s, 0)
+	row.detail:SetJustifyH("LEFT")
+	row.detail:SetWordWrap(false)
+	row.detail:Hide()
+	row.band = Theme.Rule(row, "lineStrong")
+	row.band:SetPoint("BOTTOMLEFT")
+	row.band:SetPoint("BOTTOMRIGHT")
 	row.band:Hide()
 	row.hits = {}
 	local x = 0
@@ -618,19 +638,16 @@ local function decoratePlanRow(row)
 		if col.click then
 			local b = CreateFrame("Button", nil, row)
 			b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-			local text = col.key == "note" or col.key == "away"
-			local w = text and (col.width - SP.s) or Roster.PILL_W
-			b:SetSize(w, S.row - 6)
-			b:SetPoint("LEFT", x + (text and SP.xs or math.floor((col.width - w) / 2)), 0)
+			b:SetSize(col.width - SP.xs, S.row - 6)
+			b:SetPoint("LEFT", x + SP.xxs, 0)
 			b.fill = b:CreateTexture(nil, "BACKGROUND")
 			b.fill:SetAllPoints()
-			Theme.Solid(b.fill, "accent")
+			Theme.Solid(b.fill, "raised")
 			b.fill:Hide()
-			if not text then Theme.Border(b, "accent") end
 			b.label = Theme.Text(b, col.key == "note" and "body" or "small", "text")
-			b.label:SetPoint("LEFT", text and SP.xs or 0, 0)
-			b.label:SetPoint("RIGHT", text and -SP.xs or 0, 0)
-			b.label:SetJustifyH(text and "LEFT" or "CENTER")
+			b.label:SetPoint("LEFT", SP.xs, 0)
+			b.label:SetPoint("RIGHT", -SP.xs, 0)
+			b.label:SetJustifyH("LEFT")
 			b.label:SetWordWrap(false)
 			b.key = col.key
 			b:SetScript("OnClick", function(self)
@@ -643,6 +660,7 @@ local function decoratePlanRow(row)
 			b:SetScript("OnEnter", function(self)
 				local r = row.item
 				if not r or r.section then return end
+				self.fill:Show()
 				GameTooltip:SetOwner(self, "ANCHOR_TOP")
 				if self.key == "note" then
 					if #r.notes == 0 then Theme.TipLine(GameTooltip, "No notes yet.", "dim") end
@@ -677,24 +695,22 @@ local function decoratePlanRow(row)
 				end
 				GameTooltip:Show()
 			end)
-			b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+			b:SetScript("OnLeave", function(self) self.fill:Hide(); GameTooltip:Hide() end)
 			row.hits[#row.hits + 1] = b
 		end
 		x = x + col.width
 	end
 end
 
-local function pill(b, tone, text)
-	b.fill:SetShown(tone == "fill")
-	Theme.SetBorderColor(b, "accent", (tone == "fill" or tone == "line") and 1 or 0)
-	b.label:SetText(tone == "fill" and Theme.Paint("onAccent", text) or text)
-end
-
 local function updatePlanRow(row, r)
 	local sec = r.section == true
 	row.span:SetShown(sec)
+	row.detail:SetShown(sec)
 	row.band:SetShown(sec)
-	if sec then row.span:SetText(r.text .. (r.away and ("  ·  " .. Theme.Paint("bad", r.away)) or "")) end
+	if sec then
+		row.span:SetText(r.text)
+		row.detail:SetText((r.detail or "") .. (r.away and ("  " .. Theme.Paint("spark", r.away)) or ""))
+	end
 	for _, b in ipairs(row.hits) do
 		b:SetShown(not sec)
 		if not sec then
@@ -702,18 +718,12 @@ local function updatePlanRow(row, r)
 				b.label:SetText(r.awayText and Theme.Paint(r.awayClash and "bad" or "dim", r.awayText) or Theme.Paint("faint", "-"))
 			elseif b.key == "note" then
 				local n = #r.notes
-				b.label:SetText(n == 0 and Theme.Paint("faint", "add") or (Theme.Paint("dim", r.note or "") ..
+				b.label:SetText(n == 0 and Theme.Paint("faint", "Add a note") or (Theme.Paint("dim", r.note or "") ..
 					(n > 1 and Theme.Paint("faint", " (+" .. (n - 1) .. ")") or "")))
-			elseif b.key == "status" then
-				local tone = r.status == "b" and "accent" or (r.status == "s" and "faint" or "dim")
-				if r.promo and r.promo.todo then pill(b, "fill", "Ready")
-				elseif r.status then pill(b, "plain", Theme.Paint(tone, RP.STATUS_NAME[r.status]))
-				else pill(b, "plain", Theme.Paint("spark", "Not set")) end
 			else
-				local t = r.tiers[b.key]
-				if t == "m" then pill(b, "fill", "Main")
-				elseif t == "b" then pill(b, "line", Theme.Paint("accentLit", "Off"))
-				else pill(b, "plain", Theme.Paint("faint", "·")) end
+				local text, role, colour = Roster.CellLook(r, b.key)
+				Theme.Font(b.label, role, colour)
+				b.label:SetText(text)
 			end
 		end
 	end
@@ -1073,12 +1083,14 @@ function Roster:RefreshOfficers()
 	else
 		self.planSummary:SetText(lead .. "Click a status, role, away or note cell to change it. Click a name for their character.")
 	end
-	self.count:SetText(Theme.Count(#rows, "player") .. "  ·  officers only")
+	self.count:SetText("Officers only") -- v0.18.0: the player count is a figure
 	self.signupMenu:Refresh()
 	for i, col in ipairs(Roster.PLAN_COLUMNS) do
 		local hb = self.offList.headerButtons[i]
 		if col.key == "seen" then hb.text:SetText(self.signupsFor and "Signed" or "Seen") end
 	end
+	self.figs = Roster.PlanFigures(#rows, ready, needs)
+	self:ShowFigures()
 	self.offList:SetEmptyText(Roster.EmptyText(guild ~= nil, self.filter))
 	local list = self.offList
 	if not list.wrapped then
@@ -1172,6 +1184,8 @@ function Roster:Refresh()
 			self.attCount:SetText(string.format("%d attuned · %d not · %d unknown", counts.yes, counts.no, counts.unknown))
 		end
 		self.count:SetText(Theme.Count(counts.yes + counts.no + counts.unknown + counts.none, "character"))
+		self.figs = not noneNeeded and Roster.AttFigures(counts) or nil
+		self:ShowFigures()
 		self.attList:SetEmptyText(Roster.EmptyText(guild ~= nil, self.filter))
 		self.attList:SetItems(rows)
 		return
@@ -1186,11 +1200,42 @@ function Roster:Refresh()
 			if x.outdated then outdated = outdated + 1 end
 		end
 	end
-	local text = Theme.Count(total, "character") .. "  ·  " .. withData .. " with data"
-	if outdated > 0 then text = text .. "  ·  " .. Theme.Paint("spark", outdated .. " to update") end
-	self.count:SetText(text)
+	self.count:SetText("") -- v0.18.0: the numbers are figures in the page's head
+	self.figs = Roster.ListFigures(total, withData, outdated)
+	self:ShowFigures()
 	self.list:SetEmptyText(Roster.EmptyText(guild ~= nil, self.filter))
 	self.list:SetItems(rows)
+end
+
+-- v0.18.0: figures on the right of the page's head. Pure; tested.
+function Roster.ListFigures(total, withData, outdated)
+	return {
+		{ figure = tostring(total), caption = "Characters" },
+		{ figure = tostring(withData), caption = "With data" },
+		{ figure = tostring(outdated), caption = "To update", tone = outdated > 0 and "spark" or "text" },
+	}
+end
+
+function Roster.PlanFigures(players, ready, needs)
+	return {
+		{ figure = tostring(players), caption = "Players" },
+		{ figure = tostring(ready), caption = "Ready for Raider", tone = ready > 0 and "accent" or "text" },
+		{ figure = tostring(needs), caption = "Need a look", tone = needs > 0 and "spark" or "text" },
+	}
+end
+
+function Roster.AttFigures(counts)
+	return {
+		{ figure = tostring(counts.yes), caption = "Attuned" },
+		{ figure = tostring(counts.no), caption = "Not yet", tone = counts.no > 0 and "spark" or "text" },
+		{ figure = tostring(counts.unknown), caption = "Unknown" },
+	}
+end
+
+function Roster:HeadFigures() return self.figs end
+
+function Roster:ShowFigures()
+	if SK.MainFrame.current == "roster" then SK.MainFrame:UpdateHeader() end
 end
 
 -- v0.15.0: a wider window (Theme.SetWidth): names, professions and notes

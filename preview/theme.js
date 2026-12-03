@@ -277,6 +277,8 @@ window.SK_THEME = {
     "subTabs": 30,
     "statH": 76,
     "statHL": 92,
+    "statHM": 64,
+    "headFigs": 44,
     "cut": 9,
     "cardRow": 28,
     "settingRow": 42,
@@ -386,6 +388,18 @@ window.SK_THEME = {
     "small": [
       "body",
       12
+    ],
+    "smallStrong": [
+      "strong",
+      12
+    ],
+    "figureM": [
+      "display",
+      24
+    ],
+    "displayS": [
+      "display",
+      15
     ],
     "micro": [
       "body",

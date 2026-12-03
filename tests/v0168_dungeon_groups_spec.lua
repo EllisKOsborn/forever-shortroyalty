@@ -153,7 +153,7 @@ describe("v0.16.8 dungeon groups: the Raids page", function()
 		RT:ShowRaid(e.id)
 		RT:Refresh()
 		assert.is_true(RT.Manage())
-		assert.equal("Upper Blackrock Spire (10)", RT.title:GetText())
+		assert.equal("UPPER BLACKROCK SPIRE (10)", RT.title:GetText())
 		assert.is_false(RT.keyChips[1]:IsShown()) -- instance chips stay with officers
 		assert.is_false(RT.reserveBtn:IsShown())
 		local items = RT:DetailOptions()

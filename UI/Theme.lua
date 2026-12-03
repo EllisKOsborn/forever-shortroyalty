@@ -286,6 +286,9 @@ Theme.TYPE = {
 	body     = { "body", 13 },
 	strong   = { "strong", 13 },
 	small    = { "body", 12 },
+	smallStrong = { "strong", 12 },         -- v0.18.0: "Main" and "Ready" in the planner
+	figureM  = { "display", 24 },           -- v0.18.0: figures in a page's head
+	displayS = { "display", 15 },           -- v0.18.0: a raid's or an item's name as a heading (uppercase)
 	micro    = { "body", 11 },
 }
 
@@ -358,6 +361,8 @@ Theme.SIZES = {
 	subTabs = 30,           -- a page's own tabs (Professions, Settings)
 	statH = 76,             -- a strip of spec figures (v0.18.0)
 	statHL = 92,            -- the Overview's bigger figures
+	statHM = 64,            -- v0.18.0: a strip of 24 px figures inside a page (Raids)
+	headFigs = 44,          -- v0.18.0: figures in a page's head (24 px figure and a caption)
 	cut = 9,                -- the primary button's cut corner (v0.18.0)
 	sheen = { 128, 512 },   -- the glass sheen texture, stretched over the sidebar
 	cardRow = 28,           -- a row in a panel (Overview, Settings)

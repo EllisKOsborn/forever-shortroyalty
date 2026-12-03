@@ -146,6 +146,7 @@
 	<Font name="ShortRoyaltyDisplay11" font="Interface\AddOns\ShortRoyalty\Media\Fonts\Michroma-Regular.ttf" height="11"/>
 	<Font name="ShortRoyaltyDisplay15" font="Interface\AddOns\ShortRoyalty\Media\Fonts\Michroma-Regular.ttf" height="15"/>
 	<Font name="ShortRoyaltyDisplay19" font="Interface\AddOns\ShortRoyalty\Media\Fonts\Michroma-Regular.ttf" height="19"/>
+	<Font name="ShortRoyaltyDisplay24" font="Interface\AddOns\ShortRoyalty\Media\Fonts\Michroma-Regular.ttf" height="24"/>
 	<Font name="ShortRoyaltyDisplay30" font="Interface\AddOns\ShortRoyalty\Media\Fonts\Michroma-Regular.ttf" height="30"/>
 	<Font name="ShortRoyaltyDisplay40" font="Interface\AddOns\ShortRoyalty\Media\Fonts\Michroma-Regular.ttf" height="40"/>
 </Ui>

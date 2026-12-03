@@ -106,6 +106,12 @@
   .phead { position: absolute; left: var(--sz-sidebar); right: 0; top: 0; height: var(--sz-pageHead); }
   .ptitle { position: absolute; left: 16px; top: 18px; font-size: 19px; line-height: 22px; }
   .pdesc { position: absolute; left: 16px; right: 56px; top: 46px; font-size: var(--fsm); color: var(--dim); }
+  /* v0.18.0: a page's figures on the right of its head (W.HeadFigures) */
+  .hfigs { position: absolute; right: 56px; bottom: 8px; display: flex; height: var(--sz-headFigs); }
+  .hfigs > div { padding-left: 16px; margin-left: 16px; border-left: 1px solid var(--rule); }
+  .hfigs > div:first-child { padding-left: 0; margin-left: 0; border-left: 0; }
+  .hfigs b { display: block; font-family: "Michroma SK", sans-serif; font-size: 24px; line-height: 24px; font-weight: 400; white-space: nowrap; }
+  .hfigs span { display: block; margin-top: 6px; font-size: var(--fmi); color: var(--dim); white-space: nowrap; }
   .close { position: absolute; right: 12px; top: 12px; width: 24px; height: 24px; display: grid; place-items: center; cursor: pointer; }
   .close i { width: 12px; height: 12px; background: var(--dim); -webkit-mask: var(--tex-close) center/contain no-repeat; mask: var(--tex-close) center/contain no-repeat; }
   .close:hover { background: var(--raised); } .close:hover i { background: var(--text); } .close:active { background: var(--pressed); }
@@ -218,6 +224,11 @@
   .stats b { font-size: 40px; line-height: 40px; font-weight: 400; }
   .stats em { font-family: "Michroma SK", sans-serif; font-size: 15px; font-style: normal; color: var(--dim); margin-left: 4px; }
   .stats span { display: block; margin-top: 8px; font-size: var(--fsm); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* v0.18.0: W.StatStrip(…, "mid"): 24 px figures inside a page (Raids) */
+  .stats.mid { height: var(--sz-statHM); grid-template-columns: repeat(5, 1fr); }
+  .stats.mid > div { padding: 11px 8px 0 16px; } .stats.mid > div:first-child { padding-left: 0; }
+  .stats.mid > div + div::before { top: 12px; bottom: 12px; }
+  .stats.mid b { font-size: 24px; line-height: 24px; } .stats.mid span { margin-top: 6px; }
   .stats > div.click { cursor: pointer; } .stats > div.click:hover { background: var(--raised); }
   .setrow { display: flex; align-items: center; gap: 12px; padding: 0; border-top: 1px solid var(--rule); min-height: 32px; box-sizing: border-box; }
   .setrow:first-child { border-top: 0; }
@@ -570,11 +581,12 @@ function rosterPlanner() {
   ];
   const filter = S.planRole || "T";
   const READY = new Set(["Quillon", "Mirrel"]);
+  // v0.18.0 (Roster.CellLook): words, not pills.
   const roleCell = (r, k) => {
     const t = r[3][k];
-    if (t === "m") return `<span style="display:inline-block;width:42px;text-align:center;background:var(--accent);color:var(--onAccent);font-size:11px;line-height:17px">Main</span>`;
-    if (t === "b") return `<span style="display:inline-block;width:42px;text-align:center;border:1px solid var(--accent);color:var(--accentLit);font-size:11px;line-height:15px;box-sizing:border-box">Off</span>`;
-    return `<span class="faint" style="display:inline-block;width:42px;text-align:center">·</span>`;
+    if (t === "m") return `<span class="small" style="font-weight:600">Main</span>`;
+    if (t === "b") return `<span class="small dim">Off</span>`;
+    return `<span class="small faint">-</span>`;
   };
   // Column widths as built (UI/RosterTab.lua PLAN_COLUMNS).
   const W = { n: 116, sp: 60, st: 58, T: 48, H: 48, D: 48, wk: 72, l: 40, i: 40, a: 40, e: 42, seen: 52 };
@@ -588,29 +600,39 @@ function rosterPlanner() {
     const cells = [cell(W.n, cls(r[0]) + extra),
       cell(W.sp, `<span class="dim">${r[1]}</span>`),
       // v0.16.7: Raider check, "Ready" filled (Core/Promotion.lua).
-      cell(W.st, READY.has(r[0].name) ? `<span style="display:inline-block;width:42px;text-align:center;background:var(--accent);color:var(--onAccent);font-size:11px;line-height:17px">Ready</span>` : r[2] ? `<span class="${r[2] === "Raider" ? "dim" : r[2] === "Social" ? "faint" : "acc"}">${r[2]}</span>` : `<span class="spark">Not set</span>`, 0, 0),
-      cell(W.T, roleCell(r, "T"), 0, 0), cell(W.H, roleCell(r, "H"), 0, 0), cell(W.D, roleCell(r, "D"), 0, 0),
+      cell(W.st, READY.has(r[0].name) ? `<span class="small acc" style="font-weight:600">Ready</span>` : r[2] ? `<span class="small ${r[2] === "Raider" ? "" : r[2] === "Social" ? "faint" : "dim"}">${r[2]}</span>` : `<span class="small dim">Not set</span>`),
+      cell(W.T, roleCell(r, "T")), cell(W.H, roleCell(r, "H")), cell(W.D, roleCell(r, "D")),
       cell(W.wk, awayCell(r[0].name)),
       cell(W.l, r[4] === 60 ? `<span class="good">60</span>` : `${r[4]}`, 1),
       cell(W.i, `${r[6]}`, 1),
       cell(W.a, r[7] ? `<span class="good">yes</span>` : `<span class="faint">no</span>`, 0, 0),
       cell(W.e, r[8] ? `<span class="spark">${r[8]}</span>` : `<span class="faint">0</span>`, 0, 0),
       cell(W.seen, r[9] >= 7 ? `<span class="spark">${r[9]}d</span>` : r[9] ? `${r[9]}d` : `<span class="good">now</span>`, 0, 0),
-      cell(NW, r[10] ? `<span class="dim">${esc(r[10])}</span>` : `<span class="faint">add</span>`)];
+      cell(NW, r[10] ? `<span class="dim">${esc(r[10])}</span>` : `<span class="faint">Add a note</span>`)];
     return `<div class="row click">${cells.join("")}</div>`;
   };
-  const sep = (t, away) => `<div class="row" style="height:22px;background:var(--rule)"><span class="small dim" style="padding-left:6px;letter-spacing:.02em">${t}${away ? `  ·  <span class="bad">${away}</span>` : ""}</span></div>`;
+  // v0.18.0: group lines in sentence case over a stronger hairline (RosterPlan.View).
+  const sep = (t, detail, away) => `<div class="row" style="height:22px;box-shadow:inset 0 -1px 0 var(--lineStrong);align-items:flex-end;padding-bottom:4px;box-sizing:border-box"><span style="padding-left:8px;font-weight:600;white-space:nowrap">${t}</span><span class="small dim" style="padding-left:12px;white-space:nowrap">${detail || ""}${away ? `  <span class="spark">${away}</span>` : ""}</span></div>`;
   let body = "";
   if (filter === "A") body = P.map(row).join("");
   else if (filter === "N") body = P.filter((r) => !r[2]).map(row).join("");
   else {
     const mains = P.filter((r) => r[3][filter] === "m"), backs = P.filter((r) => r[3][filter] === "b");
     const n60 = (l) => l.filter((r) => r[4] === 60).length, att = (l) => l.filter((r) => r[7]).length;
-    const line = (t, l) => `${t} ${l.length}  ·  ${n60(l) === l.length ? "ALL" : n60(l)} AT 60  ·  ${att(l) === l.length ? "ALL" : att(l)} ATTUNED`;
-    const awayM = mains.filter((r) => r[12]).map((r) => r[0].name.toUpperCase());
-    body = sep(line("MAIN", mains), awayM.length ? "AWAY THIS WEEK: " + awayM.join(", ") : "") + mains.map(row).join("")
-      + sep(line("BACKUP", backs)) + backs.map(row).join("")
-      + sep("NOT SORTED YET, SPEC FITS") + P.filter((r) => !r[2] && r[15] === filter).map(row).join("");
+    const ROLE = { T: ["tank", "tanks"], H: ["healer", "healers"], D: ["DPS", "DPS"] }[filter];
+    const title = (t, l) => `${l.length} ${t} ${ROLE[l.length === 1 ? 0 : 1]}`;
+    const detail = (l) => {
+      const n = l.length, a = n60(l), b = att(l);
+      if (!n) return "None yet.";
+      if (a === n && b === n) return "All at 60 and attuned.";
+      const txt = `${a === n ? "all" : a} at 60, ${b === n ? "all" : b} attuned.`;
+      return txt[0].toUpperCase() + txt.slice(1);
+    };
+    const awayM = mains.filter((r) => r[12]).map((r) => r[0].name);
+    const awayLine = awayM.length === 1 ? `${awayM[0]} is away this week.` : awayM.length ? `${awayM.slice(0, -1).join(", ")} and ${awayM[awayM.length - 1]} are away this week.` : "";
+    body = sep(title("main", mains), detail(mains), awayLine) + mains.map(row).join("")
+      + sep(title("off", backs), detail(backs)) + backs.map(row).join("")
+      + sep("Not sorted yet", "Their spec fits the role.") + P.filter((r) => !r[2] && r[15] === filter).map(row).join("");
   }
   const headCols = [["n", "Name"], ["sp", "Spec"], ["st", "Status"], ["T", "Tank"], ["H", "Healer"], ["D", "DPS"], ["wk", "Away"], ["l", "Level", 1], ["i", "iLvl", 1], ["a", "Ony", 0, 1], ["e", "Ench", 0, 1], ["seen", "Seen", 0, 1]];
   const head = `<div class="lhead">${headCols.map(([k, t, r, c]) => `<span class="${r ? "r" : ""}" style="width:${W[k]}px;${c || ("THD".includes(k) && k.length === 1) ? "justify-content:center" : ""}">${t}</span>`).join("")}<span style="width:${NW}px">Note</span></div>`;
@@ -623,7 +645,7 @@ function rosterPlanner() {
   const top = `<div class="search abs" style="left:0;top:0;width:240px"><input placeholder="Search name, profession, note" value=""></div>
     <div class="menu abs" style="left:248px;top:0;width:28px">${btn("···", "", 'style="padding:0;width:28px;justify-content:center"')}</div>
     <span class="chip on" style="position:absolute;left:284px;top:1px">Officers</span>
-    <div class="abs dim small" style="right:0;top:6px">46 players  ·  officers only</div>
+    <div class="abs dim small" style="right:0;top:6px">Officers only</div>
     <div class="abs" style="left:0;top:34px;display:flex;gap:4px;align-items:center">${chips}<span style="width:12px"></span>${["Raider", "Backup", "Social", "Needs a look  9"].map((t) => `<span class="chip" style="white-space:nowrap">${t}</span>`).join("")}</div>
     <div class="abs small dim ell" style="left:0;right:212px;top:${66 + 5}px">${summary}</div>
     <div class="menu abs" style="right:0;top:66px;width:200px">${btn("Sign-ups: none").replace("</span>", '<i class="arrow"></i></span>')}</div>`;
@@ -657,6 +679,7 @@ function rosterPlanner() {
       <div style="display:grid;grid-template-columns:repeat(7,30px);gap:2px;margin-top:6px">${["M", "T", "W", "T", "F", "S", "S"].map((d) => `<span class="faint small" style="text-align:center">${d}</span>`).join("")}${cells}</div>
       <div class="small dim" style="margin-top:6px;white-space:nowrap"><span class="bad">Red</span> away  ·  <span class="bad">Outline</span> theirs  ·  <span class="acc">Line</span> raid</div></div>`;
   }
+  HF = [{ figure: "46", caption: "Players" }, { figure: "2", caption: "Ready for Raider", tone: "accent" }, { figure: "9", caption: "Need a look", tone: "spark" }];
   return top + lst + menu + notePop + awayPop;
 }
 
@@ -667,10 +690,12 @@ function roster() {
   let rows = rosterRows();
   if (raid) { rows = rows.filter((m) => m.level === 60); if (S.attFilter !== "all") rows = rows.filter((m) => m.att === S.attFilter); }
   const withData = G.members.filter((m) => m.hasData).length, old = G.members.filter((m) => m.addon === "0.2.1").length;
-  const count = !G.name ? "" : raid ? plural(rows.length, "character") : `${plural(rows.length, "character")}  ·  ${withData} with data${old ? `  ·  <span class="spark">${old} to update</span>` : ""}`;
+  const count = !G.name || !raid ? "" : plural(rows.length, "character"); // v0.18.0: the rest are head figures
   const empty = !G.name ? "You're not in a guild, so there's no roster to show." : S.data === "loading" ? "The guild roster hasn't loaded yet. It fills in a few seconds after login."
     : `Nobody matches "${S.search}". Try a name, a profession or part of a note.`;
   const max = G.members.filter((m) => m.level === 60), y = max.filter((m) => m.att === "yes").length, n = max.filter((m) => m.att === "no").length;
+  if (G.name) HF = raid ? [{ figure: y, caption: "Attuned" }, { figure: n, caption: "Not yet", tone: n ? "spark" : "" }, { figure: max.length - y - n, caption: "Unknown" }]
+    : [{ figure: rows.length, caption: "Characters" }, { figure: withData, caption: "With data" }, { figure: old, caption: "To update", tone: old ? "spark" : "" }];
   return `<div class="search abs" style="left:0;top:0;width:240px"><input id="rsearch" placeholder="Search name, profession, note" value="${esc(S.search)}"></div>
     <div class="menu abs" style="left:248px;top:0;width:170px">${btn(raid ? "Onyxia's Lair (40)" : "All raids", "", 'id="raidMenu"').replace("</span>", '<i class="arrow"></i></span>')}
       ${S.menuOpen ? `<div class="pop"><div data-raid="none" class="${raid ? "" : "cur"}">All raids</div><div>Barrow Deeps (10)</div><div>Hyjal Summit (20)</div><div data-raid="ony" class="${raid ? "cur" : ""}">Onyxia's Lair (40)</div></div>` : ""}</div>
@@ -802,7 +827,9 @@ function professions() {
   const view = S.prof ? "board" : (S.profView || "board");
   const status = S.prof ? `6 characters, 2 online  ·  ${S.crafter ? S.crafter + " knows 5 recipes" : PROF_RECIPES.length + " recipes"}`
     : view === "recipes" ? "9 recipes" : view === "cooldowns" ? "2 ready  ·  5 cooldowns"
-    : none ? "Recipes appear after crafters open their profession window once  ·  1 profession nobody has" : `412 recipes known  ·  <span class="spark">37 by only one character</span>  ·  1 profession nobody has`;
+    : none ? "Recipes appear after crafters open their profession window once  ·  1 profession nobody has" : "";
+  // v0.18.0 (Prof.BoardFigures): the Guild view's numbers as figures in the head.
+  if (view === "board" && !none) HF = [{ figure: "412", caption: "Recipes known" }, { figure: "37", caption: "Only one has", tone: "spark" }, { figure: "1", caption: "Nobody has", tone: "spark" }];
   const top = `${subtabs(PROF_VIEWS, view, "data-pv")}<div class="substatus ell">${status}</div>`;
   const chips = (items, on) => items.map((x) => `<span class="chip ${x[0] === on ? "on" : ""}">${x[1]}</span>`).join("");
   const t0 = T.sizes.subTabs + T.space.m;
@@ -1097,7 +1124,7 @@ function raids() {
   return head + list([{ key: "w", t: "When", w: 130 }, { key: "r", t: "Raid", w: 82 }, { key: "s", t: "Signed", w: 58, r: 1 }], events,
       (e, c) => c.key === "w" ? e[0] : c.key === "r" ? e[1] + dotFor(e[4]) : `${e[2]}<span class="faint"> / ${e[3]}</span>`,
       { click: true, sel: (e) => e === events[0], sort: { key: "w" }, style: `left:0;top:${t0}px;bottom:0;width:${LW}px` }) +
-    `<div class="abs" style="left:${RX}px;top:${t0 + 2}px;font-size:15px">${S.multi ? "Hyjal + Onyxia (40)" : "Onyxia's Lair (40)"}</div>
+    `<div class="abs display" style="left:${RX}px;top:${t0 + 2}px;font-size:15px">${S.multi ? "Hyjal + Onyxia (40)" : "Onyxia's Lair (40)"}</div>
     ${officer ? `<div class="abs" style="right:0;top:${t0 + 26}px;display:flex;gap:2px;align-items:center"><span class="dim" style="font-size:12px;margin-right:8px">Officers</span><span class="chip">Barrow</span><span class="chip ${S.multi ? "on" : ""}">Hyjal</span><span class="chip on">Onyxia</span><span class="chip">UBRS</span></div>` : ""}
     <div class="abs dim small" style="left:${RX}px;top:${t0 + 24}px">Fri 11 Dec, 20:00  ·  made by ${nm(M[3])}</div>
     ${btn("···", "", `style="position:absolute;right:0;top:${t0}px;width:28px;padding:0;justify-content:center"`)}
@@ -1106,13 +1133,14 @@ function raids() {
       <span class="menu" style="width:110px">${btn("Healer").replace("</span>", '<i class="arrow"></i></span>')}</span></div>
     <div class="abs" style="left:${RX}px;top:${t0 + 96}px">You: <span class="good">Signed up</span> as Healer  ·  <span class="good">You're in</span></div>
     ${btn("Reserve loot  1/2", "primary", `style="position:absolute;right:0;top:${t0 + 92}px;width:140px;justify-content:center;height:22px"`)}
-    <div class="abs dim small" style="left:${RX}px;top:${t0 + 116}px">In 18 / 40: Tanks 3  ·  Healers 5  ·  DPS 10  ·  Bench 3  ·  3 tentative  ·  4 can't come (<span class="bad">2 away</span>)</div>
-    <div class="abs dim small" style="left:${RX}px;right:0;top:${t0 + 136}px;line-height:1.4">3 tentative<span class="faint">  ·  </span><span class="bad">3 not attuned</span><span class="faint">  ·  </span><span class="spark">2 without the amulet in their bags</span><span class="faint">  ·  </span>Item level 52 to 75</div>` +
+    <div class="stats mid" style="left:${RX}px;top:${t0 + 122}px">${[["18", "/40", "In"], ["3", "", "Tanks"], ["5", "", "Healers"], ["10", "", "DPS"], ["3", "", "Bench"]]
+      .map(([f, x, c]) => `<div><b class="display">${f}</b>${x ? `<em>${x}</em>` : ""}<span>${c}</span></div>`).join("")}</div>
+    <div class="abs dim small" style="left:${RX}px;right:0;top:${t0 + 194}px;line-height:1.4">3 tentative, 4 can't come (<span class="bad">2 away</span>), <span class="bad">3 not attuned</span>, <span class="spark">2 without the amulet in their bags</span>, Item level 52 to 75.</div>` +
     list([{ key: "n", t: "Name", w: 118 }, { key: "s", t: "Status", w: 78 }, { key: "p", t: "Raid", w: 48 }, { key: "r", t: "Role", w: 56 }, { key: "sp", t: "Spec", w: 60 }, { key: "i", t: "ilvl", w: 32, r: 1 }, { key: "a", t: "Attuned", w: 52, r: 1 }], lineup,
       (r, c) => c.key === "n" ? (r.m.online ? dot("good") : "") + nm(r.m) : c.key === "s" ? `<span class="${r.st[1]}">${r.st[0]}</span>`
         : c.key === "p" ? (r.place === "i" ? '<span class="good">In</span>' : r.place === "b" ? '<span class="acc">Bench</span>' : DASH) : c.key === "r" ? `<span class="${r.guess ? "faint" : ""}">${r.role}</span>`
         : c.key === "sp" ? `<span class="dim">${r.m.spec || "-"}</span>` : c.key === "i" ? (r.m.ilvl || DASH) : r.att,
-      { click: true, style: `left:${RX}px;right:0;top:${t0 + 180}px;bottom:0` });
+      { click: true, style: `left:${RX}px;right:0;top:${t0 + 238}px;bottom:0` });
 }
 
 // ---------------------------------------------------------------- loot (v0.9.0 Reserve+, mock-up)
@@ -1131,7 +1159,8 @@ function loot() {
   if (!officer && (view === "night" || view === "rules")) view = "reserves";
   const tabs = [["reserves", "Reserves"], ["points", "Points"], ["history", "History"]].concat(officer ? [["night", "Loot night"], ["rules", "Rules"]] : []);
   const t0 = T.sizes.subTabs + T.space.m;
-  const head = subtabs(tabs, view, "data-lv") + `<div class="substatus">Bonus: <span class="acc">+10</span> a night  ·  no cap</div>`;
+  const head = subtabs(tabs, view, "data-lv");
+  HF = [{ figure: "+10", caption: "Bonus a night, no cap" }]; // v0.18.0: LT:HeadFigures
   const M = G.members, nm = (m) => cls(m), me = M[0];
   const pts = (n) => n < 0 ? `<span class="bad">${n}</span>` : n ? `<span class="acc">${n}</span>` : DASH;
   const menu = (text, style) => `<div class="menu abs" style="${style}">${btn(text).replace("</span>", '<i class="arrow"></i></span>')}</div>`;
@@ -1302,10 +1331,10 @@ function loot() {
         if (r.extra) return c.key === "n" ? `<span class="faint">${esc(r.m.name)} [${r.n}]</span>` : c.key === "s" ? `<span class="faint">${r.extra}</span>` : c.key === "r" ? `<span class="faint">${r.roll}</span>` : `<span class="faint">${DASH}</span>`;
         const ms = r.sp === "MS";
         if (c.key === "n") return nm(r.m);
-        if (c.key === "s") return `<span class="${r.r ? (ms ? "acc" : "") : (ms ? "" : "faint")}">${r.sp}${r.r ? " + reserve" : ""}</span>`;
+        if (c.key === "s") return `<span class="${ms ? "" : "dim"}">${r.sp}${r.r ? " + reserve" : ""}</span>`;
         if (c.key === "r") return `<span class="${r.r && ms ? "" : "dim"}">${r.roll}</span>`;
         if (c.key === "p") return r.r && ms ? pts(r.p) : DASH;
-        return `<span class="${r === rolls[0] ? "good" : r.r && ms ? "" : "dim"}">${r.tot}</span>`;
+        return r === rolls[0] ? `<span class="acc" style="font-weight:600">${r.tot}</span>` : `<span class="${r.r && ms ? "" : "dim"}">${r.tot}</span>`;
       },
       { sel: (r) => r === rolls[0], style: `left:${RX}px;right:0;top:${t0 + 124}px;bottom:24px` }) +
     `<div class="abs dim small" style="left:${RX}px;bottom:0;line-height:1.5">Everyone who reserved it has rolled. /roll = MS, /roll 99 = OS. Points count on MS rolls.</div>` +
@@ -1322,6 +1351,8 @@ const DESC = { roster: "Everyone in the guild. Click a name for their gear, tale
   words: "A five-letter word in six guesses: one word a day for the whole guild, or as many as you like.",
   raids: "Guild raids made by officers and raid leaders. Sign up here so they know who's coming.",
   loot: "Reserve one item a night. Every night you don't get it, it gains bonus points." };
+// v0.18.0: a renderer sets HF = [{ figure, caption, tone }] for the head's figures.
+let HF = null;
 const RENDER = { overview, roster, character, raids, loot, crafters, professions, words, settings };
 function windowHTML() {
   const err = S.data === "error", paused = err || !G.name || S.data === "loading";
@@ -1342,12 +1373,15 @@ function windowHTML() {
   if (S.screen === "raids" && S.raidsView === "calendar") DESC.raids = S.officer === "1" ? "Click a day to make a raid or a dungeon group on it, or to mark yourself away." : "Click a day to mark yourself away, or to make a dungeon group (UBRS) on it.";
   const desc = S.screen === "overview" ? (G.name ? `${esc(G.name)}  ·  ${plural(members, "member")}  ·  ${plural(players, "player")}  ·  ${online} online` : "No guild  ·  join a guild to see guildmates here") : DESC[S.screen];
   const title = TABS.find((t) => t[0] === S.screen)[1];
+  HF = null;
+  const pageHTML = RENDER[S.screen]();
+  const figs = HF ? `<div class="hfigs">${HF.map((f) => `<div><b class="${f.tone === "accent" ? "acc" : f.tone || ""}">${f.figure}</b><span>${f.caption}</span></div>`).join("")}</div>` : "";
   return `<div class="pwash"></div><div class="psheen"></div><div class="side"><div class="crest" role="img" aria-label="Short Royalty crest"></div><div class="brand display">Short<br>Royalty</div>${nav}
       <div class="sfoot" title="${paused ? "Sync paused" : "Sync on. The dot flashes when new data arrives."}"><div class="st"><span class="sdot ${paused ? "paused" : ""}"><i class="ring"></i></span><span class="ell">${st}</span></div>
         <div class="gl ell">${esc(G.name || "No guild")}${G.name ? `  ·  ${online} online` : ""}</div></div></div>
-    <div class="phead"><div class="ptitle display">${esc(title)}</div><div class="pdesc ell">${desc}</div><div class="close" id="closeBtn" title="Close (Esc)"><i></i></div></div>
+    <div class="phead"><div class="ptitle display">${esc(title)}</div><div class="pdesc ell">${desc}</div>${figs}<div class="close" id="closeBtn" title="Close (Esc)"><i></i></div></div>
     ${S.remind ? `<div class="remindbar"><span class="rtext">Your guild can't see your recipes yet. Open your Alchemy and Tailoring windows once.</span>${btn("Open Alchemy", "primary")}</div>` : ""}
-    <div class="content"><div class="page" id="page" style="position:absolute;inset:0">${RENDER[S.screen]()}</div></div>
+    <div class="content"><div class="page" id="page" style="position:absolute;inset:0">${pageHTML}</div></div>
     ${S.copy ? copyWin() : ""}`;
 }
 function tooltipShot() {
@@ -1424,6 +1458,9 @@ function render(opts = {}) {
   if (S.view === "after") stage.innerHTML = `<div class="pane">${scaleWrap(win)}</div>`;
   else stage.innerHTML = `<div class="pane before"><span class="cap">Before (v0.5.7)</span><img alt="The old ${S.screen} page" src="../docs/images/before-v0.6/${BEFORE[S.screen] || "overview"}.webp"></div>
     <div class="pane"><span class="cap">Now (v0.18.0)</span>${scaleWrap(win)}</div>`;
+  // v0.18.0: the page sentence stops before the head's figures (as MainFrame does).
+  const hf = document.querySelector(".hfigs"), pd = document.querySelector(".pdesc");
+  if (hf && pd) pd.style.right = 56 + hf.offsetWidth + 20 + "px";
   $("#btnToggle").textContent = S.open ? "Close window" : "Open window";
   if (opts.anim && S.open) { const w = $("#win"); w.classList.add(opts.anim); }
   wire();

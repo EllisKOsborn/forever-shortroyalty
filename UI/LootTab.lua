@@ -348,8 +348,6 @@ function LT:Build(page)
 	end)
 	self.views:SetPoint("TOPLEFT", 0, 0)
 	self.views:SetPoint("TOPRIGHT", 0, 0)
-	self.bonusLine = Theme.Text(page, "small", "dim")
-	self.bonusLine:SetPoint("TOPRIGHT", 0, -SP.s)
 	local top = -(S.subTabs + SP.m)
 
 	-------------------------------------------------------------------------
@@ -564,9 +562,10 @@ function LT:Build(page)
 			end
 			local main = r.spec == "MS"
 			if col.key == "res" then
-				fs:SetText(Theme.Paint(r.reserved and (main and "accent" or "text") or (main and "text" or "faint"), LT.TypeText(r)))
+				fs:SetText(Theme.Paint(main and "text" or "dim", LT.TypeText(r)))
 			elseif col.key == "total" then
-				local tone = r.first and "good" or (r.tier == 1 and "text" or "dim")
+				-- v0.18.0: the winner's total in the accent, the rest plain.
+				local tone = LT.TotalTone(r, LT.winner)
 				fs:SetText(Theme.Paint(tone, tostring(r.total)) .. (r.tie and Theme.Paint("spark", " tie") or ""))
 			elseif col.key == "roll" then fs:SetText(Theme.Paint(r.tier == 1 and "text" or "dim", tostring(r.roll)))
 			else setCell(fs, r, col) end
@@ -1116,6 +1115,22 @@ end
 ---------------------------------------------------------------------------
 -- Refresh
 ---------------------------------------------------------------------------
+-- v0.18.0: the chosen winner's total in the accent (the top roll until an
+-- officer picks someone else); other MS reserve rolls plain, the rest
+-- quiet. Pure; tested.
+function LT.TotalTone(r, winner)
+	if winner and r.guid == winner then return "accent" end
+	if not winner and r.first then return "accent" end
+	return r.tier == 1 and "text" or "dim"
+end
+
+-- v0.18.0: the bonus a night as a figure on the right of the page's head.
+function LT:HeadFigures()
+	local st = R:State() or R.Replay(R.New())
+	if not st.bonus then return nil end
+	return { { figure = "+" .. st.bonus, caption = "Bonus a night, no cap" } }
+end
+
 function LT:Description()
 	if Board.OfficerView() then return "Reserves, bonus points and loot nights (officer tools on: /sr officer turns them off)" end
 	return "Reserve items for a raid night. Every night you don't get one, it gains bonus points."
@@ -1367,7 +1382,7 @@ function LT:RefreshNight(st, now)
 		end
 		return #out > 0 and table.concat(out, ", ") or "nobody"
 	end
-	self.check:SetText((C("dim") .. "RAID CHECK|r\n" .. Theme.Paint(#missing > 0 and "spark" or "dim", "Reserved, not in the raid: ") ..
+	self.check:SetText((C("dim") .. "Raid check|r\n" .. Theme.Paint(#missing > 0 and "spark" or "dim", "Reserved, not in the raid: ") ..
 		names(missing) .. "\n" .. Theme.Paint("dim", "In the raid, no reserve: ") .. names(noReserve)))
 	-- Current item
 	local cur = night.current
@@ -1451,6 +1466,7 @@ end
 
 function LT:Refresh()
 	if not self.page then return end
+	if SK.MainFrame.current == "loot" then SK.MainFrame:UpdateHeader() end -- v0.18.0: the bonus figure
 	local officer = Board.OfficerView()
 	for _, t in ipairs(self.views.tabs) do t:SetShown(not LT.OFFICER_VIEWS[t.key] or officer) end
 	local view = LT.View(officer)
@@ -1461,7 +1477,6 @@ function LT:Refresh()
 	self.nightPage:SetShown(view == "night")
 	self.rulesPage:SetShown(view == "rules")
 	local st = R:State() or R.Replay(R.New())
-	self.bonusLine:SetText("Bonus: " .. Theme.Paint("accent", "+" .. st.bonus) .. " a night  ·  no cap")
 	local me, now = Compat.PlayerGUID(), Compat.Now()
 	if view == "reserves" then self:RefreshReserves(st, me, now)
 	elseif view == "points" then self:RefreshPoints(st, me, officer)

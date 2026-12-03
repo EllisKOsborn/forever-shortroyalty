@@ -488,3 +488,14 @@ addon read.
 123. [ ] **Nothing cut off:** button texts in capitals still fit (Raids,
     Loot night, Settings), and the roster planner's chip row fits the
     window.
+124. [ ] **Figures at the top right** of Roster, Professions (Guild tab) and
+    Loot, like `docs/images/roster.png`. The page sentence stops before
+    them; switching Roster to Officers or a raid changes them.
+125. [ ] **Roster planner** (officers, a role chip such as Tanks): Main,
+    Off and a dash as words, not boxes; clicking one still opens the
+    small menu; group lines read "2 main tanks  All at 60 and attuned."
+126. [ ] **Raids:** the raid's name in capitals in the wide face, the five
+    figures under your answer, the line-up starts lower and still scrolls.
+    Long raid names (Hyjal + Onyxia) stop before the ··· button.
+127. [ ] **Loot night:** the chosen winner's total is gold; pick another row
+    and the gold moves with it.

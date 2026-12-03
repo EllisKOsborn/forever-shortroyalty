@@ -22,7 +22,9 @@ Main.GROUPS = { { key = "guild", title = "Guild" }, { key = "crafting", title = 
 -- module:Refresh() whenever data changes while the tab is visible.
 -- opts = { group = "guild" | "crafting" | "settings", desc = "one sentence",
 --          icon = Theme.TEX.x, nav = "sidebar label" (defaults to title) }.
--- A module may have Description() for a sentence that changes (Overview).
+-- A module may have Description() for a sentence that changes (Overview),
+-- and HeadFigures() for up to three figures on the right of its head
+-- (v0.18.0: { { figure = "46", caption = "Players", tone = "accent" } }).
 function Main:AddTab(key, title, module, opts)
 	opts = opts or {}
 	self.tabs[#self.tabs + 1] = { key = key, title = title, module = module, group = opts.group or "guild",
@@ -267,6 +269,10 @@ function Main:Build()
 	local close = W.CloseButton(head, function() Main:Close() end)
 	close:SetPoint("TOPRIGHT", -SP.m, -SP.m)
 	f.close = close
+	-- v0.18.0: a page's figures on the right of its head (module:HeadFigures()).
+	f.figs = W.HeadFigures(head)
+	f.figs:SetPoint("BOTTOMRIGHT", -(S.control + SP.l + SP.s), SP.s)
+	f.figs:Hide()
 
 	-- Reminder bar (v0.3.4): orange, under the page header, on every page,
 	-- while your profession windows haven't been opened. The window grows
@@ -335,6 +341,12 @@ function Main:UpdateHeader()
 	self.frame.pageTitle:SetText(tab.title:upper())
 	local desc = tab.module.Description and tab.module:Description() or tab.desc or ""
 	self.frame.desc:SetText(desc)
+	-- v0.18.0: figures on the right; the sentence stops before them.
+	local f = self.frame
+	f.figs:SetFigures(tab.module.HeadFigures and tab.module:HeadFigures() or nil)
+	f.desc:ClearAllPoints()
+	f.desc:SetPoint("TOPLEFT", f.pageTitle, "BOTTOMLEFT", 0, -SP.s)
+	f.desc:SetPoint("RIGHT", f.head, "RIGHT", -(S.control + SP.l + SP.s + (f.figs.width > 0 and (f.figs.width + SP.xl) or 0)), 0)
 end
 
 function Main:Select(key)

@@ -4,9 +4,10 @@
 
 The owner asked for "a complete redesign from scratch … just design … Apple,
 Ferrari, Lamborghini". The plan and the mock-up are in
-`docs/proposals/v0.18-redesign.md`; this is its first step, built into the
-addon (colours, fonts, the glass sidebar, the Overview and the shared
-pieces every page uses). Nothing works differently; only the look changes.
+`docs/proposals/v0.18-redesign.md`. Both steps are built: first the
+colours, fonts, glass sidebar, Overview and the shared pieces every page
+uses, then the pages' own layouts (owner: "finish working on the other
+pages"). Nothing works differently; only the look changes.
 
 - **Plum glass.** The sidebar is a sheet of glass in plum, from the crest's
   pink: lighter at the top, a soft diagonal sheen, a pink-lit right edge and
@@ -33,6 +34,19 @@ pieces every page uses). Nothing works differently; only the look changes.
 - **Red means "needs fixing"** (it was orange).
 - The chosen page in the sidebar has a pink wash, a gold mark and a gold
   icon, and its name in semibold.
+- **Figures at the top of the page.** Roster: Characters, With data and To
+  update (or Players, Ready for Raider and Need a look in the planner;
+  Attuned, Not yet and Unknown for a raid). Professions: Recipes known, Only
+  one has, Nobody has. Loot: the bonus a night. The count lines they
+  replace are gone.
+- **Roster planner without pills.** Main in semibold, Off quiet, a dash for
+  no, Ready in gold. Group lines read like sentences: "2 main tanks", "All
+  at 60 and attuned.", "Brannoc is away this week." in red.
+- **Raids:** the raid's name in the wide face, and the line-up as figures
+  (In or Coming out of the raid's size, Tanks, Healers, DPS, Bench or
+  Tentative), then one quiet line with the rest.
+- **Loot night:** the winner's total in gold; the type column is plain
+  text; "Raid check" in sentence case.
 
 ## v0.17.0 (3 Dec 2026): roll-outs the officers' way
 

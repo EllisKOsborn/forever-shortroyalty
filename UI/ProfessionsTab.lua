@@ -501,6 +501,10 @@ function Prof:Refresh()
 	self.search:SetPoint("TOPLEFT", 0, top)
 	self.allList:SetPoint("TOPLEFT", 0, top - S.control - SP.m)
 
+	self.figs = nil -- v0.18.0: only the Guild view has figures
+	if one or view == "recipes" then
+		if SK.MainFrame.current == "professions" then SK.MainFrame:UpdateHeader() end
+	end
 	if one then return self:RefreshOne(ctx) end
 	if view == "recipes" then return self:RefreshAll(ctx) end
 	if view == "cooldowns" then
@@ -516,9 +520,25 @@ function Prof:Refresh()
 		local missing = 0
 		for _, r in ipairs(rows) do if r.chars == 0 then missing = missing + 1 end end
 		self.board:SetItems(rows)
-		self.status:SetText(Prof.BoardStatus(SK.Overview.Recipes(ctx.index), missing))
+		-- v0.18.0: the numbers are figures in the page's head; the line stays
+		-- only while nobody has shared recipes yet.
+		local recipes = SK.Overview.Recipes(ctx.index)
+		self.figs = recipes.total > 0 and Prof.BoardFigures(recipes, missing) or nil
+		self.status:SetText(recipes.total > 0 and "" or Prof.BoardStatus(recipes, missing))
 	end
+	if SK.MainFrame.current == "professions" then SK.MainFrame:UpdateHeader() end
 end
+
+-- v0.18.0: figures for the Guild view. Pure; tested.
+function Prof.BoardFigures(recipes, missing)
+	return {
+		{ figure = tostring(recipes.total), caption = "Recipes known" },
+		{ figure = tostring(recipes.single), caption = "Only one has", tone = recipes.single > 0 and "spark" or "text" },
+		{ figure = tostring(missing), caption = "Nobody has", tone = missing > 0 and "spark" or "text" },
+	}
+end
+
+function Prof:HeadFigures() return self.figs end
 
 -- The Guild view's line on the right (v0.6.0: the Overview's Recipes card
 -- moved here). Pure; tested.

@@ -228,7 +228,7 @@ describe("v0.14.0 Raids page", function()
 		local e = B:Create({}, W.now + 3600)
 		RT:ShowRaid(e.id)
 		RT:Refresh()
-		assert.equal("Raid (to be decided)", RT.title:GetText())
+		assert.equal("RAID (TO BE DECIDED)", RT.title:GetText())
 		RT.keyChips[2]:GetScript("OnClick")(RT.keyChips[2]) -- the last chip first (UBRS, v0.16.8), then Onyxia
 		assert.same({ "ony" }, B.Keys(B:Get().events[e.id]))
 		RT.keyChips[3]:GetScript("OnClick")(RT.keyChips[3]) -- Hyjal

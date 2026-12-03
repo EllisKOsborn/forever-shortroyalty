@@ -32,7 +32,7 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
-- **v0.18.0 redesign, step 1 BUILT (3 Dec, not released; owner: "build
+- **v0.18.0 redesign, steps 1 and 2 BUILT (3 Dec, not released; owner: "build
   it" after 4 mock-up rounds; owner: "complete redesign from scratch … just
   design … Apple, Ferrari, Lamborghini")**. Mock-up
   `docs/design/v0.18/index.html` + `tokens.css`; plan, hex tokens, port
@@ -65,12 +65,27 @@ bridged to the addon only by copy and paste.
     big) spec figures; Block heading sentence case. Section labels in
     Raids/Loot/Debug sentence case.
   - Overview: `StatStrip(…, 4, true)`, suffix "/52". Kept 2 columns (the
-    mock-up's 3 would cut text). Other pages only got the widget restyle;
-    per-page layouts from the mock-up (Raids figures, Loot night bench) are
-    **step 2, not built**.
+    mock-up's 3 would cut text).
+  - **Step 2 (owner: "finish working on the other pages")**: `W.HeadFigures`
+    (≤ 3 figures, role `figureM` 24 = `ShortRoyaltyDisplay24`, `SIZES.headFigs`
+    44) in MainFrame's head from `module:HeadFigures()`, `f.desc` stops
+    before them (`f.figs.width`); pages call `MainFrame:UpdateHeader()` after
+    a refresh. Roster `ListFigures/PlanFigures/AttFigures` (count lines
+    gone), `Roster.CellLook(r, key)` (words, role `smallStrong`; no pills,
+    `PILL_W` gone), group rows `span`/`detail`/`band` hairline;
+    `RP.GroupDetail`, `RP.AwayLine`, `RP.ROLE_ONE/ROLE_PLURAL`, section items
+    `{ text = "2 main tanks", detail, away }`. Raids: title role `displayS`
+    uppercase, `W.StatStrip(…, 5, "mid")` (`SIZES.statHM` 64) from
+    `RT.LineUpFigures(sum)`, `RT.LineUpCaption(sum, rows)` in `RT.ready`,
+    `RT.LINEUP_Y`. Loot: `LT.TotalTone(r, winner)`, `LT:HeadFigures()` (bonus;
+    `bonusLine` removed), "Raid check". Professions `Prof.BoardFigures` (Guild
+    view; status line only while no recipes). Not built: two-line Raids list
+    rows, Everyone/Planner segmented control. Tests
+    `tests/v0180_pages_spec.lua`. TESTING 124–127.
   - Preview restyled (glass, Michroma/Hanken via tools/preview-tokens.js,
-    gold default, `.win.inter`), all README pictures re-rendered. TESTING
-    119–123. Unverified in game: SetGradient, the sheen, both fonts, the cut
+    gold default, `.win.inter`; step 2: `HF` head figures, `.hfigs`,
+    `.stats.mid`), all README pictures re-rendered. TESTING
+    119–127. Unverified in game: SetGradient, the sheen, both fonts, the cut
     corner, button text fitting.
   - Skills Hallmark and Astryx are committed in `.claude/skills/`
     (`.gitignore` keeps only that folder; `.pkgmeta` ignores `.claude`).

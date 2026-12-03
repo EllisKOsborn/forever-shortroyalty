@@ -129,7 +129,11 @@ colour swatches, check box, menu, options menu (···), search box, list
 (quiet header, sort arrow on the sorted column only), **section** (`W.Card`: a SemiBold heading over rows between hairlines, no
 panel; clickable rows get a chevron; bars are 3 px segments),
 **spec figures** (`W.StatStrip`: large Michroma figures, captions under
-them, hairlines above and below, thin separators), **settings card** (rows with a name, a sentence and a
+them, hairlines above and below, thin separators; `"mid"` = 24 px inside a
+page, the Raids line-up), **head figures** (`W.HeadFigures`, v0.18.0 step
+2: up to three 24 px figures on the right of a page's head from
+`module:HeadFigures()`; the page sentence stops before them; they replace
+count lines, never repeat them), **settings card** (rows with a name, a sentence and a
 control), block (Character sections), sheet. Every list and panel has an
 empty sentence that says why and what to do; lists show loading bars;
 errors are counted at the bottom of the sidebar.
