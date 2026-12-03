@@ -164,7 +164,7 @@ goes).
   `tools/textures.js`.
 - **The description's pictures** load from
   `raw.githubusercontent.com/…/<commit>/docs/images/`, pinned to the commit
-  with the v0.18 look (`4fea56c`), so they never change by themselves. When
+  with the v0.18 look (`c6f9c92`, redesign step 2), so they never change by themselves. When
   a later redesign changes the pictures, swap the commit in the links.
 - **WoWInterface** isn't possible yet (the packager has no Forever category
   there). **Wago** is possible later with a `WAGO_API_TOKEN` and
