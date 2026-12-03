@@ -48,13 +48,13 @@ Your guild's gear, crafters, raid sign-ups and soft reserves, shared in game. Bu
 ## Description
 
 ```markdown
-![Short Royalty](https://raw.githubusercontent.com/EllisKOsborn/forever-shortroyalty/4fea56c0845a9a80c2084bcb27ff5d804c7209a5/docs/images/banner.png)
+![Short Royalty](https://raw.githubusercontent.com/EllisKOsborn/forever-shortroyalty/c6f9c9290a76d283eb6bfeea5aa3abb9c4c0ffbc/docs/images/banner.png)
 
 **Short Royalty** is a guild addon for **WoW Forever**. Everyone in your guild who runs it can look up each other's gear, talents, professions and recipes, sign up for raids, reserve loot and play a daily word game, all inside the game. It was made for the guild Short Royalty and works for any guild.
 
 Everything travels over your guild's own addon channel. There's no website to log in to, no server and no uploads, and the addon never goes online.
 
-![Overview](https://raw.githubusercontent.com/EllisKOsborn/forever-shortroyalty/4fea56c0845a9a80c2084bcb27ff5d804c7209a5/docs/images/overview.png)
+![Overview](https://raw.githubusercontent.com/EllisKOsborn/forever-shortroyalty/c6f9c9290a76d283eb6bfeea5aa3abb9c4c0ffbc/docs/images/overview.png)
 
 ## For everyone
 
@@ -68,7 +68,7 @@ Everything travels over your guild's own addon channel. There's no website to lo
 
 **Professions.** Every profession in the guild with its crafters and their recipes, every recipe in the game (searchable), shared cooldowns such as transmutes and Mooncloth, specialisations, skill-up colours from Forever's own data, and where to learn a recipe.
 
-![Raids](https://raw.githubusercontent.com/EllisKOsborn/forever-shortroyalty/4fea56c0845a9a80c2084bcb27ff5d804c7209a5/docs/images/raids.png)
+![Raids](https://raw.githubusercontent.com/EllisKOsborn/forever-shortroyalty/c6f9c9290a76d283eb6bfeea5aa3abb9c4c0ffbc/docs/images/raids.png)
 
 **Raids.** Officers make raids on a calendar: one or several instances a night, weekly series, or "to be decided" until later. You sign up with your role or say you can't come, mark the days you're away, and see who is In or on the Bench, your group and your boss jobs. Anyone can make a UBRS group. Raids can be copied out for Discord, and sign-ups pasted back in.
 
@@ -76,7 +76,7 @@ Everything travels over your guild's own addon channel. There's no website to lo
 
 **Short Words.** A five-letter word game: one word a day for the whole guild, or as many as you like, with Today and All time leaderboards and a guild streak. Today's word is offered on flight paths. It's an original game in a well-known style, not affiliated with Wordle or The New York Times.
 
-![Loot night](https://raw.githubusercontent.com/EllisKOsborn/forever-shortroyalty/4fea56c0845a9a80c2084bcb27ff5d804c7209a5/docs/images/loot-night.png)
+![Loot night](https://raw.githubusercontent.com/EllisKOsborn/forever-shortroyalty/c6f9c9290a76d283eb6bfeea5aa3abb9c4c0ffbc/docs/images/loot-night.png)
 
 ## For officers
 
@@ -88,7 +88,7 @@ Officer tools appear for the Guild Master and for ranks named Officer, Raid Lead
 - **Attendance:** recorded at the raid's start time (on time, late, no-show, bench, changed sign-ups) and shared between officers, with totals.
 - **Loot night:** Alt-click a drop, start a timed roll with a raid warning, see MS and OS rolls ranked with each player's points, post "Bob rolls 90 + 40 = 130" to raid chat, award, then hand the item out by master loot or trade. Pick a disenchanter, and set loot rules so lower-quality items go out by themselves. Bonus points are given at the end of the night.
 
-![Roster planner](https://raw.githubusercontent.com/EllisKOsborn/forever-shortroyalty/4fea56c0845a9a80c2084bcb27ff5d804c7209a5/docs/images/roster-planner-all.png)
+![Roster planner](https://raw.githubusercontent.com/EllisKOsborn/forever-shortroyalty/c6f9c9290a76d283eb6bfeea5aa3abb9c4c0ffbc/docs/images/roster-planner-all.png)
 
 ## Privacy
 
@@ -124,20 +124,20 @@ goes).
 
 | # | File | Title | Line |
 |---|---|---|---|
-| 1 | [overview.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/4fea56c0845a9a80c2084bcb27ff5d804c7209a5/docs/images/overview.png) | Overview | The guild at a glance: who's online, who has the addon, what needs a look |
-| 2 | [raids.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/4fea56c0845a9a80c2084bcb27ff5d804c7209a5/docs/images/raids.png) | Raids | Sign up with your role and see who's In or on the Bench |
-| 3 | [raids-calendar.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/4fea56c0845a9a80c2084bcb27ff5d804c7209a5/docs/images/raids-calendar.png) | Raid calendar | Every raid on its day; mark the days you're away |
-| 4 | [loot.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/4fea56c0845a9a80c2084bcb27ff5d804c7209a5/docs/images/loot.png) | Soft reserves | Reserve items; every night without them adds bonus points |
-| 5 | [loot-night.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/4fea56c0845a9a80c2084bcb27ff5d804c7209a5/docs/images/loot-night.png) | Loot night | Rolls ranked with points: roll + bonus = total |
-| 6 | [loot-rollbar.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/4fea56c0845a9a80c2084bcb27ff5d804c7209a5/docs/images/loot-rollbar.png) | Roll window | MS, OS or Pass when the loot officer starts a roll |
-| 7 | [roster-planner-all.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/4fea56c0845a9a80c2084bcb27ff5d804c7209a5/docs/images/roster-planner-all.png) | Roster planner | Officers: Raider or Backup, roles, gear, attunement and notes in one table |
-| 8 | [raids-groups.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/4fea56c0845a9a80c2084bcb27ff5d804c7209a5/docs/images/raids-groups.png) | Raid groups | Drag players into groups, Auto-fill, then invite and arrange in game |
-| 9 | [crafters.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/4fea56c0845a9a80c2084bcb27ff5d804c7209a5/docs/images/crafters.png) | Find a crafter | Who can make it, online first, with the reagents you carry |
-| 10 | [professions.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/4fea56c0845a9a80c2084bcb27ff5d804c7209a5/docs/images/professions.png) | Professions | Every profession in the guild, with crafters, recipes and cooldowns |
-| 11 | [character.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/4fea56c0845a9a80c2084bcb27ff5d804c7209a5/docs/images/character.png) | Character | Anyone's gear, talents, professions and attunements |
-| 12 | [short-words-done.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/4fea56c0845a9a80c2084bcb27ff5d804c7209a5/docs/images/short-words-done.png) | Short Words | A daily five-letter word for the whole guild, with leaderboards |
-| 13 | [tooltips.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/4fea56c0845a9a80c2084bcb27ff5d804c7209a5/docs/images/tooltips.png) | Item tooltips | Who in the guild can make it and who wears it |
-| 14 | [settings.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/4fea56c0845a9a80c2084bcb27ff5d804c7209a5/docs/images/settings.png) | Settings | Choose what you share, your accent colour, font and window size |
+| 1 | [overview.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/c6f9c9290a76d283eb6bfeea5aa3abb9c4c0ffbc/docs/images/overview.png) | Overview | The guild at a glance: who's online, who has the addon, what needs a look |
+| 2 | [raids.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/c6f9c9290a76d283eb6bfeea5aa3abb9c4c0ffbc/docs/images/raids.png) | Raids | Sign up with your role and see who's In or on the Bench |
+| 3 | [raids-calendar.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/c6f9c9290a76d283eb6bfeea5aa3abb9c4c0ffbc/docs/images/raids-calendar.png) | Raid calendar | Every raid on its day; mark the days you're away |
+| 4 | [loot.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/c6f9c9290a76d283eb6bfeea5aa3abb9c4c0ffbc/docs/images/loot.png) | Soft reserves | Reserve items; every night without them adds bonus points |
+| 5 | [loot-night.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/c6f9c9290a76d283eb6bfeea5aa3abb9c4c0ffbc/docs/images/loot-night.png) | Loot night | Rolls ranked with points: roll + bonus = total |
+| 6 | [loot-rollbar.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/c6f9c9290a76d283eb6bfeea5aa3abb9c4c0ffbc/docs/images/loot-rollbar.png) | Roll window | MS, OS or Pass when the loot officer starts a roll |
+| 7 | [roster-planner-all.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/c6f9c9290a76d283eb6bfeea5aa3abb9c4c0ffbc/docs/images/roster-planner-all.png) | Roster planner | Officers: Raider or Backup, roles, gear, attunement and notes in one table |
+| 8 | [raids-groups.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/c6f9c9290a76d283eb6bfeea5aa3abb9c4c0ffbc/docs/images/raids-groups.png) | Raid groups | Drag players into groups, Auto-fill, then invite and arrange in game |
+| 9 | [crafters.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/c6f9c9290a76d283eb6bfeea5aa3abb9c4c0ffbc/docs/images/crafters.png) | Find a crafter | Who can make it, online first, with the reagents you carry |
+| 10 | [professions.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/c6f9c9290a76d283eb6bfeea5aa3abb9c4c0ffbc/docs/images/professions.png) | Professions | Every profession in the guild, with crafters, recipes and cooldowns |
+| 11 | [character.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/c6f9c9290a76d283eb6bfeea5aa3abb9c4c0ffbc/docs/images/character.png) | Character | Anyone's gear, talents, professions and attunements |
+| 12 | [short-words-done.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/c6f9c9290a76d283eb6bfeea5aa3abb9c4c0ffbc/docs/images/short-words-done.png) | Short Words | A daily five-letter word for the whole guild, with leaderboards |
+| 13 | [tooltips.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/c6f9c9290a76d283eb6bfeea5aa3abb9c4c0ffbc/docs/images/tooltips.png) | Item tooltips | Who in the guild can make it and who wears it |
+| 14 | [settings.png](https://github.com/EllisKOsborn/forever-shortroyalty/blob/c6f9c9290a76d283eb6bfeea5aa3abb9c4c0ffbc/docs/images/settings.png) | Settings | Choose what you share, your accent colour, font and window size |
 
 ---
 
