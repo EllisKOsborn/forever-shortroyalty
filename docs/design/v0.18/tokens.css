@@ -11,7 +11,7 @@
   --color-paper: oklch(12% 0.004 85);
   --color-paper-2: oklch(16.5% 0.005 85);   /* raised: menus, the chosen row, fields */
   --color-paper-3: oklch(21% 0.006 85);     /* hover, pressed */
-  --color-bar: oklch(9.5% 0.004 85);        /* the top bar */
+  --color-bar: oklch(9.5% 0.004 85);        /* behind the window */
   --color-rule: oklch(23% 0.006 85);        /* hairlines */
   --color-rule-2: oklch(34% 0.006 85);      /* control edges */
 
@@ -20,6 +20,19 @@
   --color-ink-2: oklch(82% 0.006 85);
   --color-muted: oklch(64% 0.008 85);
   --color-faint: oklch(45% 0.008 85);
+
+  /* Glass, for the sidebar only: smoked, warm, lit from the top left. */
+  --glass-top: oklch(30% 0.012 85);
+  --glass-mid: oklch(17% 0.008 85);
+  --glass-bottom: oklch(11% 0.006 85);
+  --glass-sheen: oklch(98% 0.01 85 / 0.16);
+  --glass-sheen-2: oklch(98% 0.01 85 / 0.05);
+  --glass-clear: oklch(98% 0.01 85 / 0);
+  --glass-edge: oklch(98% 0.01 85 / 0.09);
+  --glass-edge-hi: oklch(98% 0.01 85 / 0.32);
+  --glass-hover: oklch(98% 0.01 85 / 0.06);
+  --glass-chosen: oklch(84% 0.12 86 / 0.18);
+  --glass-glow: oklch(82% 0.135 86 / 0.07);
 
   /* Two signals. Gold: chosen, on, the one main button. Red: needs fixing. */
   --color-accent: oklch(82% 0.135 86);
@@ -51,7 +64,7 @@
   --space-md: 16px; --space-lg: 24px; --space-xl: 32px; --space-2xl: 48px;
 
   /* Size. */
-  --bar-h: 48px; --row: 30px; --control: 30px; --cut: 9px;
+  --side-w: 184px; --row: 30px; --control: 30px; --cut: 9px;
   --dur-micro: 120ms; --dur-short: 220ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }

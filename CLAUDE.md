@@ -36,8 +36,8 @@ bridged to the addon only by copy and paste.
   scratch … just design … Apple, Ferrari, Lamborghini")**. Mock-up
   `docs/design/v0.18/index.html` + `tokens.css` (Hallmark custom direction:
   spec-sheet figures, gold = chosen, red = needs fixing, Michroma + Hanken
-  Grotesk, top bar instead of the sidebar, no cards, cut-corner primary
-  button); pictures `docs/design/v0.18/*.png` (`compare-*` = now vs
+  Grotesk, no cards, cut-corner primary button; owner round 2: **keep the
+  sidebar on the left, with a glass-like gradient**, `--glass-*` tokens); pictures `docs/design/v0.18/*.png` (`compare-*` = now vs
   proposed). Plan, hex tokens, port steps and owner questions:
   `docs/proposals/v0.18-redesign.md`. **Nothing built in Lua; waiting on
   the owner.** Skills Hallmark and Astryx are committed in
