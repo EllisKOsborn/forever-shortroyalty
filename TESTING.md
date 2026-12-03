@@ -470,3 +470,21 @@ addon read.
     → Round robin; add an item rule. Open a boss's loot: greens go out by
     themselves, the item rule's item goes to its player, a reserved item
     stays. Tell me if the game refused (`/sr debug` "refused").
+
+## v0.18.0 The new look
+
+119. [ ] **The window opens** and looks like `docs/images/overview.png`: the
+    sidebar in plum glass (lighter at the top, a soft diagonal shine), the
+    page slightly plum at the top. If the sidebar is flat or black, send
+    `/sr debug`.
+120. [ ] **Fonts:** the page title and the Overview's big numbers are in the
+    wide Michroma face; everything else in Hanken Grotesk. `/sr debug`
+    "Display font (Michroma) loaded" says how many texts loaded.
+121. [ ] **Gold accent:** after updating, Settings → Accent colour is gold
+    (if you had pink) and Font is Hanken Grotesk (if you had Inter). Switch
+    to pink: the sidebar's chosen page and the buttons turn pink at once.
+122. [ ] **Main button with a cut corner:** for example Raids → **Sign up**
+    or Loot night → **Start**: gold with the bottom-right corner cut.
+123. [ ] **Nothing cut off:** button texts in capitals still fit (Raids,
+    Loot night, Settings), and the roster planner's chip row fits the
+    window.

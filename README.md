@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/EllisKOsborn/forever-shortroyalty/actions/workflows/ci.yml"><img alt="Tests" src="https://github.com/EllisKOsborn/forever-shortroyalty/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <img alt="WoW Forever 1.60.1" src="https://img.shields.io/badge/WoW%20Forever-1.60.1%20%C2%B7%2016001-FFC000?labelColor=000000">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.17.0%20alpha-F06BB0?labelColor=000000">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.17.0%20alpha-EBBD51?labelColor=000000">
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-FF6A1A?labelColor=000000">
 </p>
 
@@ -345,7 +345,7 @@ Two page tabs. **General** is rows of switches, each with one line saying
 what it does:
 
 - **Sharing:** *Share and receive guild data* (sync on or off), *Share my gear and talents*, *Share my recipes* (recipes, skill levels and cooldowns), *Share my Short Words results*. Notes and officer notes are never shared.
-- **Display:** **Accent colour** (pink like the crest, gold, or your class colour: it changes at once), **Font** (Inter or the game's Arial Narrow, after a reload: a *Reload now* button appears), **Window width** (v0.15.0: Normal, Wide or Extra wide, after a reload; every page uses the extra room, so names and notes aren't cut off), **Window size** (a slider, 70% to 130%: makes everything bigger, text included), *Minimap button*, **Reduce motion**, *Short Words on flights*.
+- **Display:** **Accent colour** (gold like the crown, pink like the beard, or your class colour: it changes at once), **Font** (Hanken Grotesk, Inter or the game's Arial Narrow, after a reload: a *Reload now* button appears), **Window width** (v0.15.0: Normal, Wide or Extra wide, after a reload; every page uses the extra room, so names and notes aren't cut off), **Window size** (a slider, 70% to 130%: makes everything bigger, text included), *Minimap button*, **Reduce motion**, *Short Words on flights*.
 - **Professions and tooltips:** *Guild lines in item tooltips*, *Remind me to reopen profession windows*, *Record guild milestones*.
 
 **Advanced** holds the rest:
@@ -358,7 +358,7 @@ what it does:
 
 ### 🧨 Everywhere
 - **Open it** with `/sr` (or `/shortroyalty`, `/sk`) or the **minimap button** (our crest): left-click opens the window, right-click opens Settings, drag to move it.
-- **The window (v0.6.0):** a **sidebar** on the left with the crest, the sections (**Guild**: Overview, Roster, Character; **Crafting**: Find a crafter, Professions; then Settings) and, at the bottom, the sync status (a green dot when synced, the guild and who's online, or "Update: 0.6.1 is out" when a guildmate has a newer version; point at it for details). Each page has its title and one sentence saying what it's for. One **accent colour** (pink by default) marks where you are, what you picked and the one main button; orange is only for alerts.
+- **The window (v0.6.0):** a **sidebar** on the left with the crest, the sections (**Guild**: Overview, Roster, Character; **Crafting**: Find a crafter, Professions; then Settings) and, at the bottom, the sync status (a green dot when synced, the guild and who's online, or "Update: 0.6.1 is out" when a guildmate has a newer version; point at it for details). Each page has its title and one sentence saying what it's for. One **accent colour** (gold by default since v0.18.0) marks where you are, what you picked and the one main button; red is only for what needs fixing. Since v0.18.0 the sidebar is plum glass.
 - **Profession reminder bar:** until you've opened each of your crafting profession windows once (that's when your recipes are recorded), an orange bar sits under the page title on **every** page: "Your guild can't see your recipes yet. Open your Alchemy and Tailoring windows once." Its **Open Alchemy** button opens that window for you (not in combat), then the next one, and the bar goes away by itself when all are done. The window grows by the bar's height, so nothing on the pages moves. No bar if you chose not to share recipes.
 
 <p align="center"><img src="docs/images/reminder.png" alt="Profession reminder bar" width="100%"></p>
@@ -624,24 +624,27 @@ week is in [PLAN.md section 10](PLAN.md#10-once-forever-is-live-from-4-nov-2026)
 
 ## 👑 The look
 
-<p align="center"><img src="docs/images/before-after.png" alt="The Overview before (v0.5.7) and after (v0.6.0)" width="100%"></p>
+<p align="center"><img src="docs/images/before-after.png" alt="The Overview before (v0.5.7) and now" width="100%"></p>
 
-v0.6.0 is a calmer redesign, inspired by the clean, modern look of
-guildmates' favourite addons (FojjiCore, EllesmereUI, Polestar) without
-copying any of their code, art or layouts. True black, a **sidebar** for
-the sections, flat panels with thin edges, and one accent colour, with the
-mascot on top: a gnome with a **pink beard** and **lit dynamite**.
+v0.18.0 reads like a supercar's spec sheet: a few numbers set large, and
+everything else quiet. The **sidebar** is a sheet of **plum glass** made
+from the crest's pink, the page carries a fainter wash of the same glass,
+and two colours carry meaning: **gold** for what's chosen and the one main
+button, **red** for what needs fixing. The mascot stays on top: a gnome with
+a **pink beard** and a gold crown. (v0.6.0 brought the sidebar and the calm
+layout, inspired by FojjiCore, EllesmereUI and Polestar without copying any
+of their code, art or layouts.)
 
-<p align="center"><img src="docs/images/before-after-professions.png" alt="Professions before and after" width="100%"></p>
+<p align="center"><img src="docs/images/before-after-professions.png" alt="Professions before (v0.5.7) and now" width="100%"></p>
 
-<p align="center"><img src="docs/images/palette.png" alt="Colour roles: black, surface, accent, sidebar, dynamite, text, good, bad" width="100%"></p>
+<p align="center"><img src="docs/images/palette.png" alt="Colour roles: lacquer, surface, gold accent, plum glass, red, text, good, bad" width="100%"></p>
 
-- **One accent colour.** Pink like the crest by default (gold or your class colour in Settings) shows where you are, what you've picked and the one main button on a page. Dynamite orange appears only on alerts (old data, a missing enchant, an update). Green and red mean yes and no.
+- **One accent colour.** Gold like the crown by default (pink or your class colour in Settings) shows where you are, what you've picked and the one main button on a page, which has one corner cut off. Red appears only where something needs fixing (old data, a missing enchant, an update). Green means yes.
 
 <p align="center"><img src="docs/images/accent-gold.png" alt="The Roster with the gold accent" width="49%"> <img src="docs/images/accent-class.png" alt="The Overview with a class-colour accent" width="49%"></p>
 
 - **Less at once.** Names, explanations and rarely-needed columns moved into tooltips; recipe tooltips show the details only while you hold Shift; each page has one row of tabs at most.
-- **Clear type.** Square-cut **Chakra Petch** for the titles and labels; **Inter** (bundled, SIL OFL) for names and numbers, or the game's own **Arial Narrow** if you prefer, both with Blizzard's Russian, Korean and Chinese fallbacks so every name shows.
+- **Clear type.** Wide, squared **Michroma** for titles and the big numbers; **Hanken Grotesk** for everything you read (both bundled, SIL OFL), or **Inter** or the game's own **Arial Narrow** if you prefer, with Blizzard's Korean and Chinese fallbacks (and Arial Narrow for Russian) so every name shows. Section headings are plain words, not capitals; buttons are small capitals.
 - **Quick, quiet motion.** The window fades in, rows light up under the mouse, menus drop from their button, and the sync dot sends out a ring when new data arrives. All of it is under a fifth of a second and turns off with **Reduce motion**. Opening with `/sk` and closing with Esc are always instant.
 - **Honest states.** Lists explain themselves when they're empty ("Nobody matches…", "You're not in a guild…"), item names show placeholders while they load, missing values are a dash, and Lua errors are counted at the bottom of the sidebar.
 - **Fits your screen.** The window shrinks itself if your UI scale and screen size would push it off the edge.
@@ -671,7 +674,7 @@ any page before and after the v0.6.0 redesign.
 | `Collect/` | reads gear, talents, professions, recipes, reputation and attunements |
 | `Sync/` | encoding (LibSerialize + LibDeflate), merge rules, the HI/RQ/PR/SQ/SO protocol |
 | `UI/` | `Theme.lua` (**every** colour, font, size, spacing step and motion timing; a test fails if one is hard-coded elsewhere), `Motion.lua`, widgets, tabs, the item-tooltip line |
-| `Media/` | Chakra Petch and Inter (both SIL OFL, with their licences), the Inter and Arial Narrow font families, the crest, sidebar icons and a few small glyphs |
+| `Media/` | Michroma, Hanken Grotesk and Inter (all SIL OFL, with their licences), the font families, the crest, sidebar icons, the glass sheen, the cut corner and a few small glyphs |
 | `Data/` | profession, attunement and faction tables (IDs verified or marked TODO, never guessed), Short Words' word lists (made by `tools/words.js`) |
 | `preview/`, `tools/`, `docs/` | the browser preview, the texture and token scripts, mock-up renderer and design notes |
 
@@ -716,11 +719,13 @@ by Kevin Atkinson (MIT-like licence; notice in `Data/Words.lua`), and every
 word you may guess from ENABLE (public domain). It's an original game in a
 well-known style; it isn't affiliated with Wordle or The New York Times.
 
-Titles use [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch) by
-Cadson Demak (SIL Open Font License 1.1, bundled in `Media/Fonts/` with its
-licence). Names and numbers use [Inter](https://rsms.me/inter/) by Rasmus
-Andersson (SIL Open Font License 1.1, bundled with its licence,
-`Media/Fonts/Inter-OFL.txt`). The v0.6.0 layout was inspired by the look of
+Titles and big numbers use [Michroma](https://fonts.google.com/specimen/Michroma)
+by Vernon Adams (SIL Open Font License 1.1, `Media/Fonts/Michroma-OFL.txt`).
+Text uses [Hanken Grotesk](https://fonts.google.com/specimen/Hanken+Grotesk)
+by Hanken Design Co. (SIL Open Font License 1.1, Regular and SemiBold cut
+from the variable font, `Media/Fonts/HankenGrotesk-OFL.txt`), or
+[Inter](https://rsms.me/inter/) by Rasmus Andersson (SIL Open Font License
+1.1, `Media/Fonts/Inter-OFL.txt`). Chakra Petch was used up to v0.17.0. The v0.6.0 layout was inspired by the look of
 FojjiCore, EllesmereUI and Polestar; none of their code, art or layouts is
 used. The black-and-gold direction started from the Lamborghini-inspired
 DESIGN.md by [getdesign](https://www.npmjs.com/package/getdesign). The crest

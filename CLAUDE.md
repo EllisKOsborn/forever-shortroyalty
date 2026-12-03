@@ -32,19 +32,48 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
-- **v0.18 redesign: proposal only (3 Dec, owner: "complete redesign from
-  scratch … just design … Apple, Ferrari, Lamborghini")**. Mock-up
-  `docs/design/v0.18/index.html` + `tokens.css` (Hallmark custom direction:
-  spec-sheet figures, gold = chosen, red = needs fixing, Michroma + Hanken
-  Grotesk, no cards, cut-corner primary button; owner round 2: **keep the
-  sidebar on the left, with a glass-like gradient**; round 3: glass in plum from the crest's
-  pink #F06BB0, softer; round 4: one glass sheet over the whole window
-  (page fainter), neutrals tinted plum (hue 348); `--glass-*` tokens); pictures `docs/design/v0.18/*.png` (`compare-*` = now vs
-  proposed). Plan, hex tokens, port steps and owner questions:
-  `docs/proposals/v0.18-redesign.md`. **Nothing built in Lua; waiting on
-  the owner.** Skills Hallmark and Astryx are committed in
-  `.claude/skills/` (`.gitignore` keeps only that folder; `.pkgmeta`
-  ignores `.claude`).
+- **v0.18.0 redesign, step 1 BUILT (3 Dec, not released; owner: "build
+  it" after 4 mock-up rounds; owner: "complete redesign from scratch … just
+  design … Apple, Ferrari, Lamborghini")**. Mock-up
+  `docs/design/v0.18/index.html` + `tokens.css`; plan, hex tokens, port
+  steps: `docs/proposals/v0.18-redesign.md`; why: DESIGN.md. Owner rounds:
+  keep the sidebar left with a glass gradient; glass in plum from the
+  crest's pink #F06BB0, softer; one glass sheet over the whole window, page
+  fainter, neutrals tinted plum (hue 348). Built in Lua:
+  - `Theme`: plum-tinted neutrals, `glassTop/Mid/Bottom/Page/Light/Tint`,
+    ALPHA sheen/pageSheen/edge/edgeHi/glassHover/chosen/glow; accent
+    **gold #EBBD51 default** (`ACCENT_CHOICES` gold/pink/class,
+    `ACCENT_DEFAULT`), `inkDark` #140C01 on accent; spark = red #E9483D;
+    `Theme.Gradient(tex, orient, {role, a}, {role, a})` (SetGradient with
+    `Compat.Color` = CreateColor, verified in the Forever API docs; pcall,
+    flat fallback). Fonts: display **Michroma** (Media/Fonts/Michroma-
+    Regular.ttf), body **Hanken Grotesk** Regular + SemiBold (static cuts
+    from the variable font; face "strong"), `BODY_CHOICES` hanken/inter/
+    narrow; families `ShortRoyaltyHanken11..20`/`HankenBold11..13`; Hanken
+    has no Cyrillic → Russian on ARIALN. Chakra Petch removed. TYPE roles:
+    page 19, figure 30, figureL 40, figureS 15, heading/tabOn/button =
+    strong. SIZES pageHead 64, statH 76, statHL 92, cut 9; TEX `sheen`,
+    `cut` (tools/textures.js).
+  - `MainFrame`: `Main.SideGlass(side)`, `Main.PageGlass(f)`; sentence-case
+    group labels. `DB.migrate` once (`s.look18`): pink → gold, inter →
+    hanken.
+  - Widgets: `W.Caps`; Button caps (not quiet / `|` escapes), primary =
+    accent with the bottom-right corner cut (`bg`, `bgR`, `corner`); Chip
+    chosen = accent edge + text, label "micro" 11 (planner chip row fits);
+    List `row.selMark`; NavItem glass hover/chosen; Card = heading + rules,
+    no panel (`CARD_LABEL_H` 24, `CARD_INSET` 0); StatStrip(parent, w, n,
+    big) spec figures; Block heading sentence case. Section labels in
+    Raids/Loot/Debug sentence case.
+  - Overview: `StatStrip(…, 4, true)`, suffix "/52". Kept 2 columns (the
+    mock-up's 3 would cut text). Other pages only got the widget restyle;
+    per-page layouts from the mock-up (Raids figures, Loot night bench) are
+    **step 2, not built**.
+  - Preview restyled (glass, Michroma/Hanken via tools/preview-tokens.js,
+    gold default, `.win.inter`), all README pictures re-rendered. TESTING
+    119–123. Unverified in game: SetGradient, the sheen, both fonts, the cut
+    corner, button text fitting.
+  - Skills Hallmark and Astryx are committed in `.claude/skills/`
+    (`.gitignore` keeps only that folder; `.pkgmeta` ignores `.claude`).
 - **v0.17.0 (released 3 Dec on `main`, owner: "push to main"): roll-outs the
   officers' way** = step 1 of `docs/proposals/gargul-officers-review.md`
   (officers' "How I use Gargul" doc; owner's ask: raid chat "Name rolls
@@ -1353,9 +1382,10 @@ UI/       Theme (EVERY colour/font/size/spacing/motion value, the accent),
           RollBar (v0.17.0 raiders' MS / OS / Pass bar),
           SettingsTab, DebugWindow,
           Minimap, Tooltip
-Media/    Fonts.xml (Inter and Arial Narrow families + CJK fallback),
-          Fonts/ (Chakra Petch, Inter, both OFL), Textures/ (crest, sidebar
-          icons, pill, chevron, arrow, close, dot, ring, star .tga)
+Media/    Fonts.xml (Hanken, Inter and Arial Narrow families + CJK fallback,
+          Michroma display objects), Fonts/ (Michroma, Hanken Grotesk, Inter,
+          all OFL), Textures/ (crest, sidebar icons, pill, chevron, arrow,
+          close, dot, ring, star, sheen, cut .tga)
 preview/  browser mock-up of every window (theme.css/js generated)
 discord-bot/ v0.12.0 our Discord bot (Cloudflare Worker, D1; docs/DISCORD-BOT.md)
 tools/    textures.js (draws Media/Textures), preview-tokens.js, recipes.js
@@ -1363,7 +1393,7 @@ tools/    textures.js (draws Media/Textures), preview-tokens.js, recipes.js
 Libs/     vendored Ace3 bits, LibSerialize, LibDeflate; LDB + LibDBIcon via .pkgmeta
 tests/    busted specs; tests/helpers/wow.lua is the stubbed WoW API
 docs/     FEATURE-REVIEW.md, SECURITY-REVIEW.md, mockups/render.js, images/ (+ before/), prompts/,
-          design/ (Lamborghini reference); DESIGN.md + PRODUCT.md at the root
+          design/ (Lamborghini reference, v0.18 mock-up); DESIGN.md + PRODUCT.md at the root
 ```
 
 ## Sync protocol (prefix `ShortRoyalty`, protocol 2)

@@ -1,5 +1,39 @@
 # Changelog
 
+## v0.18.0 (not released yet): a new look
+
+The owner asked for "a complete redesign from scratch … just design … Apple,
+Ferrari, Lamborghini". The plan and the mock-up are in
+`docs/proposals/v0.18-redesign.md`; this is its first step, built into the
+addon (colours, fonts, the glass sidebar, the Overview and the shared
+pieces every page uses). Nothing works differently; only the look changes.
+
+- **Plum glass.** The sidebar is a sheet of glass in plum, from the crest's
+  pink: lighter at the top, a soft diagonal sheen, a pink-lit right edge and
+  a faint glow at the bottom. The page carries a fainter wash of the same
+  glass, and the blacks and greys lean towards the same plum, so the two
+  sides belong together. The game can't blur, so it's glass by light only.
+- **Gold is the accent** (the crown's gold, a little softer). Pink and your
+  class colour are still in Settings → Accent colour. If you had pink (the
+  old default) it moves to gold once; pick pink again if you prefer it.
+- **New fonts.** Titles and the big numbers use **Michroma**, a wide,
+  squared face; everything you read uses **Hanken Grotesk** (both SIL OFL,
+  bundled). Inter and the game's Arial Narrow are still in Settings → Font.
+  If you had Inter (the old default) it moves to Hanken Grotesk once.
+  Russian names use Arial Narrow (Hanken has no Cyrillic). Chakra Petch is
+  gone.
+- **Spec-sheet numbers.** The Overview's four numbers are large, without a
+  box, with a hairline above and below.
+- **No boxes.** Sections are a heading in plain words and rows between
+  hairlines, instead of panels with borders. Labels are no longer in
+  capitals.
+- **Buttons in small capitals.** The main button on a page is gold with one
+  corner cut off; the others are quiet outlines. A chosen chip has a gold
+  edge and gold text; a chosen row has a thin gold mark on its left.
+- **Red means "needs fixing"** (it was orange).
+- The chosen page in the sidebar has a pink wash, a gold mark and a gold
+  icon, and its name in semibold.
+
 ## v0.17.0 (3 Dec 2026): roll-outs the officers' way
 
 From the officers' "How I use Gargul" notes (25 Nov) and the owner's

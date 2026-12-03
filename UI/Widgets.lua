@@ -200,7 +200,7 @@ function W.Chip(parent, text, onClick)
 	c.bg = c:CreateTexture(nil, "BACKGROUND")
 	c.bg:SetAllPoints()
 	Theme.Border(c, "line")
-	c.label = Theme.Text(c, "small", "dim")
+	c.label = Theme.Text(c, "micro", "dim") -- v0.18.0: 11 px, so the planner's chip row fits Hanken
 	c.label:SetPoint("CENTER")
 	c.label:SetText(text)
 	c:SetSize((c.label:GetStringWidth() or 0) + SP.m * 2, S.controlSmall + 2)
