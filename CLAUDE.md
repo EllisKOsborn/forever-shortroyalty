@@ -1840,8 +1840,10 @@ refer to `git show v0.6.0:TESTING.md`.
 3. v0.8.0/v0.8.1 Raids (released 15 Nov): an officer's `/sr debug` Raids
    block (rank names matched? raid group read inside an instance?) and
    TESTING.md 18–29.
-4. CurseForge: rename the project from "Short Kings" and archive the old
-   files (owner's job, `docs/CURSEFORGE.md`).
+4. CurseForge: the listing was rewritten 3 Dec (`docs/CURSEFORGE.md`:
+   summary, Markdown description with pictures loaded from `main`, a
+   14-picture gallery, categories). Owner pastes it on the website, renames
+   the project from "Short Kings" and archives the old files.
 5. Reserve+ (released 16 Nov): a dungeon test run (TESTING.md 30–40)
    and `/sr debug` "Loot method" inside a raid group (master loot?);
    offline bench at the lock: no bonus only (built), or a penalty too?
