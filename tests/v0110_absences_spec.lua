@@ -31,14 +31,13 @@ describe("v0.11.0 absences", function()
 
 	it("my days and weekdays go into my profile; past days drop out", function()
 		assert.is_true(A:ToggleDay(at(11)))
-		assert.is_true(A:ToggleWeekday(2))
 		local own = SK.Profile:Own()
 		assert.same({ "2026-12-11" }, own.away.d)
-		assert.same({ 2 }, own.away.w)
+		assert.same({}, own.away.w) -- v0.16.0: weekdays can't be set any more
 		assert.is_true(SK.Merge.Validate(SK.DBM:Guild().profiles[W.player.guid]))
 		assert.same({ false, "that day has passed" }, { A:ToggleDay(at(1)) })
 		W.now = at(12, 12)
-		assert.same({}, A.Field(A:Saved(), W.now).d)
+		assert.same({}, A.Field(A:Saved(), W.now).d) -- nothing left from today on (v0.16.4: still sent, with its time)
 		assert.is_true(A:ToggleDay(at(14)))
 		assert.is_true(A:ToggleDay(at(14))) -- off again
 		assert.is_false(A:IsMyDay(at(14)))
@@ -73,7 +72,7 @@ describe("v0.11.0 absences", function()
 		assert.is_false((SK.Merge.Validate(p)))
 	end)
 
-	it("the calendar: right-click marks a day, the weekday chips mark every week", function()
+	it("the calendar: right-click marks a day", function()
 		H.loadUI(SK)
 		SK.DB.settings.raidsView = "calendar"
 		SK.MainFrame:Open("raids")
@@ -83,9 +82,67 @@ describe("v0.11.0 absences", function()
 		fri:GetScript("OnClick")(fri, "RightButton")
 		assert.is_true(A:IsMyDay(at(11)))
 		assert.is_true(RT.calCells[12].cell.away)
-		RT.calWeek[2]:GetScript("OnClick")(RT.calWeek[2])
-		assert.is_true(A:IsMyDay(at(8)))
-		assert.is_true(RT.calWeek[2].active)
+		assert.is_nil(RT.calWeek) -- v0.16.0: the "Away every" chips are gone
+		assert.equal(0, #SK.errors)
+	end)
+
+	it("v0.16.2: counts players, not each of their characters", function()
+		local guild = SK.DBM:Guild()
+		local ALT1, ALT2, DOG = "Player-1-A1", "Player-1-A2", "Player-1-D"
+		W.member("Alt One", ALT1, { class = "MAGE" })
+		W.member("Alt Two", ALT2, { class = "ROGUE" })
+		W.member("Dog Star", DOG, { class = "HUNTER" })
+		SK.Identity:ReadRoster()
+		local away = { d = { "2026-12-11" }, u = W.now }
+		local fam = { CAT, ALT1, ALT2 }
+		guild.profiles[CAT] = { guid = CAT, name = "Cat Fern", level = 60, family = fam, away = away }
+		guild.profiles[ALT1] = { guid = ALT1, name = "Alt One", level = 20, family = fam, away = away }
+		guild.profiles[ALT2] = { guid = ALT2, name = "Alt Two", level = 10, family = fam }
+		-- a stranger listing Cat as family (one-way) doesn't pick up her days
+		guild.profiles[DOG] = { guid = DOG, name = "Dog Star", level = 60, family = { DOG, CAT } }
+		assert.same({ CAT }, A.AwayOn(guild, at(11)))
+		H.loadUI(SK)
+		local g = SK.RaidsTab.MonthGrid(2026, 12, B:Get(), W.now, W.player.guid, nil, guild)
+		assert.equal(1, g.cells[12].awayCount)
+	end)
+
+	it("v0.16.2: the raid's line-up lists players away that day who didn't sign up", function()
+		local guild = SK.DBM:Guild()
+		local DOG, EEL = "Player-1-D", "Player-1-E"
+		W.member("Dog Star", DOG, { class = "HUNTER" })
+		W.member("Eel Wave", EEL, { class = "MAGE" })
+		SK.Identity:ReadRoster()
+		local e = B:Create("ony", at(11))
+		B:Get().signups[e.id] = { [CAT] = { s = "y", r = "HEALER", u = W.now } }
+		guild.profiles[CAT] = { guid = CAT, name = "Cat Fern", class = "PRIEST", away = { d = { "2026-12-11" }, u = W.now } }
+		guild.profiles[DOG] = { guid = DOG, name = "Dog Star", class = "HUNTER", away = { d = { "2026-12-11" }, u = W.now } }
+		local ctx = B.Ctx()
+		local rows = B.LineUp(B:Get(), e, ctx)
+		local extra = B.AwayRows(B:Get(), e, ctx, rows)
+		-- Cat signed up (her row already says away); Dog didn't, so he gets a row
+		assert.equal(1, #extra)
+		assert.equal(DOG, extra[1].guid)
+		assert.equal("Away", extra[1].statusName)
+		assert.is_true(extra[1].awayOnly)
+		-- a day an officer set counts only when the officer directory is passed
+		local dir = { [SK.OfficerDir.Key("d", EEL)] = { v = "2026-12-11", u = W.now, by = W.player.guid } }
+		assert.equal(1, #B.AwayRows(B:Get(), e, ctx, rows))
+		assert.equal(2, #B.AwayRows(B:Get(), e, ctx, rows, dir))
+		-- the Raids page shows them, with the count
+		H.loadUI(SK)
+		SK.DB.settings.raidsView = "upcoming"
+		SK.MainFrame:Open("raids")
+		SK.RaidsTab:ShowRaid(e.id)
+		local found
+		for _, r in ipairs(SK.RaidsTab.lineup.items) do if r.guid == DOG then found = r end end
+		assert.truthy(found)
+		assert.truthy(SK.RaidsTab.counts:GetText():find("1 can't come (", 1, true))
+		assert.truthy(SK.RaidsTab.counts:GetText():find("1 away", 1, true))
+		-- counted together with Can't come, the labels stay apart
+		local out = SK.RaidsTab.OutText({ { group = "out" }, { group = "out", away = true }, { awayOnly = true } })
+		assert.truthy(out:find("^3 can't come %("))
+		assert.truthy(out:find("2 away", 1, true))
+		assert.equal("1 can't come", SK.RaidsTab.OutText({ { group = "out" }, { group = "coming", away = true } }))
 		assert.equal(0, #SK.errors)
 	end)
 end)

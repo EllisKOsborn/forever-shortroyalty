@@ -269,7 +269,7 @@ function LT:Build(page)
 		width = 260,
 		items = function()
 			local out = {}
-			for _, e in ipairs(Board.Upcoming(Board:Get() or Board.New(), Compat.Now())) do
+			for _, e in ipairs(Board.ReserveRaids(Board:Get() or Board.New(), Compat.Now())) do
 				out[#out + 1] = { value = e.id, text = Board.EventName(e) .. ", " .. Board.ShortWhen(e.at, Compat.Now()) }
 			end
 			return out
@@ -763,18 +763,21 @@ end
 
 function LT:RefreshReserves(st, me, now)
 	local board = Board:Get() or Board.New()
-	local up = Board.Upcoming(board, now)
+	-- v0.16.2: raids still "to be decided" have nothing to reserve yet.
+	local up = Board.ReserveRaids(board, now)
 	local valid = false
 	for _, e in ipairs(up) do if e.id == LT.raidID then valid = true end end
 	if not valid then
 		local tonight = LN.Tonight(board, now)
+		if tonight and #Board.Keys(tonight) == 0 then tonight = nil end
 		LT.raidID = tonight and tonight.id or (up[1] and up[1].id) or nil
 	end
 	self.raidMenu:Refresh()
 	local ev = LT.raidID and board.events[LT.raidID]
 	local store = R:Get()
 	if not ev or not store then
-		self.mineLine:SetText(Theme.Paint("dim", "No raids yet. Reserves open when officers make a raid (Raids page)."))
+		self.mineLine:SetText(Theme.Paint("dim",
+			"No raids to reserve for yet. Reserves open once officers pick a raid's instances (Raids page)."))
 		self.itemList:SetItems({})
 		self.whoList:SetItems({})
 		self.reserveBtn:SetDisabled(true)
@@ -1016,10 +1019,35 @@ function LT:Refresh()
 	end
 end
 
+-- v0.16.0: the Reserves page on one raid (the Raids page's Reserve loot).
+function LT:ShowRaid(id)
+	LT.raidID = id
+	self:Show("reserves")
+end
+
 -- Open on a tab (from /sr loot).
 function LT:Show(view)
 	if view then SK.DB.settings.lootView = view end
 	SK.MainFrame:Select("loot")
 end
+
+-- v0.15.0: a wider window (Theme.SetWidth) gives the room to these columns.
+Theme.OnWidth(function()
+	local extra = S.contentW - Theme.BASE_CONTENT_W
+	local left = math.floor(extra / 3)
+	LT.LEFT_W = 330 + left
+	LT.RIGHT_W = S.contentW - LT.LEFT_W - SP.xl
+	LT.NIGHT_LEFT_W = 270 + left
+	LT.NIGHT_RIGHT_W = S.contentW - LT.NIGHT_LEFT_W - SP.xl
+	Theme.Grow(LT.ITEM_COLUMNS, "item", left)
+	Theme.Grow(LT.WHO_COLUMNS, "item", extra - left)
+	Theme.Grow(LT.WHY_COLUMNS, "what", extra)
+	Theme.Grow(LT.ALL_COLUMNS, "item", extra)
+	local half = math.floor(extra / 2)
+	Theme.Grow(LT.HISTORY_COLUMNS, { item = half, why = extra - half })
+	Theme.Grow(LT.DROP_COLUMNS, "item", left)
+	Theme.Grow(LT.ROLL_COLUMNS, "name", extra - left)
+	Theme.Grow(LT.END_COLUMNS, { items = half, why = extra - half })
+end)
 
 SK.MainFrame:AddTab("loot", "Loot", LT, { group = "guild", icon = Theme.TEX.loot })

@@ -487,8 +487,8 @@ local function tierRank(role) return function(a, b)
 end end
 
 Roster.PLAN_COLUMNS = {
-	{ key = "name", title = "Name", width = 100, sort = function(a, b) return a.name:lower() < b.name:lower() end },
-	{ key = "spec", title = "Spec", width = 64, sort = function(a, b) return (a.spec or "~") < (b.spec or "~") end },
+	{ key = "name", title = "Name", width = 116, sort = function(a, b) return a.name:lower() < b.name:lower() end },
+	{ key = "spec", title = "Spec", width = 60, sort = function(a, b) return (a.spec or "~") < (b.spec or "~") end },
 	{ key = "status", title = "Status", width = 58, click = true, sort = RP.DefaultOrder },
 	{ key = "TANK", title = "Tank", width = 48, click = true, sort = tierRank("TANK") },
 	{ key = "HEALER", title = "Healer", width = 48, click = true, sort = tierRank("HEALER") },
@@ -496,13 +496,29 @@ Roster.PLAN_COLUMNS = {
 	-- v0.13.0: away days in words ("9-15 Dec", "Every Tue"); click for a mini calendar.
 	{ key = "away", title = "Away", width = 72, click = true,
 		sort = function(a, b) return (a.awayDays[1] and a.awayDays[1].at or 1e12) < (b.awayDays[1] and b.awayDays[1].at or 1e12) end },
-	{ key = "level", title = "Level", width = 52, align = "RIGHT", sort = function(a, b) return a.level < b.level end },
-	{ key = "ilvl", title = "iLvl", width = 52, align = "RIGHT", sort = function(a, b) return (a.ilvl or 0) < (b.ilvl or 0) end },
-	{ key = "att", title = "Ony", width = 40, align = "RIGHT",
+	{ key = "level", title = "Level", width = 40, align = "RIGHT", sort = function(a, b) return a.level < b.level end },
+	{ key = "ilvl", title = "iLvl", width = 40, align = "RIGHT", sort = function(a, b) return (a.ilvl or 0) < (b.ilvl or 0) end },
+	-- v0.16.1: Ony / Ench / Seen centred and wider (owner: "cramped together
+	-- and unreadable"; Ench's text had 14 px, Seen cut "none" to "n...").
+	{ key = "att", title = "Ony", width = 40, align = "CENTER",
 		sort = function(a, b) return (a.att == "yes" and 1 or 0) < (b.att == "yes" and 1 or 0) end },
-	{ key = "ench", title = "Ench", width = 30, align = "RIGHT", sort = function(a, b) return (a.ench or 99) < (b.ench or 99) end },
-	{ key = "seen", title = "Seen", width = 40, align = "RIGHT", sort = ageSort },
-	{ key = "note", title = "Note", width = S.contentW - SP.m - 652, click = true },
+	{ key = "ench", title = "Ench", width = 42, align = "CENTER", sort = function(a, b) return (a.ench or 99) < (b.ench or 99) end },
+	{ key = "seen", title = "Seen", width = 52, align = "CENTER", sort = ageSort },
+	{ key = "note", title = "Note", width = 0, click = true },
+}
+do -- Note takes what's left at the Normal width.
+	local used = 0
+	for _, col in ipairs(Roster.PLAN_COLUMNS) do used = used + col.width end
+	Roster.PLAN_COLUMNS[#Roster.PLAN_COLUMNS].width = S.contentW - SP.m - used
+end
+
+-- v0.16.1: how a wider window's extra room is shared out in the planner
+-- (owner: only Name, Spec and Note grew, so the small columns stayed
+-- squeezed). Note comes last (owner: "the least important part as it
+-- will be clickable to expand"). Shares add up to 1.
+Roster.PLAN_GROW = {
+	name = 0.18, spec = 0.12, status = 0.06, TANK = 0.05, HEALER = 0.05, DPS = 0.05, away = 0.10,
+	level = 0.05, ilvl = 0.05, att = 0.06, ench = 0.06, seen = 0.09, note = 0.08,
 }
 
 local SIGNED_TEXT = { y = { "good", "Yes" }, t = { "accent", "Maybe" }, n = { "bad", "No" } }
@@ -518,10 +534,9 @@ local function setPlanCell(fs, r, col)
 		fs:SetText(r.spec and Theme.Paint("dim", r.spec) or Theme.DASH)
 	elseif k == "level" then
 		local lvl = r.level >= RP.MAX_LEVEL and Theme.Paint("good", tostring(r.level)) or tostring(r.level)
-		fs:SetText(lvl .. (r.levelGain and Theme.Paint("good", " +" .. r.levelGain) or ""))
+		fs:SetText(lvl)
 	elseif k == "ilvl" then
-		fs:SetText(r.ilvl and (string.format("%d", r.ilvl) .. (r.ilvlGain and Theme.Paint("good", " +" .. math.floor(r.ilvlGain + 0.5)) or ""))
-			or Theme.DASH)
+		fs:SetText(r.ilvl and string.format("%d", r.ilvl) or Theme.DASH)
 	elseif k == "att" then
 		fs:SetText(r.att == "yes" and Theme.Paint("good", "yes") or (r.att == "no" and Theme.Paint("faint", "no") or Theme.DASH))
 	elseif k == "ench" then
@@ -546,12 +561,22 @@ function Roster.CellItems(r, key)
 		Roster:Refresh()
 	end
 	if key == "status" then
-		return {
+		local items = {}
+		-- v0.16.7: the Raider check (Core/Promotion.lua).
+		if r.promo and r.promo.todo then
+			items[1] = { text = Theme.Paint("accent", "Make Raider (status and guild rank)"), onClick = function()
+				local ok, msg = SK.Promotion:MakeRaider(r)
+				SK:Print("%s: %s.", r.name, msg)
+				if ok then Roster:Refresh() end
+			end }
+		end
+		for _, it in ipairs({
 			{ text = "Raider", checked = r.status == "r", onClick = function() done(OD:SetStatus(r.guid, "r")) end },
 			{ text = "Backup", checked = r.status == "b", onClick = function() done(OD:SetStatus(r.guid, "b")) end },
 			{ text = "Social", checked = r.status == "s", onClick = function() done(OD:SetStatus(r.guid, "s")) end },
 			{ text = "Not set", checked = r.status == nil, onClick = function() done(OD:SetStatus(r.guid, nil)) end },
-		}
+		}) do items[#items + 1] = it end
+		return items
 	end
 	local t = r.tiers[key]
 	return {
@@ -626,19 +651,27 @@ local function decoratePlanRow(row)
 					end
 					Theme.TipLine(GameTooltip, "Click to read or add notes.", "accent")
 				elseif self.key == "away" then
-					if #r.awayDays == 0 then Theme.TipLine(GameTooltip, "Not away in the next four weeks.", "dim") end
-					for i, d in ipairs(r.awayDays) do
-						if i > 8 then
-							Theme.TipLine(GameTooltip, "+" .. (#r.awayDays - 8) .. " more", "faint")
+					-- v0.16.4: every range in the next three months, not single days.
+					local runs = RP.AwayRuns(r.awayDays, r.selfAway)
+					if #runs == 0 then Theme.TipLine(GameTooltip, "Not away in the next three months.", "dim") end
+					for i, run in ipairs(runs) do
+						if i > 12 then
+							Theme.TipLine(GameTooltip, "+" .. (#runs - 12) .. " more", "faint")
 							break
 						end
-						Theme.TipDouble(GameTooltip, date("%a %d %b", d.at), d.officer and "set by an officer" or "they marked it",
-							"text", "dim")
+						Theme.TipDouble(GameTooltip, RP.RunText(run), (run.officer and not run.self) and "set by an officer"
+							or (run.officer and "they marked it, and an officer" or "they marked it"), "text", "dim")
 					end
 					if r.awayClash then Theme.TipLine(GameTooltip, "Clashes with a raid on the calendar.", "bad") end
 					Theme.TipLine(GameTooltip, "Click for the calendar.", "accent")
 				elseif self.key == "status" then
-					Theme.TipLine(GameTooltip, "Raider, Backup or Social (not their guild rank). Click to change.", "accent", true)
+					Theme.TipLine(GameTooltip, "Raider, Backup or Social. Click to change.", "accent", true)
+					if r.promo then
+						Theme.TipLine(GameTooltip, "Raider check: " .. SK.Promotion.Text(r.promo), r.promo.ready and "good" or "dim", true)
+						if r.promo.todo then
+							Theme.TipLine(GameTooltip, "Click, then Make Raider: sets Raider here and promotes their guild rank.", "dim", true)
+						end
+					end
 				else
 					Theme.TipLine(GameTooltip, SK.Data.ROLE_NAMES[self.key] .. ": Main, Off or no. Click to change.", "accent", true)
 				end
@@ -673,7 +706,8 @@ local function updatePlanRow(row, r)
 					(n > 1 and Theme.Paint("faint", " (+" .. (n - 1) .. ")") or "")))
 			elseif b.key == "status" then
 				local tone = r.status == "b" and "accent" or (r.status == "s" and "faint" or "dim")
-				if r.status then pill(b, "plain", Theme.Paint(tone, RP.STATUS_NAME[r.status]))
+				if r.promo and r.promo.todo then pill(b, "fill", "Ready")
+				elseif r.status then pill(b, "plain", Theme.Paint(tone, RP.STATUS_NAME[r.status]))
 				else pill(b, "plain", Theme.Paint("spark", "Not set")) end
 			else
 				local t = r.tiers[b.key]
@@ -993,18 +1027,21 @@ function Roster:PlanRows()
 	if self.signupsFor then
 		local board = SK.RaidBoard:Get(guild)
 		signups = {}
-		for guid, su in pairs(board and board.signups[self.signupsFor] or {}) do signups[guid] = su.s end
+		for guid, su in pairs(board and board.signups[self.signupsFor] or {}) do
+			if su.s ~= "x" then signups[guid] = su.s end -- v0.16.4: not removed ones
+		end
 	end
 	local raidDays = {}
 	local board = SK.RaidBoard:Get(guild)
 	for _, e in pairs(board and board.events or {}) do
-		if not e.x and e.at >= now - 86400 then raidDays[date("%Y-%m-%d", e.at)] = true end
+		if not e.x and not SK.RaidBoard.IsDungeon(e) and e.at >= now - 86400 then raidDays[date("%Y-%m-%d", e.at)] = true end
 	end
 	local rows = RP.Build({ guild = guild, dir = SK.OfficerDir:Get(guild) or {}, now = now, me = SK.Compat.PlayerGUID(),
-		progress = SK.DB.rosterProgress, signups = signups, raidDays = raidDays,
+		signups = signups, raidDays = raidDays,
 		profile = function(g) return SK.Profile:Get(g, guild) end,
 		isOwn = function(g) return SK.DB.account[g] == true end })
-	RP.Record(SK.DB.rosterProgress, rows, now)
+	-- v0.16.7: who's ready for Raider (80% of raids over two months).
+	self.promoReady = SK.Promotion.Annotate(rows, SK.Promotion:Records(guild), now, guild and guild.members or {})
 	return rows, guild, now
 end
 
@@ -1029,10 +1066,12 @@ function Roster:RefreshOfficers()
 	self.needsChip:SetText("Needs a look  " .. Theme.Paint(ps.needs and "text" or "faint", tostring(needs)))
 	self.needsChip:SetActive(ps.needs == true)
 	local items = RP.View(rows, { role = ps.role or "A", status = ps.status, needs = ps.needs, search = self.filter })
+	local ready = #(self.promoReady or {})
+	local lead = ready > 0 and (Theme.Paint("accent", ready .. " ready for Raider") .. "  ·  ") or ""
 	if (ps.role or "A") == "A" then
-		self.planSummary:SetText(RP.SummaryText(RP.Summary(rows)))
+		self.planSummary:SetText(lead .. RP.SummaryText(RP.Summary(rows)))
 	else
-		self.planSummary:SetText("Click a status, role, away or note cell to change it. Click a name for their character.")
+		self.planSummary:SetText(lead .. "Click a status, role, away or note cell to change it. Click a name for their character.")
 	end
 	self.count:SetText(Theme.Count(#rows, "player") .. "  ·  officers only")
 	self.signupMenu:Refresh()
@@ -1153,6 +1192,21 @@ function Roster:Refresh()
 	self.list:SetEmptyText(Roster.EmptyText(guild ~= nil, self.filter))
 	self.list:SetItems(rows)
 end
+
+-- v0.15.0: a wider window (Theme.SetWidth): names, professions and notes
+-- get the room.
+Theme.OnWidth(function()
+	local extra = S.contentW - Theme.BASE_CONTENT_W
+	local half = math.floor(extra / 2)
+	Theme.Grow(COLUMNS, { name = half, profs = extra - half })
+	Theme.Grow(ATT_COLUMNS, { name = half, att = extra - half })
+	local add, given = {}, 0
+	for key, share in pairs(Roster.PLAN_GROW) do
+		if key ~= "note" then add[key] = math.floor(extra * share); given = given + add[key] end
+	end
+	add.note = extra - given
+	Theme.Grow(Roster.PLAN_COLUMNS, add)
+end)
 
 SK.MainFrame:AddTab("roster", "Roster", Roster, { group = "guild",
 	desc = "Everyone in the guild. Click a name for their gear, talents and professions." })

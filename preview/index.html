@@ -545,6 +545,7 @@ function rosterPlanner() {
     [C("DRUID", "Dorna"), "Feral", "", {}, 55, 5, 50, 0, 2, 1, "", "", 0, 0, "Member", "T"],
   ];
   const filter = S.planRole || "T";
+  const READY = new Set(["Quillon", "Mirrel"]);
   const roleCell = (r, k) => {
     const t = r[3][k];
     if (t === "m") return `<span style="display:inline-block;width:42px;text-align:center;background:var(--accent);color:var(--onAccent);font-size:11px;line-height:17px">Main</span>`;
@@ -552,25 +553,25 @@ function rosterPlanner() {
     return `<span class="faint" style="display:inline-block;width:42px;text-align:center">·</span>`;
   };
   // Column widths as built (UI/RosterTab.lua PLAN_COLUMNS).
-  const W = { n: 100, sp: 64, st: 58, T: 48, H: 48, D: 48, wk: 72, l: 52, i: 52, a: 40, e: 30, seen: 40 };
+  const W = { n: 116, sp: 60, st: 58, T: 48, H: 48, D: 48, wk: 72, l: 40, i: 40, a: 40, e: 42, seen: 52 };
   // Away, in words (made up). Red = clashes with a raid on the calendar.
   const AW = { Brannoc: ["9-15 Dec", 1], Mirrel: ["Every Tue", 0], Plopper: ["23 Dec", 0], Procella: ["16-20 Dec", 1], Merrin: ["30 Dec", 0] };
   const awayCell = (name) => AW[name] ? `<span class="small ${AW[name][1] ? "bad" : "dim"}">${AW[name][0]}</span>` : `<span class="faint">-</span>`;
   const NW = 744 - Object.values(W).reduce((a, b) => a + b, 0) - 12;
   const cell = (w, html, r, pad) => `<span class="cell ${r ? "r" : ""}" style="width:${w}px;${pad === 0 ? "padding:0;text-align:center" : pad === 1 ? "overflow:visible" : ""}">${html}</span>`;
-  const ILG = { Jumpwick: 3, Plopper: 4, Procella: 2, Thalgrim: 2 };
   const row = (r) => {
     const extra = r[13] ? ` <span class="faint small">+${r[13]}</span>` : "";
     const cells = [cell(W.n, cls(r[0]) + extra),
       cell(W.sp, `<span class="dim">${r[1]}</span>`),
-      cell(W.st, r[2] ? `<span class="${r[2] === "Raider" ? "dim" : r[2] === "Social" ? "faint" : "acc"}">${r[2]}</span>` : `<span class="spark">Not set</span>`, 0, 0),
+      // v0.16.7: Raider check, "Ready" filled (Core/Promotion.lua).
+      cell(W.st, READY.has(r[0].name) ? `<span style="display:inline-block;width:42px;text-align:center;background:var(--accent);color:var(--onAccent);font-size:11px;line-height:17px">Ready</span>` : r[2] ? `<span class="${r[2] === "Raider" ? "dim" : r[2] === "Social" ? "faint" : "acc"}">${r[2]}</span>` : `<span class="spark">Not set</span>`, 0, 0),
       cell(W.T, roleCell(r, "T"), 0, 0), cell(W.H, roleCell(r, "H"), 0, 0), cell(W.D, roleCell(r, "D"), 0, 0),
       cell(W.wk, awayCell(r[0].name)),
-      cell(W.l, r[4] === 60 ? `<span class="good">60</span>` : `${r[4]}${r[5] ? ` <span class="good small">+${r[5]}</span>` : ""}`, 1),
-      cell(W.i, `${r[6]}${ILG[r[0].name] ? ` <span class="good small">+${ILG[r[0].name]}</span>` : ""}`, 1),
-      cell(W.a, r[7] ? `<span class="good">yes</span>` : `<span class="faint">no</span>`, 1),
-      cell(W.e, r[8] ? `<span class="spark">${r[8]}</span>` : `<span class="faint">0</span>`, 1),
-      cell(W.seen, r[9] >= 7 ? `<span class="spark">${r[9]}d</span>` : r[9] ? `${r[9]}d` : `<span class="good">now</span>`, 1),
+      cell(W.l, r[4] === 60 ? `<span class="good">60</span>` : `${r[4]}`, 1),
+      cell(W.i, `${r[6]}`, 1),
+      cell(W.a, r[7] ? `<span class="good">yes</span>` : `<span class="faint">no</span>`, 0, 0),
+      cell(W.e, r[8] ? `<span class="spark">${r[8]}</span>` : `<span class="faint">0</span>`, 0, 0),
+      cell(W.seen, r[9] >= 7 ? `<span class="spark">${r[9]}d</span>` : r[9] ? `${r[9]}d` : `<span class="good">now</span>`, 0, 0),
       cell(NW, r[10] ? `<span class="dim">${esc(r[10])}</span>` : `<span class="faint">add</span>`)];
     return `<div class="row click">${cells.join("")}</div>`;
   };
@@ -587,13 +588,14 @@ function rosterPlanner() {
       + sep(line("BACKUP", backs)) + backs.map(row).join("")
       + sep("NOT SORTED YET, SPEC FITS") + P.filter((r) => !r[2] && r[15] === filter).map(row).join("");
   }
-  const headCols = [["n", "Name"], ["sp", "Spec"], ["st", "Status"], ["T", "Tank"], ["H", "Healer"], ["D", "DPS"], ["wk", "Away"], ["l", "Level", 1], ["i", "iLvl", 1], ["a", "Ony", 1], ["e", "Ench", 1], ["seen", "Seen", 1]];
-  const head = `<div class="lhead">${headCols.map(([k, t, r]) => `<span class="${r ? "r" : ""}" style="width:${W[k]}px;${"THD".includes(k) && k.length === 1 ? "justify-content:center" : ""}">${t}</span>`).join("")}<span style="width:${NW}px">Note</span></div>`;
+  const headCols = [["n", "Name"], ["sp", "Spec"], ["st", "Status"], ["T", "Tank"], ["H", "Healer"], ["D", "DPS"], ["wk", "Away"], ["l", "Level", 1], ["i", "iLvl", 1], ["a", "Ony", 0, 1], ["e", "Ench", 0, 1], ["seen", "Seen", 0, 1]];
+  const head = `<div class="lhead">${headCols.map(([k, t, r, c]) => `<span class="${r ? "r" : ""}" style="width:${W[k]}px;${c || ("THD".includes(k) && k.length === 1) ? "justify-content:center" : ""}">${t}</span>`).join("")}<span style="width:${NW}px">Note</span></div>`;
   const chips = [["A", "All", 46], ["T", "Tanks", "2+3"], ["H", "Healers", "4+3"], ["D", "DPS", "25+3"], ["N", "Not sorted", 12]]
     .map(([k, t, n]) => `<span class="chip ${filter === k ? "on" : ""}" style="white-space:nowrap">${t}&nbsp;&nbsp;<span class="${filter === k ? "" : "faint"}">${n}</span></span>`).join("");
-  const summary = filter === "A"
-    ? "46 players  ·  31 at 60 (6 this week)  ·  8 at 55-59  ·  22 attuned to Onyxia  ·  11 missing enchants  ·  5 without the addon"
-    : "Click a status, role, away or note cell to change it. Click a name for their character.";
+  const ready = `<span class="acc">2 ready for Raider</span>  ·  `;
+  const summary = ready + (filter === "A"
+    ? "46 players  ·  31 at 60  ·  8 at 55-59  ·  22 attuned to Onyxia  ·  11 missing enchants  ·  5 without the addon"
+    : "Click a status, role, away or note cell to change it. Click a name for their character.");
   const top = `<div class="search abs" style="left:0;top:0;width:240px"><input placeholder="Search name, profession, note" value=""></div>
     <div class="menu abs" style="left:248px;top:0;width:28px">${btn("···", "", 'style="padding:0;width:28px;justify-content:center"')}</div>
     <span class="chip on" style="position:absolute;left:284px;top:1px">Officers</span>
@@ -666,6 +668,7 @@ function offBlock(w) {
   return `<div class="block"><div class="bhead"><span class="h display">Officers</span></div>
     ${r("Status", "Backup", "acc")}${r("Tank", "Off")}${r("Healer", "Main", "acc")}${r("DPS", "Off")}${r("Away", "Every Tue, 16-20 Dec", "bad")}
     <div class="small dim" style="margin-top:4px">Attendance (30 days): no recorded raids yet</div>
+    ${r("Raider check", "11 of 16 raids (69%)", "dim")}
     <div class="small" style="margin-top:6px;line-height:1.35"><span class="dim">Pocus:</span> Great raider, plays any role. Can't commit to a schedule: ask on the day.</div>
     <div class="small" style="margin-top:4px;line-height:1.35"><span class="dim">Nura:</span> Said yes to week 1 as healer.</div>
     <div class="small faint" style="margin-top:6px">Change these in Roster → Officers (click a cell).</div></div>`;
@@ -858,6 +861,7 @@ function settings() {
   }
   const swatches = `<span class="swatches">${[["pink", "#F06BB0"], ["gold", "#FFC000"], ["class", CLASS.MAGE]].map((a) => `<i class="${S.accent === a[0] ? "on" : ""}" data-accent="${a[0]}" style="background:${a[1]}"></i>`).join("")}</span>`;
   const font = `<span class="menu" style="width:150px">${btn(S.font === "narrow" ? "Arial Narrow (game)" : "Inter", "", 'id="fontMenu"').replace("</span>", '<i class="arrow"></i></span>')}</span>`;
+  const widthMenu = `<span class="menu" style="width:150px">${btn("Wide (1200)").replace("</span>", '<i class="arrow"></i></span>')}</span>`;
   const slider = `<span class="slider"><span class="track"><b style="width:${(S.scale - 0.7) / 0.6 * 100}%"></b><i style="left:${(S.scale - 0.7) / 0.6 * 100}%"></i></span><span>${Math.round(S.scale * 100)}%</span></span>`;
   return top + setCard("Sharing", [{ name: "Share and receive guild data", desc: "Off: nothing is sent or received.", ctl: sw("sync") },
       { name: "Share my gear and talents", desc: "Gear, item level and talents.", ctl: sw("gear") },
@@ -867,7 +871,7 @@ function settings() {
       { name: "Remind me to reopen profession windows", desc: "In chat, at most every few days.", ctl: sw("nudges") },
       { name: "Record guild milestones", desc: "For the Overview; kept on this computer.", ctl: sw("feed") }], `left:0;top:${t0 + 20 + 4 * T.sizes.settingRow + 2 + 22 + T.space.l}px;width:${W}px`)
     + setCard("Display", [{ name: "Accent colour", desc: "Pink like the crest, gold, or your class.", ctl: swatches }, { name: "Font", desc: "Changes after a reload.", ctl: font },
-      { name: "Window size", ctl: slider }, { name: "Minimap button", ctl: sw("minimap") }, { name: "Reduce motion", desc: "No window, tab or sync animations.", ctl: sw("reduce") },
+      { name: "Window width", desc: "Room for names. After a reload.", ctl: widthMenu }, { name: "Window size", ctl: slider }, { name: "Minimap button", ctl: sw("minimap") }, { name: "Reduce motion", desc: "No window, tab or sync animations.", ctl: sw("reduce") },
       { name: "Short Words on flights", desc: "A small box offers a game on flight paths.", ctl: sw("flight") }],
       `left:${x2}px;top:${t0}px;width:${W}px`);
 }
@@ -990,14 +994,14 @@ function raids() {
     // v0.10.2: December 2026 starts on a Tuesday; today = Wed 2 Dec.
     const CW = Math.floor(T.sizes.contentW / 7), gy = t0 + 24 + 8 + 20;
     const CH = Math.floor((600 - 60 - 4 - 16 - 30 - 12 - (24 + 8 + 20)) / 6);
-    const RAIDS = { 4: [["20:00 Onyxia", "good"]], 9: [["19:30 Barrow", ""]], 11: [["18:30 Hyjal", "acc"], ["20:00 Onyxia", "good"]], 16: [["19:30 Hyjal + Onyxia", ""]],
+    const RAIDS = { 4: [["20:00 Onyxia", "good"]], 6: [["19:00 UBRS", "acc"]], 9: [["19:30 Barrow", ""]], 11: [["18:30 Hyjal", "acc"], ["20:00 Onyxia", "good"]], 16: [["19:30 Hyjal + Onyxia", ""]],
       18: [["20:00 Onyxia", "faint"]], 23: [["19:30 Barrow", ""]], 30: [["20:00 TBD", ""]] };
     let cells = "";
     for (let i = 0; i < 42; i++) {
       const day = i === 0 ? 30 : i <= 31 ? i : i - 31, inMonth = i >= 1 && i <= 31, today = i === 2, past = i < 2;
       const rs = inMonth ? (RAIDS[day] || []) : [];
       cells += `<div class="abs" style="left:${(i % 7) * CW}px;top:${gy + Math.floor(i / 7) * CH}px;width:${CW - 4}px;height:${CH - 4}px;border:1px solid var(--${today ? "accent" : "line"});background:${today ? "var(--accent-selected)" : inMonth ? "var(--surface)" : "var(--void)"}">
-        <div class="small ${today ? "" : inMonth && !past ? "dim" : "faint"}" style="padding:1px 4px">${day}${inMonth && (day === 8 || day === 15 || day === 22 || day === 29 || day === 19) ? ' <span class="bad">away</span>' : ""}</div>
+        <div class="small ${today ? "" : inMonth && !past ? "dim" : "faint"}" style="padding:1px 4px">${day}${inMonth && (day >= 8 && day <= 10) ? ' <span class="bad">away</span>' : ""}</div>
         ${inMonth && (day === 11 || day === 18) ? `<div class="faint" style="position:absolute;right:4px;bottom:1px;font-size:11px">${day === 11 ? 3 : 1} away</div>` : ""}
         ${rs.map((r) => `<div class="${r[1]}" style="font-size:11px;padding:0 4px;white-space:nowrap;overflow:hidden">${r[0]}</div>`).join("")}</div>`;
     }
@@ -1007,16 +1011,21 @@ function raids() {
       const bx = 3 * CW + CW - 4 + 2, by = gy + 2 * CH;
       dayBox = `<div class="abs" style="left:${bx}px;top:${by}px;width:300px;background:var(--raised);border:1px solid var(--accent);padding:8px 12px 12px;box-shadow:0 6px 18px rgba(0,0,0,.6);z-index:5">
         <div style="display:flex"><span>Thursday 17 December</span><span class="faint" style="margin-left:auto">×</span></div>
-        <div style="margin-top:8px">${btn("I'm away this day")}</div>
-        ${officer ? `<div class="display dim" style="font-size:11px;letter-spacing:.08em;margin-top:12px">NEW RAID</div>
+        <div style="margin-top:8px;display:flex;gap:4px"><span class="menu" style="width:170px">${btn("Until Mon 21 Dec").replace("</span>", '<i class="arrow"></i></span>')}</span>${btn("I'm away")}</div>
+        ${officer ? `<div class="display dim" style="font-size:11px;letter-spacing:.08em;margin-top:12px">NEW RAID OR DUNGEON GROUP</div>
         <div style="display:flex;gap:2px;align-items:center;margin-top:4px"><span class="menu" style="width:90px;margin-right:6px">${btn("20:00").replace("</span>", '<i class="arrow"></i></span>')}</span><span class="chip">Barrow</span><span class="chip on">Hyjal</span><span class="chip on">Onyxia</span></div>
+        <div style="margin-top:6px;display:flex;align-items:center"><span class="menu" style="width:170px;margin-right:6px">${btn("Weekly, 8 raids").replace("</span>", '<i class="arrow"></i></span>')}</span><span class="chip">UBRS</span></div>
         <div class="small dim" style="margin-top:6px">Hyjal Summit + Onyxia's Lair (40)</div>
-        <div style="margin-top:8px">${btn("Create raid", "primary")}</div>` : ""}</div>`;
+        <div style="margin-top:8px">${btn("Create raid", "primary")}</div>`
+        : `<div class="display dim" style="font-size:11px;letter-spacing:.08em;margin-top:12px">NEW DUNGEON GROUP</div>
+        <div style="display:flex;gap:2px;align-items:center;margin-top:4px"><span class="menu" style="width:90px;margin-right:6px">${btn("19:00").replace("</span>", '<i class="arrow"></i></span>')}</span><span class="chip on">UBRS</span></div>
+        <div style="margin-top:6px"><span class="menu" style="width:170px">${btn("Just this day").replace("</span>", '<i class="arrow"></i></span>')}</span></div>
+        <div class="small dim" style="margin-top:6px">Upper Blackrock Spire (10): a dungeon group, no attendance or reserves.</div>
+        <div style="margin-top:8px">${btn("Create group", "primary")}</div>`}</div>`;
     }
     return head + dayBox + `${btn("<", "", `style="position:absolute;left:0;top:${t0}px;width:32px;padding:0;justify-content:center"`)}${btn(">", "", `style="position:absolute;left:36px;top:${t0}px;width:32px;padding:0;justify-content:center"`)}
       <div class="abs" style="left:80px;top:${t0 + 3}px;font-size:15px">December 2026</div>
       ${btn("Today", "", `style="position:absolute;right:0;top:${t0}px"`)}
-      <div class="abs" style="right:72px;top:${t0 + 1}px;display:flex;gap:2px;align-items:center"><span class="dim small" style="margin-right:6px">Away every</span>${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => `<span class="chip ${d === "Tue" ? "on" : ""}">${d}</span>`).join("")}</div>
       ${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d, i) => `<div class="abs display dim" style="left:${i * CW + 4}px;top:${t0 + 32}px;font-size:11px;letter-spacing:.08em">${d.toUpperCase()}</div>`).join("")}
       ${cells}`;
   }
@@ -1064,19 +1073,21 @@ function raids() {
       (e, c) => c.key === "w" ? e[0] : c.key === "r" ? e[1] + dotFor(e[4]) : `${e[2]}<span class="faint"> / ${e[3]}</span>`,
       { click: true, sel: (e) => e === events[0], sort: { key: "w" }, style: `left:0;top:${t0}px;bottom:0;width:${LW}px` }) +
     `<div class="abs" style="left:${RX}px;top:${t0 + 2}px;font-size:15px">${S.multi ? "Hyjal + Onyxia (40)" : "Onyxia's Lair (40)"}</div>
-    ${officer ? `<div class="abs" style="right:0;top:${t0 + 26}px;display:flex;gap:2px"><span class="chip">Barrow</span><span class="chip ${S.multi ? "on" : ""}">Hyjal</span><span class="chip on">Onyxia</span></div>` : ""}
+    ${officer ? `<div class="abs" style="right:0;top:${t0 + 26}px;display:flex;gap:2px;align-items:center"><span class="display dim" style="font-size:11px;letter-spacing:.08em;margin-right:8px">OFFICERS</span><span class="chip">Barrow</span><span class="chip ${S.multi ? "on" : ""}">Hyjal</span><span class="chip on">Onyxia</span><span class="chip">UBRS</span></div>` : ""}
     <div class="abs dim small" style="left:${RX}px;top:${t0 + 24}px">Fri 11 Dec, 20:00  ·  made by ${nm(M[3])}</div>
     ${btn("···", "", `style="position:absolute;right:0;top:${t0}px;width:28px;padding:0;justify-content:center"`)}
-    <div class="abs" style="left:${RX}px;top:${t0 + 48}px;display:flex;gap:8px">${btn("Sign up", "on")}${btn("Tentative")}${btn("Can't come")}<span style="width:4px"></span>
+    <div class="abs display dim" style="left:${RX}px;top:${t0 + 46}px;font-size:11px;letter-spacing:.08em">YOUR ANSWER</div>
+    <div class="abs" style="left:${RX}px;top:${t0 + 64}px;display:flex;gap:8px">${btn("Sign up", "on")}${btn("Tentative")}${btn("Can't come")}<span style="width:4px"></span>
       <span class="menu" style="width:110px">${btn("Healer").replace("</span>", '<i class="arrow"></i></span>')}</span></div>
-    <div class="abs" style="left:${RX}px;top:${t0 + 80}px">You: <span class="good">Signed up</span> as Healer  ·  <span class="good">You're in</span></div>
-    <div class="abs dim small" style="left:${RX}px;top:${t0 + 100}px">In 18 / 40: Tanks 3  ·  Healers 5  ·  DPS 10  ·  Bench 3  ·  3 tentative  ·  2 can't come</div>
-    <div class="abs dim small" style="left:${RX}px;right:0;top:${t0 + 120}px;line-height:1.4">3 tentative<span class="faint">  ·  </span><span class="bad">3 not attuned</span><span class="faint">  ·  </span><span class="spark">2 without the amulet in their bags</span><span class="faint">  ·  </span>Item level 52 to 75</div>` +
+    <div class="abs" style="left:${RX}px;top:${t0 + 96}px">You: <span class="good">Signed up</span> as Healer  ·  <span class="good">You're in</span></div>
+    ${btn("Reserve loot  1/2", "primary", `style="position:absolute;right:0;top:${t0 + 92}px;width:140px;justify-content:center;height:22px"`)}
+    <div class="abs dim small" style="left:${RX}px;top:${t0 + 116}px">In 18 / 40: Tanks 3  ·  Healers 5  ·  DPS 10  ·  Bench 3  ·  3 tentative  ·  4 can't come (<span class="bad">2 away</span>)</div>
+    <div class="abs dim small" style="left:${RX}px;right:0;top:${t0 + 136}px;line-height:1.4">3 tentative<span class="faint">  ·  </span><span class="bad">3 not attuned</span><span class="faint">  ·  </span><span class="spark">2 without the amulet in their bags</span><span class="faint">  ·  </span>Item level 52 to 75</div>` +
     list([{ key: "n", t: "Name", w: 118 }, { key: "s", t: "Status", w: 78 }, { key: "p", t: "Raid", w: 48 }, { key: "r", t: "Role", w: 56 }, { key: "sp", t: "Spec", w: 60 }, { key: "i", t: "ilvl", w: 32, r: 1 }, { key: "a", t: "Attuned", w: 52, r: 1 }], lineup,
       (r, c) => c.key === "n" ? (r.m.online ? dot("good") : "") + nm(r.m) : c.key === "s" ? `<span class="${r.st[1]}">${r.st[0]}</span>`
         : c.key === "p" ? (r.place === "i" ? '<span class="good">In</span>' : r.place === "b" ? '<span class="acc">Bench</span>' : DASH) : c.key === "r" ? `<span class="${r.guess ? "faint" : ""}">${r.role}</span>`
         : c.key === "sp" ? `<span class="dim">${r.m.spec || "-"}</span>` : c.key === "i" ? (r.m.ilvl || DASH) : r.att,
-      { click: true, style: `left:${RX}px;right:0;top:${t0 + 164}px;bottom:0` });
+      { click: true, style: `left:${RX}px;right:0;top:${t0 + 180}px;bottom:0` });
 }
 
 // ---------------------------------------------------------------- loot (v0.9.0 Reserve+, mock-up)
@@ -1265,7 +1276,7 @@ function windowHTML() {
   const members = G.members.length, players = members - G.members.reduce((a, m) => a + (m.alts ? 1 : 0), 0);
   if (S.screen === "loot" && S.officer === "1") DESC.loot = "Reserves, bonus points and loot nights (officer tools on: /sr officer turns them off)";
   if (S.screen === "raids" && S.officer === "1") DESC.raids = "Guild raids, sign-ups and attendance (officer tools on: /sr officer turns them off)";
-  if (S.screen === "raids" && S.raidsView === "calendar") DESC.raids = S.officer === "1" ? "Click a day to make a raid on it, or to mark yourself away." : "Click a day to mark yourself away. Officers see it when they plan raids.";
+  if (S.screen === "raids" && S.raidsView === "calendar") DESC.raids = S.officer === "1" ? "Click a day to make a raid or a dungeon group on it, or to mark yourself away." : "Click a day to mark yourself away, or to make a dungeon group (UBRS) on it.";
   const desc = S.screen === "overview" ? (G.name ? `${esc(G.name)}  ·  ${plural(members, "member")}  ·  ${plural(players, "player")}  ·  ${online} online` : "No guild  ·  join a guild to see guildmates here") : DESC[S.screen];
   const title = TABS.find((t) => t[0] === S.screen)[1];
   return `<div class="side"><div class="crest" role="img" aria-label="Short Royalty crest"></div><div class="brand display">Short<br>Royalty</div>${nav}

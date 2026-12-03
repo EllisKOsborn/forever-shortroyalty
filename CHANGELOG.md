@@ -1,5 +1,168 @@
 # Changelog
 
+## v0.16.8 (25 Nov 2026): dungeon groups (UBRS), Raider check
+
+- **Anyone can make a dungeon group for Upper Blackrock Spire** (10 players,
+  from Forever's own game data) on the Raids calendar: click a day, pick the
+  time, **Create group**. It works like a raid: sign-ups, In / Bench, two
+  groups of five, Auto-fill, Invite & arrange and assignments. Its maker
+  runs it like an officer runs a raid; officers can change or cancel any
+  group. Raids stay officers-only.
+- Each member can have **3 dungeon groups** coming up at once.
+- Dungeon groups **don't count** for attendance or the Raider check, and have
+  **no soft reserves** (no Reserve loot button, not on the Loot page or the
+  loot night).
+- Officers get a **UBRS** chip in the day box (beside Repeat) and next to a
+  raid's title. A night is raids or a dungeon group, never both.
+- Members need this version to see dungeon groups; older versions leave
+  them out.
+
+## v0.16.7 (not released on its own, ships in v0.16.8): Raider check
+
+For the guild's rule "promoted to Raider with at least 80% attendance over a
+two-month period" (owner: "attended 13 out of the last 16 raids"):
+
+- **Roster → Officers shows who's ready for Raider.** A player attended a
+  raid when they signed up and were online at its start (on time or late,
+  as on the Attendance page), or were on the Bench, on any of their
+  characters. Ready = at least **80% of all raids in the last 60 days**
+  (raids they didn't sign up for count as missed), at least 8 raids, and
+  two months of attendance records (so the first can be ready around early
+  February).
+- Their **Status** cell reads **Ready**; the line above the table says how
+  many are ready; officers get one chat line a few minutes after login; the
+  Character page's Officers section shows "Raider check: 13 of 16 raids
+  (81%)".
+- **Make Raider (status and guild rank)** at the top of the Status menu:
+  sets Raider in the planner and asks the game to promote their guild rank,
+  one rank per press, up to the rank called "Raider". It only works if your
+  own guild rank may promote people. Nothing changes without an officer
+  pressing it.
+
+## v0.16.6 (23 Nov 2026): Loot Master and Addon Jesus count as officers
+
+- Ranks named **Loot Master** and **Addon Jesus** now get the officer tools
+  (`/sr officer`), like Officer and Raid Leader ranks: an officer with the
+  Loot Master rank couldn't see them. Everyone needs v0.16.6 for raids and changes made by a Loot
+  Master to be accepted in their game.
+
+## v0.16.5 (23 Nov 2026): clearer raid page
+
+- A raid's page labels its two kinds of buttons: **YOUR ANSWER** above
+  Sign up / Tentative / Can't come (they set your own answer, they don't
+  filter the list), and **OFFICERS** beside the Barrow / Hyjal / Onyxia
+  buttons. A guild officer had read the answer buttons as tabs.
+
+## v0.16.4 (23 Nov 2026): the GM's away requests, remove from a raid
+
+From the GM's list (relayed by the owner):
+
+- **Away days answer Can't come for you** on every raid on those days, not
+  only raids you'd signed up for, and also raids an officer makes later
+  (when they reach your game, or at your next login). If you sign up
+  afterwards anyway, that sticks.
+- **The planner's Away column covers the next three months** (was four
+  weeks), and hovering it lists every date range with who marked it.
+- **Fix: "away" stayed after clearing your away days** (owner's
+  screenshot). Clearing sent "no away days" without a time, so the older
+  copy on your alts still won. It now goes out with its time and wins.
+- **Remove a character from a raid** (owner: "I signed on Mana Tea but this
+  is just an alt and now needs to be removed"): right-click a name in the
+  raid's list → **Remove from this raid**. Officers can remove anyone;
+  everyone can remove their own characters. Their In/Bench choice is
+  cleared too, and they can sign up again later. Players still on v0.16.3
+  or older keep showing the old answer until they update.
+
+## v0.16.3 (22 Nov 2026): raid fixes from a full check
+
+A walk through the whole raid section (owner: "run some tests on the raid
+section as a whole to spot bugs or errors"):
+
+- **No reserve reminders for raids still to be decided.** Signing up for a
+  "TBD" night brought up "reserve your loot" although it has no loot list
+  yet. The Loot page's raid menu also leaves those nights out until an
+  officer picks the instances.
+- **Raid sharing with many raids:** each player's "the raids I hold" check
+  listed only 60 raids, so with weekly series (and cancelled raids) others
+  re-sent the rest at every login. It now lists up to 150.
+- The "made by …" line on a raid no longer runs under the officers'
+  Barrow / Hyjal / Onyxia buttons when the name is long.
+
+## v0.16.2 (22 Nov 2026): away players in the line-up, calendar "away" count, day box button
+
+- **Away players show on the raid** (owner: "it shouldn't only show away
+  if they're signed, as they realistically wouldn't be signing"): a raid's
+  line-up now also lists everyone marked away that day who hasn't answered,
+  with the status **Away** in red. Away and Can't come stay separate
+  labels but are counted together: "3 can't come (1 away)".
+  Officers also see days an officer marked in the roster planner; other
+  players only see days people marked themselves.
+
+- **"3 away" on the Calendar counted characters, not players** (owner's
+  screenshot): each of a player's alts carries their away days, so one
+  player with two alts showed as 3. It now counts each player once (linked
+  characters together), and only two-way alt links share away days.
+
+- The Calendar day box's **Not away … after all** button is now as wide as
+  the box, so its text no longer runs outside the button and the box
+  (owner's screenshot). The **I'm away** button fills the space beside the
+  Until menu.
+
+## v0.16.1 (22 Nov 2026): roster planner columns
+
+- **Roster planner readable at every window width** (owner: "Why is
+  ony/ench/seen etc so cramped together and unreadable?"): Ony, Ench and
+  Seen are wider and centred (Seen no longer shows "n..." for "none").
+  On Wide and Extra wide, the extra room now goes to every column; Note
+  gets the least (click a note to read it all).
+
+## v0.16.0 (22 Nov 2026): weekly raids, away date ranges, Reserve loot button
+
+- **Weekly raids:** the Calendar's day box has a **Repeat** menu: *Just this
+  day*, or *Weekly, 2–12 raids*. Create raid then makes them all at once,
+  same day of the week and same time (summer/winter time is handled). Each
+  raid can still be changed or cancelled on its own, and the raid's **···**
+  menu has **Cancel this and the N later in the series**.
+- Room for **60 raids** at a time (was 30); cancelled raids don't count.
+  Players still on v0.15.1 or older keep 30 and miss the rest until older
+  raids drop off.
+- **Away for a range of days** (owner: "enter a date range when you will be
+  gone, e.g. 10-14 Dec"): click the first day on the Calendar, pick the
+  last under **Until …**, press **I'm away**. Clicking one of those days
+  again offers **Not away 10-14 Dec after all**, which clears them all.
+  The **Away every** weekday chips are gone; weekdays you'd ticked are
+  cleared once.
+- **Reserve loot** button on the Raids page: once you've signed up (or are
+  tentative) and the raid's instances are picked, it shows your reserves
+  ("1/2") and opens the Loot page on that raid.
+
+## v0.15.1 (22 Nov 2026): raids any time ahead
+
+- **Raids can be made any time ahead** (owner: "there shouldn't really be
+  a limit"): the 60-day limit is gone (only dates more than a year ahead
+  are turned away, as clearly wrong). Players still on v0.15.0 or older
+  get a far-off raid once it's within 60 days.
+- The Calendar's day box no longer offers **Create raid** on a day it then
+  refuses, and its "Made" / "Not made" line is shown in full under the
+  button instead of being cut off.
+
+## v0.15.0 (22 Nov 2026): a wider window
+
+- **Window width** in Settings → Display: **Normal** (960, as before),
+  **Wide** (1200) or **Extra wide** (1440), after a reload (a *Reload now*
+  button appears). Every page uses the extra room: names, notes, raid
+  titles, items and recipes get it first, so less is cut off with "…".
+  The window size slider (70–130%) still makes everything bigger; if the
+  window wouldn't fit the screen, it's shrunk to fit. Tip: Wide or Extra
+  wide at 100–110% shows the most.
+- Roster planner: the Name column is wider and Level / iLvl narrower, even
+  at Normal width.
+- **Roster planner: the green "+" gains are gone** (owner: "we don't need
+  it"). Level and item level no longer show "+1" / "+2", the "All" line no
+  longer says how many reached 60 this week, and each officer's saved
+  history of levels and item levels is deleted. The faint "+3" next to a
+  name (alts) stays.
+
 ## v0.14.1 (22 Nov 2026): item names on the Loot page
 
 - **The Loot page shows items by name** (the guild saw "item 16900",

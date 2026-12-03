@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/EllisKOsborn/forever-shortroyalty/actions/workflows/ci.yml"><img alt="Tests" src="https://github.com/EllisKOsborn/forever-shortroyalty/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <img alt="WoW Forever 1.60.1" src="https://img.shields.io/badge/WoW%20Forever-1.60.1%20%C2%B7%2016001-FFC000?labelColor=000000">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.14.1%20alpha-F06BB0?labelColor=000000">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.16.8%20alpha-F06BB0?labelColor=000000">
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-FF6A1A?labelColor=000000">
 </p>
 
@@ -44,12 +44,12 @@
 | 🏰 **Overview** | The guild at a glance: four numbers, what needs a look, raid readiness and recent milestones |
 | 👥 **Roster** | The whole guild in one sortable, searchable list, with alts folded under mains and a raid-attunement view; for officers the **raid roster planner**: Raider, Backup or Social, Main or Off per role, level, gear, attunement and notes from every officer in one table |
 | 🛡️ **Character** | Anyone's gear, talents, professions, cooldowns, attunements and reputations |
-| 📅 **Raids** | Guild raids made in the addon by officers and raid leaders, from the **Calendar** (one or several instances a night, or "to be decided" until later); sign up with your role and see who's coming, with readiness and who's **In** or on the **Bench**; **Groups** of five (drag and drop, **Auto-fill**, **Invite & arrange**), **boss assignments**, **away days** on a calendar; **Copy for Discord** and **Import sign-ups from Discord**, and our own **Discord bot** with sign-up buttons; for officers (`/sr officer`) automatic **attendance**: signed up and online at the start (on time, late, no-show, bench) and **changed sign-ups**, with totals, shared between all officers |
+| 📅 **Raids** | Guild raids made in the addon by officers and raid leaders, from the **Calendar** (one or several instances a night, or "to be decided" until later), and **dungeon groups** (UBRS) anyone can make; sign up with your role and see who's coming, with readiness and who's **In** or on the **Bench**; **Groups** of five (drag and drop, **Auto-fill**, **Invite & arrange**), **boss assignments**, **away days** on a calendar; **Copy for Discord** and **Import sign-ups from Discord**, and our own **Discord bot** with sign-up buttons; for officers (`/sr officer`) automatic **attendance**: signed up and online at the start (on time, late, no-show, bench) and **changed sign-ups**, with totals, shared between all officers |
 | 🎲 **Loot** (Reserve+) | Soft reserves with **bonus points**: reserve items for a raid night, and every night you don't get one it gains points (no cap) that are added to your roll next time; your points, everyone's, and a history of every change; for officers a **Loot night** screen (rolls ranked, award, raid check, end-of-night bonus) and **Rules** (reserves per raid, bonus, loot lists) |
 | ⚒️ **Find a crafter** | Search an item or recipe and see who in the guild can make it, online first, with its reagents and your bag counts |
 | 🧪 **Professions** | Three page tabs: **Guild** (every profession in the guild, then each profession's crafters and recipes), **Recipes** (**every recipe in the game**, by name, group or material) and **Cooldowns**; specialisations, favourites, skill-up colours from Forever's own data, and where to learn each recipe |
 | 🔤 **Short Words** | A five-letter word game: **Daily** (one word a day for the whole guild) and **Free for all** (keep going), each with **Today** and **All time** guild leaderboards; today's word offered on flight paths |
-| ⚙️ **Settings** | Sharing and privacy switches, accent colour, font, window size and reminders; tools and a live status read-out under **Advanced** |
+| ⚙️ **Settings** | Sharing and privacy switches, accent colour, font, window width and size, and reminders; tools and a live status read-out under **Advanced** |
 | 🧨 **Everywhere** | A sidebar window in your pick of accent colour, `/sr`, a minimap button, short guild lines on item tooltips, chat reminders and a copyable debug report |
 
 ### 🏰 Overview
@@ -98,12 +98,13 @@ Onyxia's Lair, Forever's first wave) to see who's attuned:
 
 <p align="center"><img src="docs/images/roster-planner-all.png" alt="Roster planner: one row per player with status, Tank/Healer/DPS, level, item level, attunement, enchants, data age and notes" width="100%"></p>
 
-- **Chips with counts**: All, **Tanks 2+3** (mains + backups), Healers, DPS, **Not sorted** (no status or roles yet: the people to get to know), plus Raider, Backup, **Social** (v0.14.0: neither, but sorted) and **Needs a look** (not 60, not attuned, missing enchants, no addon, or data a week old). "All" shows the whole guild in one line: players at 60 (and how many reached it this week), at 55-59, attuned to Onyxia, missing enchants, without the addon.
-- **Columns**: name (+2 = alts), spec, **Status** (Raider, Backup or Social; not the guild rank), **Tank / Healer / DPS** (Main filled, Off outlined), **Away** in words ("9-15 Dec", "Every Tue"; red when it clashes with a raid on the calendar; click it for a **mini calendar** like Raids → Calendar, with raid days marked and the player's own away days outlined, and click days to mark them away), level and item level with what they gained in the last 7 days, Onyxia attunement, missing enchants, **Seen** (how old their data is; orange after a week), and **Note**. Click a column title to sort.
+- **Chips with counts**: All, **Tanks 2+3** (mains + backups), Healers, DPS, **Not sorted** (no status or roles yet: the people to get to know), plus Raider, Backup, **Social** (v0.14.0: neither, but sorted) and **Needs a look** (not 60, not attuned, missing enchants, no addon, or data a week old). "All" shows the whole guild in one line: players at 60, at 55-59, attuned to Onyxia, missing enchants, without the addon.
+- **Columns**: name (+2 = alts), spec, **Status** (Raider, Backup or Social; not the guild rank), **Tank / Healer / DPS** (Main filled, Off outlined), **Away** in words ("9-15 Dec", "Every Tue"; red when it clashes with a raid on the calendar; click it for a **mini calendar** like Raids → Calendar, with raid days marked and the player's own away days outlined, and click days to mark them away), level, item level, Onyxia attunement, missing enchants, **Seen** (how old their data is; orange after a week), and **Note**. Click a column title to sort.
 - **Click a status or role cell** for a small menu (Main / Off / No): no accidental changes. **Click a note cell** to read every officer's note (who wrote it and when) and write or remove your own. **Click a name** for their full Character page.
 - A role chip shows its **mains**, then its **backups**, then **unsorted players whose spec fits** (an unsorted Prot warrior under Tanks); each group's header says how many are 60 and attuned, and who's **away this reset week**.
 - **Sign-ups** (menu, optional): pick a raid and the Seen column shows who signed up for it.
 - The Character page gets an **Officers** section (status, roles, away days, attendance, notes) and **Alt of** at the top right. Auto-fill on the Raids → Groups page puts Raiders and officer-set mains first.
+- **Raider check** (v0.16.7, the guild's rule: Raider after 80% attendance over two months). From the officers' attendance records: a player counts as attending a raid when they signed up and were online at the start (on time or late), or were ticked Bench, on any of their characters; **ready** = at least 80% of *all* raids in the last 60 days (13 of 16 at two a week), at least 8 raids, and two months of records. Their Status cell then reads **Ready** (filled), the summary line says "2 ready for Raider", officers get one chat line about 3 minutes after login, and the Character page's Officers section shows "13 of 16 raids (81%)". Click the cell → **Make Raider (status and guild rank)**: sets Raider in the planner and asks the game to promote their guild rank one step per press (only up to a rank called "Raider", only if your own rank may promote). Nothing is promoted without an officer's press.
 - **Taller window** in the ··· menu for long lists.
 - Shared only between officers and raid leaders, by whisper: changes reach the others online within a minute, and the rest when they log in. Members never receive any of it.
 
@@ -143,15 +144,22 @@ people who were offline get them when they log in. `/sr raids` opens the page.
 <p align="center"><img src="docs/images/discord-bot.png" alt="Short Royalty and Discord: post the raid from the addon, sign up with buttons in Discord, import the sign-ups back into the game" width="100%"></p>
 <p align="center"><img src="docs/images/discord-bot-post.png" alt="The bot's raid post in Discord with sign-up buttons" width="62%"></p>
 - **Calendar** (v0.10.2): a month view with each raid on its day, coloured by your answer (green signed up or in, pink bench). Click a raid to open it. **<** / **>** change month, **Today** comes back.
-- **Click a day** (v0.14.0) for the day box: that day's raids and **I'm away this day** for everyone. Officers also make a raid there: start time, and the night's instances (Barrow, Hyjal, Onyxia, one or several; none = **to be decided**), up to 60 days ahead. The **New raid** tab is gone.
+- **Click a day** (v0.14.0) for the day box: that day's raids and **I'm away this day** for everyone. Officers also make a raid there: start time, and the night's instances (Barrow, Hyjal, Onyxia, one or several; none = **to be decided**), any time ahead (v0.15.1). The **New raid** tab is gone.
 
 <p align="center"><img src="docs/images/raids-calendar-day.png" alt="Raids calendar: the day box with I'm away this day and New raid (time and instances)" width="100%"></p>
 
+- **Weekly raids** (v0.16.0): the day box's **Repeat** menu makes the same raid every week, up to 12 at once; each can be changed or cancelled on its own, and the raid's ··· menu cancels the rest of the series.
+- **Dungeon groups** (v0.16.8): anyone can make an **Upper Blackrock Spire** group (10 players) from the Calendar: click a day, pick the time, **Create group**. It works like a raid (sign-ups, In/Bench, two groups of five, Auto-fill, Invite & arrange, assignments), and its maker runs it as an officer would; officers can change or cancel any of them. Each member can have 3 coming up at once. Dungeon groups don't count for attendance or the Raider check and have no soft reserves. Officers see a **UBRS** chip beside Repeat in the day box and next to a raid's title; a night is raids or a dungeon group, never both. Members on older versions don't see dungeon groups until they update.
+
+<p align="center"><img src="docs/images/raids-calendar-dungeon.png" alt="The Calendar's day box for a member: New dungeon group, UBRS, Create group" width="100%"></p>
+
+- **Reserve loot** (v0.16.0): once you've signed up and the raid's instances are picked, a button on the raid shows your reserves and opens the Loot page on it.
 - **Several instances a night, or to be decided** (v0.14.0): officers change a night's instances any time with the chips next to its title on the Raids page. A night with Hyjal and Onyxia shows "Hyjal + Onyxia (40)", has **groups per instance** on the Groups page (chips pick which), and one reserve list on the Loot page with both raids' loot.
 
 <p align="center"><img src="docs/images/raids-multi.png" alt="A raid night with Hyjal and Onyxia; officers' instance chips by the title" width="100%"></p>
 
-- **Away days** (v0.11.0): click a day on the Calendar (or right-click it) to mark yourself away, or tick **Away every** for a weekday. It counts for all your characters, answers *Can't come* to raids you'd signed up for that day, and officers see "away" on the calendar, in the line-up and in the groups.
+- **Remove from a raid** (v0.16.4): right-click a name in a raid's list → *Remove from this raid*; officers can remove anyone, everyone can remove their own characters (e.g. an alt signed up by mistake).
+- **Away days** (v0.11.0): click the first day you're away on the Calendar, pick the last one under **Until** (e.g. 10-14 Dec; v0.16.0) and press **I'm away**; right-click marks a single day. It counts for all your characters and answers *Can't come* for you to every raid on those days, including raids made later (v0.16.4; signing up again afterwards sticks). Officers see "away" on the calendar, in the line-up, in the groups and in the planner's Away column (the next three months, as date ranges).
 - **Groups** (v0.11.0): the raid as groups of five, with **Available** and **Bench** beside them. Everyone sees the groups ("You're in group 3"). Officers drag a name into a group, onto the Bench or back to Available (or click, then click where it goes); a full group swaps the two players; right-click marks **late**, **leaving early** or **absent**.
   - **Auto-fill** fills the empty spots from the sign-ups (signed up before tentative, then attendance and item level), with enough tanks and healers, healers spread over the groups and nobody marked away. What's already placed stays.
   - **Invite & arrange** (while leading the group) invites everyone In who's online, makes it a raid, invites the rest and moves everyone into their group. Press it again after each step: the game only makes a raid on a button press.
@@ -163,7 +171,9 @@ people who were offline get them when they log in. `/sr raids` opens the page.
 
 <p align="center"><img src="docs/images/raids-assign.png" alt="Assignments: bosses, jobs and who does them" width="100%"></p>
 
-**Officer tools.** Officers, raid leaders and the Guild Master type
+**Officer tools.** Officers, raid leaders, loot masters (v0.16.6) and the
+Guild Master (any rank whose name has "Officer", "Raid Leader" or "Loot
+Master" in it, and the rank "Addon Jesus") type
 `/sr officer` to switch on the officer tools (per character; type it again to
 switch them off): making raids on the Calendar, Attendance, and the Roster's
 Officers view. For anyone else the command just prints the help. Every
@@ -329,7 +339,7 @@ Two page tabs. **General** is rows of switches, each with one line saying
 what it does:
 
 - **Sharing:** *Share and receive guild data* (sync on or off), *Share my gear and talents*, *Share my recipes* (recipes, skill levels and cooldowns), *Share my Short Words results*. Notes and officer notes are never shared.
-- **Display:** **Accent colour** (pink like the crest, gold, or your class colour: it changes at once), **Font** (Inter or the game's Arial Narrow, after a reload: a *Reload now* button appears), **Window size** (a slider, 70% to 130%), *Minimap button*, **Reduce motion**, *Short Words on flights*.
+- **Display:** **Accent colour** (pink like the crest, gold, or your class colour: it changes at once), **Font** (Inter or the game's Arial Narrow, after a reload: a *Reload now* button appears), **Window width** (v0.15.0: Normal, Wide or Extra wide, after a reload; every page uses the extra room, so names and notes aren't cut off), **Window size** (a slider, 70% to 130%: makes everything bigger, text included), *Minimap button*, **Reduce motion**, *Short Words on flights*.
 - **Professions and tooltips:** *Guild lines in item tooltips*, *Remind me to reopen profession windows*, *Record guild milestones*.
 
 **Advanced** holds the rest:

@@ -4,13 +4,12 @@
 -- gear and attunement are going (from the addon's profiles), and officers'
 -- notes. Officers only; members never see it.
 --
--- Everything here is pure apart from Record (the local progress history).
+-- Everything here is pure.
 --   Build(ctx)         -> rows, one per player (alts folded into their main)
 --   View(rows, opts)   -> items for the table: rows, and for a role its group
 --                         headers (mains, backups, unsorted whose spec fits)
 --   Counts(rows)       -> chip counts; Summary(rows) -> the "All" line
---   AwayDays / AwayText: who's away in the next four weeks, in words
---   Record / Gain      -> each officer's own daily level / item level history
+--   AwayDays / AwayText: who's away in the next three months (v0.16.4), in words
 local _, SK = ...
 
 local RP = SK:NewModule("RosterPlan")
@@ -18,8 +17,6 @@ local RP = SK:NewModule("RosterPlan")
 RP.MAX_LEVEL = 60          -- Forever's level cap
 RP.CLOSE_LEVEL = 55        -- "close": 55 to 59
 RP.STALE = 7 * 86400       -- data older than this needs a look
-RP.HISTORY_DAYS = 35
-RP.GAIN_DAYS = 7
 RP.ROLE_KEYS = { T = "TANK", H = "HEALER", D = "DPS" }
 RP.ROLE_TITLE = { T = "Tanks", H = "Healers", D = "DPS" }
 RP.STATUS_NAME = { r = "Raider", b = "Backup", s = "Social" }
@@ -36,7 +33,9 @@ RP.SHORT_SPEC = {
 ---------------------------------------------------------------------------
 -- Away days (officer-set, and the player's own from Raids → Calendar)
 ---------------------------------------------------------------------------
-RP.AWAY_AHEAD = 28 -- days looked at from today
+-- days looked at from today (v0.16.4: was 28; the GM wants every date
+-- people marked, "regardless if there is a raid on that date or not")
+RP.AWAY_AHEAD = 90
 local WEEKDAY = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
 
 local function dayAt(now, i)
@@ -59,13 +58,12 @@ end
 
 local function dayText(at) return tostring(tonumber(date("%d", at))) end
 
--- "9-15 Dec", "9 Dec, 20 Dec", "Every Tue", "Every Tue, 9-15 Dec" ... or nil. Pure.
-function RP.AwayText(days, selfAway)
-	local weekly, parts = {}, {}
+-- Back-to-back away days as ranges: { { first, last, officer, self } }
+-- (officer/self: any day in it set by an officer / by the player). Days
+-- covered by a weekly "Away every" (older versions) are left to that. Pure.
+function RP.AwayRuns(days, selfAway)
+	local weekly = {}
 	for _, w in ipairs(selfAway and selfAway.w or {}) do weekly[w] = true end
-	local every = {}
-	for i = 1, 7 do if weekly[i] then every[#every + 1] = WEEKDAY[i] end end
-	if #every > 0 then parts[#parts + 1] = "Every " .. table.concat(every, ", ") end
 	local runs, run = {}, nil
 	for _, d in ipairs(days) do
 		local wd = SK.Absences and SK.Absences.Weekday(d.at)
@@ -75,58 +73,38 @@ function RP.AwayText(days, selfAway)
 				run = { first = d.at, last = d.at }
 				runs[#runs + 1] = run
 			end
+			run.officer = run.officer or d.officer or nil
+			run.self = run.self or d.self or nil
 		end
 	end
+	return runs
+end
+
+-- "9-15 Dec", "30 Nov-2 Dec", "9 Dec". Pure.
+function RP.RunText(r)
+	local m1, m2 = date("%b", r.first), date("%b", r.last)
+	if r.first == r.last then return dayText(r.first) .. " " .. m1 end
+	if m1 == m2 then return dayText(r.first) .. "-" .. dayText(r.last) .. " " .. m2 end
+	return dayText(r.first) .. " " .. m1 .. "-" .. dayText(r.last) .. " " .. m2
+end
+
+-- "9-15 Dec", "9 Dec, 20 Dec", "Every Tue", "Every Tue, 9-15 Dec" ... or nil. Pure.
+function RP.AwayText(days, selfAway)
+	local weekly, parts = {}, {}
+	for _, w in ipairs(selfAway and selfAway.w or {}) do weekly[w] = true end
+	local every = {}
+	for i = 1, 7 do if weekly[i] then every[#every + 1] = WEEKDAY[i] end end
+	if #every > 0 then parts[#parts + 1] = "Every " .. table.concat(every, ", ") end
+	local runs = RP.AwayRuns(days, selfAway)
 	for i, r in ipairs(runs) do
 		if i > 2 then
 			parts[#parts + 1] = "+" .. (#runs - 2)
 			break
 		end
-		local m1, m2 = date("%b", r.first), date("%b", r.last)
-		if r.first == r.last then parts[#parts + 1] = dayText(r.first) .. " " .. m1
-		elseif m1 == m2 then parts[#parts + 1] = dayText(r.first) .. "-" .. dayText(r.last) .. " " .. m2
-		else parts[#parts + 1] = dayText(r.first) .. " " .. m1 .. "-" .. dayText(r.last) .. " " .. m2 end
+		parts[#parts + 1] = RP.RunText(r)
 	end
 	if #parts == 0 then return nil end
 	return table.concat(parts, ", ")
-end
-
----------------------------------------------------------------------------
--- Progress history (local to each officer's game, never sent)
----------------------------------------------------------------------------
--- store[guid] = { { d = day, l = level, i = item level }, ... } oldest first.
-function RP.Record(store, rows, now)
-	local day = math.floor(now / 86400)
-	for _, r in ipairs(rows) do
-		if r.level and r.level > 0 then
-			local h = store[r.guid] or {}
-			store[r.guid] = h
-			local last = h[#h]
-			if last and last.d == day then
-				last.l, last.i = r.level, r.ilvl or last.i
-			else
-				h[#h + 1] = { d = day, l = r.level, i = r.ilvl }
-			end
-			while #h > 0 and h[1].d < day - RP.HISTORY_DAYS do table.remove(h, 1) end
-		end
-	end
-end
-
--- How much `field` ("l" or "i") rose over the last GAIN_DAYS days (nil when
--- unknown or not up). The baseline is the newest entry at least GAIN_DAYS
--- old, else the oldest entry from before today.
-function RP.Gain(h, now, field, current)
-	if not h or not current then return nil end
-	local today = math.floor(now / 86400)
-	local base
-	for _, e in ipairs(h) do
-		if e.d <= today - RP.GAIN_DAYS then base = e elseif not base and e.d < today then base = e end
-	end
-	if not base or not base[field] then return nil end
-	local g = current - base[field]
-	if g <= 0 then return nil end
-	if field == "i" then g = math.floor(g * 10 + 0.5) / 10 end
-	return g
 end
 
 ---------------------------------------------------------------------------
@@ -138,7 +116,7 @@ local function onyRaid()
 	end
 end
 
--- ctx = { guild, dir, now, me, progress, isOwn(guid), signups = { [guid] = "y" | "t" | "n" },
+-- ctx = { guild, dir, now, me, isOwn(guid), signups = { [guid] = "y" | "t" | "n" },
 --         raidDays = { ["2026-12-09"] = true } days with a raid on the board }
 function RP.Build(ctx)
 	local guild, dir, now = ctx.guild, ctx.dir or {}, ctx.now
@@ -165,10 +143,12 @@ function RP.Build(ctx)
 		end
 		if main and main ~= guid then mainOf[guid] = main end
 	end
-	local alts = {}
+	local alts, chars = {}, {}
 	for guid, main in pairs(mainOf) do
 		alts[main] = alts[main] or {}
 		table.insert(alts[main], live[guid].name or "?")
+		chars[main] = chars[main] or { main }
+		table.insert(chars[main], guid)
 	end
 	local weekEnd = dayAt(now, 7)
 	for guid, m in pairs(live) do
@@ -187,7 +167,6 @@ function RP.Build(ctx)
 			local level = (p and p.level) or m.level or 0
 			local own = ctx.isOwn and ctx.isOwn(guid)
 			local age = p and (own and 0 or (type(p.updated) == "number" and math.max(0, now - p.updated) or nil)) or nil
-			local hist = ctx.progress and ctx.progress[guid]
 			local tiers = OD.TiersOf(dir, guid)
 			local selfAway = SK.Absences and SK.Absences.Of(guild, guid) or nil
 			local awayDays = RP.AwayDays(OD.AwayOf(dir, guid), selfAway, now)
@@ -203,10 +182,9 @@ function RP.Build(ctx)
 				hasData = p ~= nil, spec = spec, ilvl = ilvl, att = att, ench = ench, age = age,
 				guess = p and SK.Data.GuessRole(m.class or p.class, p.talents) or nil,
 				status = OD.StatusOf(dir, guid), tiers = tiers,
-				awayDays = awayDays, awayText = RP.AwayText(awayDays, selfAway), awayClash = clash, awayNow = soon,
+				awayDays = awayDays, selfAway = selfAway, awayText = RP.AwayText(awayDays, selfAway), awayClash = clash, awayNow = soon,
 				notes = notes, note = notes[1] and notes[1].text or nil,
-				levelGain = RP.Gain(hist, now, "l", level), ilvlGain = RP.Gain(hist, now, "i", ilvl),
-				alts = alts[guid] or {}, signed = ctx.signups and ctx.signups[guid] or nil,
+				alts = alts[guid] or {}, chars = chars[guid] or { guid }, signed = ctx.signups and ctx.signups[guid] or nil,
 			}
 			table.sort(r.alts)
 			r.ready = level >= RP.MAX_LEVEL and att == "yes"
@@ -242,13 +220,12 @@ function RP.Counts(rows)
 end
 
 function RP.Summary(rows)
-	local s = { people = #rows, at60 = 0, close = 0, attuned = 0, ench = 0, noAddon = 0, gained = 0 }
+	local s = { people = #rows, at60 = 0, close = 0, attuned = 0, ench = 0, noAddon = 0 }
 	for _, r in ipairs(rows) do
 		if r.level >= RP.MAX_LEVEL then s.at60 = s.at60 + 1 elseif r.close then s.close = s.close + 1 end
 		if r.att == "yes" then s.attuned = s.attuned + 1 end
 		if (r.ench or 0) > 0 then s.ench = s.ench + 1 end
 		if not r.hasData then s.noAddon = s.noAddon + 1 end
-		if r.level >= RP.MAX_LEVEL and r.levelGain then s.gained = s.gained + 1 end
 	end
 	return s
 end
@@ -256,7 +233,7 @@ end
 function RP.SummaryText(s)
 	local parts = {
 		s.people .. (s.people == 1 and " player" or " players"),
-		s.at60 .. " at 60" .. (s.gained > 0 and (" (" .. s.gained .. " this week)") or ""),
+		s.at60 .. " at 60",
 		s.close .. " at 55-59",
 		s.attuned .. " attuned to Onyxia",
 		s.ench .. " missing enchants",

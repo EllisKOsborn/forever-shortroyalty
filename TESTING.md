@@ -243,8 +243,8 @@ addon read.
     4. Press again once one joined: it becomes a raid. Press again: the
     rest are invited and, as they join, moved into their groups ("Raid
     groups arranged." in chat). Tell me any red error text from the game.
-61. [ ] **Away days**: Calendar → right-click a day: "away" shows on it. Tick
-    **Away every** Tue: every Tuesday shows away. If you'd signed up for a
+61. [ ] **Away days**: Calendar → right-click a day: "away" shows on it
+    (v0.16.0: the weekday chips are gone, see 91). If you'd signed up for a
     raid that day, your answer becomes *Can't come*. An officer sees "N
     away" on that day and "away" next to your name in Groups.
 62. [ ] **Assignments** (officer): type "Onyxia", Add boss; pick "Main tank"
@@ -286,8 +286,7 @@ addon read.
 72. [ ] **Needs a look**, **Raider**, **Backup** filters; column titles sort;
     **Sign-ups** menu shows who signed up for a raid.
 73. [ ] ··· → **Taller window**: the window grows; the list shows more rows.
-74. [ ] Tomorrow, level and item level show "+N" for people who levelled or
-    upgraded (each officer's game remembers what it saw each day).
+74. [x] (Removed in v0.14.2: the "+N" level and item level gains.)
 
 ## v0.14.0 Raids from the calendar, attendance at the start time
 
@@ -322,3 +321,112 @@ addon read.
 85. [ ] Hover an item the game doesn't know yet (e.g. Stormrage Cover): the
     tooltip says "Head, Leather" and "Not in the game's item data yet".
     Hover Onyxia Hide Backpack: the game's own item tooltip.
+
+## v0.15.0 A wider window
+
+84. [ ] Settings → Display → **Window width: Extra wide**, *Reload now*.
+    The window is much wider and still fits the screen (at 130% it shrinks
+    to fit). The roster planner shows full names and longer notes.
+85. [ ] Click through every page at Extra wide: nothing overlaps, lists
+    fill the width (Raids, Groups, Loot, Find a crafter, Professions,
+    Short Words, Character, Settings).
+86. [ ] Back to **Normal**, reload: the window looks as before.
+
+## v0.15.1 Raids any time ahead
+
+87. [ ] As an officer, make a raid four months ahead from the Calendar: it
+    appears, and the line under Create raid reads in full.
+
+## v0.16.0 Weekly raids, Reserve loot button
+
+88. [ ] Officer: Calendar → a Monday → Repeat **Weekly, 6 raids**, Onyxia,
+    Create raid. "Made 6 raids … until …"; six Mondays on the calendar, same
+    time; other players see them all.
+89. [ ] Open the third one → ··· → **Cancel this and the 3 later in the
+    series**: those four disappear, the first two stay.
+90. [ ] Member: sign up for an Onyxia raid → **Reserve loot 0/1** appears
+    under the buttons; it opens Loot → Reserves on that raid. Not shown for
+    a raid still to be decided, or after Can't come.
+91. [ ] **Away for a range**: Calendar → click 10 Dec → **Until Mon 14 Dec**
+    → **I'm away**. 10–14 Dec show "away", the planner's Away column reads
+    "10-14 Dec". Click any of those days: the button reads **Not away 10-14
+    Dec after all** and clears all five. The "Away every" chips are gone,
+    and anyone who had ticked one isn't away every week any more.
+
+## v0.16.1 Roster planner columns
+
+92. [ ] Settings → Window width **Wide**, reload, Roster → Officers: Ony,
+    Ench and Seen are easy to read and apart ("none" in full); Status,
+    roles, Away, Level and iLvl have room; Note is the narrowest.
+
+## v0.16.2 Day box button
+
+95. [ ] Mark yourself away on a raid day **without** signing up: the raid
+    on the Raids page lists you as **Away** (red) and the counts read
+    "… 1 can't come (1 away)". An officer marking someone away in the planner: officers see
+    that player as Away too; other players don't.
+94. [ ] Mark yourself away on a day (with alts that have logged in with
+    the addon): the Calendar shows **1 away** on it, not one per character.
+93. [ ] Calendar → click a day you're marked away on: **Not away … after
+    all** fits inside its button and the box.
+
+## v0.16.3 Raid fixes
+
+96. [ ] Sign up for a raid still "to be decided": no "reserve your loot"
+    reminder, and the Loot page doesn't offer it. Once an officer picks
+    Onyxia, it appears there.
+
+## v0.16.4 Away requests
+
+97. [ ] Mark yourself away 10-14 Dec on the Calendar. Every raid on those
+    days now shows you as Can't come, also ones you never answered. An
+    officer then makes a raid on 12 Dec: within a minute (or at your next
+    login) you're Can't come on it too. Press Sign up on it: it stays.
+98. [ ] Officers: Roster → Officers, hover someone's Away cell: every date
+    range in the next three months, e.g. "10-14 Dec  they marked it".
+99. [ ] Mark yourself away, then click one of those days → **Not away …
+    after all**. On the Raids page, "away" is gone from your name **and**
+    from your alts' names (no reload needed on their side once synced).
+100. [ ] Right-click an alt's name in a raid's list → **Remove from this
+    raid**: it disappears for everyone on v0.16.4, the counts drop by one.
+    As a non-officer, right-clicking someone else only offers "Open their
+    character".
+
+## v0.16.5 Clearer raid page
+
+101. [ ] Raids → pick a raid: "YOUR ANSWER" sits above the three answer
+    buttons; with `/sr officer` on, "OFFICERS" sits left of the instance
+    buttons and the "made by" line stops before it.
+
+## v0.16.6 Loot Master
+
+102. [ ] The officer with the **Loot Master** rank types `/sr officer`:
+    "officer tools on", the Attendance tab and Roster → Officers appear.
+    `/sr debug` "Guild ranks" shows "(raids)" next to Loot Master and
+    Addon Jesus.
+
+## v0.16.8 Dungeon groups
+
+105. [ ] A member (not an officer) clicks a day on Raids → Calendar: the box
+    says **NEW DUNGEON GROUP** with a UBRS chip; **Create group** makes an
+    "Upper Blackrock Spire (10)" group. Guildmates on this version see it and
+    can sign up.
+106. [ ] The group's maker: click names in its list (In / Bench), Groups
+    page (two groups, Auto-fill, Invite & arrange), ··· → Cancel this
+    dungeon group. Another member can't change it; an officer can.
+107. [ ] No attendance check runs for a UBRS group, and it has no Reserve
+    loot button.
+
+## v0.16.7 Raider check
+
+103. [ ] (Once there are two months of attendance, ~February.) Roster →
+    Officers: someone with 13+ of the last 16 raids shows **Ready** in the
+    Status column; hover it: "Raider check: 13 of 16 raids (81%): ready".
+    The line above the table says "N ready for Raider", and a chat line
+    about it appears ~3 minutes after login.
+104. [ ] An officer whose rank may promote: click their **Ready** cell →
+    **Make Raider**. Their status becomes Raider and their guild rank goes
+    up one step (check the guild window). **Unverified:** whether the game
+    takes the roster name ("First Surname") for the promotion; if their
+    rank doesn't change, the chat line says to use the guild window; tell
+    me what it printed.

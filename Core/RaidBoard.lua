@@ -11,7 +11,8 @@
 --              raid = key in Data/Attunements, at = start (server time),
 --              u = last change, x = true when cancelled, eb = who changed it,
 --              rs = v0.14.0 the night's instances "hyjal,ony", "" = to be
---                   decided (then raid = "tbd"); absent = just `raid` }
+--                   decided (then raid = "tbd"); absent = just `raid`,
+--              sr = v0.16.0 the first raid's id when made as a weekly series }
 --   signup = { s = "y" (signed up) | "t" (tentative) | "n" (can't come),
 --              r = "TANK" | "HEALER" | "DPS" | nil, u = last change,
 --              w = v0.14.0 when they changed from Signed up to Tentative or
@@ -28,15 +29,36 @@ local _, SK = ...
 local Board = SK:NewModule("RaidBoard")
 local Compat = SK.Compat
 
-Board.MAX_EVENTS = 30           -- raids kept (upcoming and recent)
+-- v0.16.0 (weekly series): up to 60 raids that aren't cancelled, 150 in all
+-- (cancelled ones are kept until a week after their date, so the cancel
+-- reaches everyone). v0.15.1 and older keep 30 in all.
+Board.MAX_EVENTS = 60
+Board.MAX_STORED = 150
+Board.MAX_WEEKS = 12            -- a weekly series made at once
 Board.MAX_SIGNUPS = 100         -- sign-ups per raid
 Board.MAX_FUTURE = 300          -- a change dated more than 5 minutes ahead is refused
-Board.AHEAD = 60 * 86400        -- a raid can start at most 60 days ahead
+-- v0.15.1 (owner: "there shouldn't really be a limit, let them make it
+-- whenever they want"): no practical limit. A year and a bit only turns
+-- away clearly broken dates. (v0.15.0 and older still drop raids more than
+-- 60 days ahead until they're within 60 days, then pick them up.)
+Board.AHEAD = 400 * 86400
 Board.KEEP_AFTER = 7 * 86400    -- raids are deleted this long after they started
 Board.LISTED_AFTER = 6 * 3600   -- still listed under Upcoming this long after the start
 
 Board.STATUS_NAME = { y = "Signed up", t = "Tentative", n = "Can't come" }
 Board.STATUS_GROUP = { y = "coming", t = "maybe", n = "out" }
+-- v0.16.4 (owner: "I signed on Mana Tea but this is just an alt and now
+-- needs to be removed"): a removed sign-up is kept as status "x" so the
+-- removal syncs (newest wins); everything else treats it as no answer.
+-- Older versions refuse "x" and keep showing the old answer.
+Board.REMOVED = "x"
+
+-- A sign-up that counts (nil when there's none or it was removed). Pure.
+function Board.SignupOf(board, id, guid)
+	local su = board and board.signups[id] and board.signups[id][guid or ""]
+	if su and su.s ~= Board.REMOVED then return su end
+	return nil
+end
 local GROUP_ORDER = { coming = 1, maybe = 2, out = 3 }
 local ROLE_ORDER = { TANK = 1, HEALER = 2, DPS = 3 }
 
@@ -53,8 +75,11 @@ function Board.IsLeadRank(m)
 	if m.rankIndex == 0 then return true end -- the Guild Master
 	if type(m.rank) ~= "string" then return false end
 	local words = " " .. (m.rank:lower():gsub("[%p%c]", " "):gsub("%s+", " ")) .. " "
+	-- v0.16.6 (owner: an officer's rank is "Loot Master"; the owner's own
+	-- officer rank is "Addon Jesus"): those count too.
 	return words:find(" officers? ") ~= nil or words:find(" raid ?leaders? ") ~= nil
-		or words:find(" raid ?leads? ") ~= nil
+		or words:find(" raid ?leads? ") ~= nil or words:find(" loot ?masters? ") ~= nil
+		or words:find(" addon jesus ") ~= nil
 end
 
 -- The addon's creator (owner, 16 Nov: "Just give me access to all these
@@ -72,11 +97,42 @@ function Board.CanLead(guid, guild)
 	return Board.IsLeadRank(m)
 end
 
--- The raids shown (first wave: Barrow Deeps, Hyjal Summit, Onyxia's Lair).
+-- The raids shown (first wave: Barrow Deeps, Hyjal Summit, Onyxia's Lair),
+-- then (v0.16.8) the dungeons (UBRS).
+function Board.Instances()
+	local out = {}
+	for _, r in ipairs(SK.Data.ShownAttunements()) do out[#out + 1] = r end
+	for _, r in ipairs(SK.Data.DUNGEONS or {}) do out[#out + 1] = r end
+	return out
+end
+
 function Board.Raid(key)
-	for _, r in ipairs(SK.Data.ShownAttunements()) do
+	for _, r in ipairs(Board.Instances()) do
 		if r.key == key then return r end
 	end
+end
+
+-- v0.16.8: dungeon groups. A key is a dungeon's; an event is a dungeon
+-- group when it has instances and all of them are dungeons. Pure.
+function Board.IsDungeonKey(key)
+	local r = Board.Raid(key)
+	return r ~= nil and r.dungeon == true
+end
+
+function Board.IsDungeon(ev)
+	if type(ev) ~= "table" then return false end
+	local keys
+	if ev.rs ~= nil then keys = Board.ParseKeys(ev.rs) else keys = { ev.raid } end
+	if not keys or #keys == 0 then return false end
+	for _, k in ipairs(keys) do
+		if not Board.IsDungeonKey(k) then return false end
+	end
+	return true
+end
+
+-- "raid" or "dungeon group", for messages.
+function Board.Kind(ev)
+	return Board.IsDungeon(ev) and "dungeon group" or "raid"
 end
 
 ---------------------------------------------------------------------------
@@ -97,7 +153,7 @@ function Board.ParseKeys(rs)
 	end
 	if rs ~= "" and (rs:sub(1, 1) == "," or rs:sub(-1) == "," or rs:find(",,", 1, true)) then return nil end
 	local out = {}
-	for _, r in ipairs(SK.Data.ShownAttunements()) do
+	for _, r in ipairs(Board.Instances()) do
 		if want[r.key] then out[#out + 1] = r.key end
 	end
 	return out
@@ -169,24 +225,25 @@ function Board.ValidEvent(e, now)
 	if e.at > now + Board.AHEAD or e.at < now - Board.KEEP_AFTER - 86400 then return false, "too far away" end
 	if e.x ~= nil and e.x ~= true then return false, "bad cancel" end
 	if e.eb ~= nil and not str(e.eb, 64) then return false, "bad editor" end
+	if e.sr ~= nil and not str(e.sr, 80) then return false, "bad series" end
 	return true
 end
 
 function Board.ValidSignup(s, now)
 	if type(s) ~= "table" then return false, "not a table" end
 	if not str(s.e, 80) or not str(s.g, 64) then return false, "bad id" end
-	if not Board.STATUS_NAME[s.s] then return false, "bad status" end
+	if not Board.STATUS_NAME[s.s] and s.s ~= Board.REMOVED then return false, "bad status" end
 	if s.r ~= nil and not ROLE_ORDER[s.r] then return false, "bad role" end
 	if not finite(s.u) or s.u > now + Board.MAX_FUTURE then return false, "bad time" end
 	if s.b ~= nil and not str(s.b, 64) then return false, "bad officer" end
-	if s.w ~= nil and (not finite(s.w) or s.w > s.u or s.s == "y") then return false, "bad change" end
+	if s.w ~= nil and (not finite(s.w) or s.w > s.u or s.s == "y" or s.s == Board.REMOVED) then return false, "bad change" end
 	return true
 end
 
 -- v0.14.0: when a sign-up moves away from "y", remember when (attendance
 -- counts changed sign-ups); back to "y" forgets it. Pure.
 function Board.ChangedAt(have, status, now)
-	if status == "y" then return nil end
+	if status == "y" or status == Board.REMOVED then return nil end
 	if have and have.s == "y" then return now end
 	return have and have.w or nil
 end
@@ -207,17 +264,76 @@ end
 ---------------------------------------------------------------------------
 -- Merging (pure: board, item, now, roster checks)
 ---------------------------------------------------------------------------
+-- Raids that aren't cancelled.
+function Board.LiveCount(board)
+	local n = 0
+	for _, e in pairs(board.events) do if not e.x then n = n + 1 end end
+	return n
+end
+
+-- v0.16.0: the start times of a weekly series, same local time each week
+-- (whatever the clocks do). Pure.
+function Board.WeeklyStarts(firstAt, weeks)
+	local t = date("*t", firstAt)
+	local out = {}
+	for i = 0, (weeks or 1) - 1 do
+		out[#out + 1] = time({ year = t.year, month = t.month, day = t.day + 7 * i, hour = t.hour, min = t.min, sec = 0 })
+	end
+	return out
+end
+
 function Board.New() return { events = {}, signups = {}, places = {}, slots = {}, assign = {} } end
 
--- isLead(guid) -> bool. Returns accepted, reason.
-function Board.MergeEvent(board, e, now, isLead)
+-- v0.16.8: dungeon groups a member (not an officer) may have at once, and
+-- how long after its start a group stops counting towards that.
+Board.MAX_MEMBER_GROUPS = 3
+Board.GROUP_OVER = 6 * 3600
+
+-- Live (not cancelled, not over) events made by `by`, leaving out `id`.
+function Board.LiveBy(board, by, now, id)
+	local n = 0
+	for eid, e in pairs(board.events) do
+		if e.by == by and eid ~= id and not e.x and e.at >= now - Board.GROUP_OVER then n = n + 1 end
+	end
+	return n
+end
+
+-- v0.16.8: may `who` change event `id` (In/Bench, groups, assignments)?
+-- Officers and raid leaders always; a dungeon group's maker too, while
+-- they're a member. Pure (isLead / isMember from the caller).
+function Board.MayManage(board, id, who, isLead, isMember)
+	if type(who) ~= "string" then return false end
+	if isLead(who) then return true end
+	local ev = board.events[id]
+	return ev ~= nil and ev.by == who and Board.IsDungeon(ev) and (not isMember or isMember(who) == true)
+end
+
+-- isLead(guid) -> bool; isMember(guid) -> bool (v0.16.8, optional).
+-- Returns accepted, reason. Raids: made and changed by lead ranks only.
+-- Dungeon groups (v0.16.8): any member may make one (at most
+-- MAX_MEMBER_GROUPS live); only its maker or a lead rank may change it.
+function Board.MergeEvent(board, e, now, isLead, isMember)
 	local ok, why = Board.ValidEvent(e, now)
 	if not ok then return false, why end
-	if not isLead(e.by) or (e.eb and not isLead(e.eb)) then return false, "not an officer or raid leader" end
+	local lead = isLead(e.by)
+	if lead then
+		if e.eb and not isLead(e.eb) then return false, "not an officer or raid leader" end
+	else
+		if not Board.IsDungeon(e) then return false, "not an officer or raid leader" end
+		if isMember and not isMember(e.by) then return false, "not a member" end
+		if e.eb and e.eb ~= e.by and not isLead(e.eb) then return false, "not the group's maker" end
+	end
 	local have = board.events[e.id]
 	if have and have.u >= e.u then return false, "not newer" end
-	if not have and SK.Count(board.events) >= Board.MAX_EVENTS then return false, "too many raids" end
-	board.events[e.id] = { id = e.id, by = e.by, c = e.c, raid = e.raid, rs = e.rs, at = e.at, u = e.u, x = e.x, eb = e.eb }
+	if not have then
+		if SK.Count(board.events) >= Board.MAX_STORED then return false, "too many raids" end
+		if not e.x and Board.LiveCount(board) >= Board.MAX_EVENTS then return false, "too many raids" end
+		if not lead and not e.x and Board.LiveBy(board, e.by, now, e.id) >= Board.MAX_MEMBER_GROUPS then
+			return false, "too many dungeon groups"
+		end
+	end
+	board.events[e.id] = { id = e.id, by = e.by, c = e.c, raid = e.raid, rs = e.rs, at = e.at, u = e.u, x = e.x, eb = e.eb,
+		sr = e.sr }
 	return true
 end
 
@@ -246,9 +362,9 @@ end
 function Board.MergePlace(board, p, now, isMember, isLead)
 	local ok, why = Board.ValidPlace(p, now)
 	if not ok then return false, why end
-	if not isLead(p.by) then return false, "not an officer or raid leader" end
-	if not isMember(p.g) then return false, "not a member" end
 	if not board.events[p.e] then return false, "unknown raid" end
+	if not Board.MayManage(board, p.e, p.by, isLead, isMember) then return false, "not an officer or raid leader" end
+	if not isMember(p.g) then return false, "not a member" end
 	board.places = board.places or {}
 	local list = board.places[p.e]
 	if not list then
@@ -307,10 +423,21 @@ function Board.Upcoming(board, now)
 	return out
 end
 
+-- v0.16.2: upcoming raids whose instances are decided: the ones reserves
+-- are for (a raid "to be decided" has no loot list yet). Pure.
+function Board.ReserveRaids(board, now)
+	local out = {}
+	for _, e in ipairs(Board.Upcoming(board, now)) do
+		-- v0.16.8: no soft reserves for dungeon groups (owner: "not now").
+		if #Board.Keys(e) > 0 and not Board.IsDungeon(e) then out[#out + 1] = e end
+	end
+	return out
+end
+
 -- Counts of one raid's sign-ups: { y, t, n }.
 function Board.Counts(board, id)
 	local c = { y = 0, t = 0, n = 0 }
-	for _, s in pairs(board.signups[id] or {}) do c[s.s] = c[s.s] + 1 end
+	for _, s in pairs(board.signups[id] or {}) do if c[s.s] then c[s.s] = c[s.s] + 1 end end
 	return c
 end
 
@@ -377,29 +504,31 @@ function Board.LineUp(board, ev, ctx)
 	local raid = Board.AttRaid(ev) or { status = "none" }
 	local rows, profiles = {}, {}
 	for guid, su in pairs(board.signups[ev.id] or {}) do
-		local p = ctx.profile(guid)
-		local m = ctx.guild and ctx.guild.members[guid]
-		local class = (m and m.class) or (p and p.class)
-		local role, guess = su.r, false
-		if not role then role, guess = SK.Data.GuessRole(class, p and p.talents), true end
-		local gearHidden = p and p.hidden and p.hidden.gear
-		local spec, tree
-		if p and not gearHidden then spec, tree = SK.Talents.Summary(p.talents) end
-		local att, attNote = SK.Attunements.StateOf(p, raid)
-		rows[#rows + 1] = {
-			guid = guid, name = (m and m.name) or (p and p.name) or "?", class = class,
-			level = (m and m.level) or (p and p.level) or 0,
-			status = su.s, statusName = Board.STATUS_NAME[su.s], group = Board.STATUS_GROUP[su.s],
-			role = role, roleGuess = role ~= nil and guess or false,
-			spec = spec, tree = tree, ilvl = (p and not gearHidden) and p.ilvl or nil,
-			att = att, attNote = attNote, hasData = p ~= nil, online = m and m.online or false,
-			stale = p ~= nil and not ctx.isOwn(guid) and type(p.updated) == "number"
-				and ctx.now - p.updated > SK.Overview.STALE_AFTER or false,
-			enchants = (p and p.gear and not gearHidden) and #SK.Data.Enchants.Missing(p.gear, p.class, p.level) or 0,
-			place = Board.PlaceOf(board, ev.id, guid), byOfficer = su.b ~= nil,
-			away = SK.Absences and SK.Absences.IsAway(SK.Absences.Of(ctx.guild, guid), ev.at) or false, -- v0.11.0
-		}
-		if p and ctx.guild then profiles[guid] = ctx.guild.profiles[guid] or p end
+		if su.s ~= Board.REMOVED then -- v0.16.4: a removed sign-up is as if never signed up
+			local p = ctx.profile(guid)
+			local m = ctx.guild and ctx.guild.members[guid]
+			local class = (m and m.class) or (p and p.class)
+			local role, guess = su.r, false
+			if not role then role, guess = SK.Data.GuessRole(class, p and p.talents), true end
+			local gearHidden = p and p.hidden and p.hidden.gear
+			local spec, tree
+			if p and not gearHidden then spec, tree = SK.Talents.Summary(p.talents) end
+			local att, attNote = SK.Attunements.StateOf(p, raid)
+			rows[#rows + 1] = {
+				guid = guid, name = (m and m.name) or (p and p.name) or "?", class = class,
+				level = (m and m.level) or (p and p.level) or 0,
+				status = su.s, statusName = Board.STATUS_NAME[su.s], group = Board.STATUS_GROUP[su.s],
+				role = role, roleGuess = role ~= nil and guess or false,
+				spec = spec, tree = tree, ilvl = (p and not gearHidden) and p.ilvl or nil,
+				att = att, attNote = attNote, hasData = p ~= nil, online = m and m.online or false,
+				stale = p ~= nil and not ctx.isOwn(guid) and type(p.updated) == "number"
+					and ctx.now - p.updated > SK.Overview.STALE_AFTER or false,
+				enchants = (p and p.gear and not gearHidden) and #SK.Data.Enchants.Missing(p.gear, p.class, p.level) or 0,
+				place = Board.PlaceOf(board, ev.id, guid), byOfficer = su.b ~= nil,
+				away = SK.Absences and SK.Absences.IsAway(SK.Absences.Of(ctx.guild, guid), ev.at) or false, -- v0.11.0
+			}
+			if p and ctx.guild then profiles[guid] = ctx.guild.profiles[guid] or p end
+		end
 	end
 
 	-- The same player signed up on two characters (mutually linked alts).
@@ -460,6 +589,52 @@ function Board.LineUp(board, ev, ctx)
 		if s.roles.HEALER == 0 then s.missing[#s.missing + 1] = "No healers yet" end
 	end
 	return rows, s
+end
+
+-- v0.16.2 (owner: "if someone's absence overlaps with a scheduled raid,
+-- show it in this view; it shouldn't only show away if they're signed, as
+-- they realistically wouldn't be signing"): extra line-up rows for players
+-- away on the raid's day who have no sign-up on any of their characters.
+-- One row per player (the main of linked characters). officerDir: only
+-- passed for officers, so days an officer set never reach members. Pure
+-- apart from the ctx.
+function Board.AwayRows(_, ev, ctx, rows, officerDir)
+	local A = SK.Absences
+	local guild = ctx.guild
+	if not (A and guild and ev and ev.at) then return {} end
+	local groupOf = A.Players(guild)
+	local answered = {}
+	for _, r in ipairs(rows or {}) do
+		local g = groupOf[r.guid]
+		answered[g and g.main or r.guid] = true
+	end
+	local day = date("%Y-%m-%d", ev.at)
+	local out = {}
+	for guid, m in pairs(guild.members or {}) do
+		local g = groupOf[guid]
+		local key = g and g.main or guid
+		if not m.leftAt and not answered[key] then
+			local away = A.IsAway(A.Of(guild, guid), ev.at)
+				or (officerDir ~= nil and SK.OfficerDir.AwayOf(officerDir, guid)[day] == true)
+			if away then
+				answered[key] = true
+				local mm = guild.members[key] or m
+				local p = ctx.profile(key)
+				local gearHidden = p and p.hidden and p.hidden.gear
+				local tree
+				if p and not gearHidden then local _, t = SK.Talents.Summary(p.talents); tree = t end
+				local att = SK.Attunements.StateOf(p, Board.AttRaid(ev) or { status = "none" })
+				out[#out + 1] = {
+					guid = key, name = mm.name or (p and p.name) or "?", class = mm.class or (p and p.class),
+					level = mm.level or (p and p.level) or 0, status = "a", statusName = "Away",
+					group = "away", awayOnly = true, away = false, online = mm.online or false,
+					tree = tree, ilvl = (p and not gearHidden) and p.ilvl or nil, att = att, hasData = p ~= nil,
+				}
+			end
+		end
+	end
+	table.sort(out, function(a, b) return a.name:lower() < b.name:lower() end)
+	return out
 end
 
 -- The usual ctx for LineUp: this guild, now, saved profiles.
@@ -686,23 +861,50 @@ function Board.OfficerView()
 	return guid ~= nil and SK.DB.officer[guid] == true and Board.CanLead(guid)
 end
 
+local function isMember(g) return SK.Identity:IsMember(g) end
+
+-- v0.16.8: may I change this event (In/Bench, groups, assignments, cancel)?
+function Board.CanManage(id, guid)
+	local board = Board:Get()
+	return board ~= nil and Board.MayManage(board, id, guid or me(), function(g) return Board.CanLead(g) end, isMember)
+end
+
+-- The UI's switch: officers with /sr officer on, or this dungeon group's
+-- maker (v0.16.8).
+function Board.ManageView(ev)
+	if Board.OfficerView() then return true end
+	local guid = me()
+	return ev ~= nil and guid ~= nil and ev.by == guid and Board.IsDungeon(ev) and Board.CanManage(ev.id, guid)
+end
+
 local function changed(keys)
 	SK:Fire("RAIDS_UPDATED")
 	if SK.RaidSync then SK.RaidSync:Queue(keys) end
 end
 
 -- keys = a raid key, or a list of keys (v0.14.0; empty = to be decided).
+-- sr = v0.16.0 series id, or true for "this raid starts a series".
 -- Returns the new event, or nil and why.
-function Board:Create(keys, at)
+function Board:Create(keys, at, sr)
 	local board, guid, now = self:Get(), me(), Compat.Now()
 	if not board or not guid then return nil, "no guild" end
-	if not Board.CanLead(guid) then return nil, "only officers and raid leaders can make raids" end
 	if type(keys) == "string" then keys = { keys } end
 	keys = type(keys) == "table" and Board.ParseKeys(table.concat(keys, ",")) or nil
 	if not keys then return nil, "pick a raid" end
+	local lead = Board.CanLead(guid)
+	if not lead then
+		-- v0.16.8: anyone can make a dungeon group (UBRS); raids stay with officers.
+		local probe = { raid = keys[1] or Board.TBD, rs = #keys ~= 1 and table.concat(keys, ",") or nil }
+		if not Board.IsDungeon(probe) then return nil, "only officers and raid leaders can make raids (you can make a dungeon group)" end
+		if Board.LiveBy(board, guid, now) >= Board.MAX_MEMBER_GROUPS then
+			return nil, "you already have " .. Board.MAX_MEMBER_GROUPS .. " dungeon groups coming up"
+		end
+	end
 	if at < now - 3600 then return nil, "that time has passed" end
-	if at > now + Board.AHEAD then return nil, "that's more than 60 days ahead" end
-	if SK.Count(board.events) >= Board.MAX_EVENTS then Board.Prune(board, now) end
+	if at > now + Board.AHEAD then return nil, "that's more than a year ahead" end
+	if Board.LiveCount(board) >= Board.MAX_EVENTS or SK.Count(board.events) >= Board.MAX_STORED then
+		Board.Prune(board, now)
+	end
 	local raid, rs = Board.RaidFields(keys)
 	local e = { by = guid, c = now, raid = raid, rs = rs, at = at, u = now }
 	e.id = guid .. ":" .. string.format("%d", now)
@@ -710,10 +912,68 @@ function Board:Create(keys, at)
 		e.c = e.c + 1
 		e.id = guid .. ":" .. string.format("%d", e.c)
 	end
-	local ok, why = Board.MergeEvent(board, e, now, function(g) return Board.CanLead(g) end)
+	if sr == true then e.sr = e.id elseif type(sr) == "string" then e.sr = sr end
+	local ok, why = Board.MergeEvent(board, e, now, function(g) return Board.CanLead(g) end, isMember)
 	if not ok then return nil, why end
 	changed({ "E:" .. e.id })
 	return board.events[e.id]
+end
+
+-- v0.16.0: a weekly series (owner: "the ability to create recurring raids
+-- would be very useful"): the same time and instances, `weeks` raids from
+-- firstAt. Returns the raids made, or nil and why (nothing is made then).
+function Board:CreateSeries(keys, firstAt, weeks)
+	local board, now = self:Get(), Compat.Now()
+	if not board then return nil, "no guild" end
+	weeks = math.max(1, math.min(Board.MAX_WEEKS, math.floor(tonumber(weeks) or 1)))
+	if weeks == 1 then
+		local e, why = self:Create(keys, firstAt)
+		return e and { e } or nil, why
+	end
+	local starts = Board.WeeklyStarts(firstAt, weeks)
+	if starts[#starts] > now + Board.AHEAD then return nil, "the last one would be more than a year ahead" end
+	Board.Prune(board, now)
+	local room = Board.MAX_EVENTS - Board.LiveCount(board)
+	local guid = me()
+	if guid and not Board.CanLead(guid) then -- v0.16.8: a member's dungeon groups
+		room = math.min(room, Board.MAX_MEMBER_GROUPS - Board.LiveBy(board, guid, now))
+	end
+	if room < weeks then
+		return nil, "only room for " .. math.max(0, room) .. " more raids (" .. Board.MAX_EVENTS .. " at most)"
+	end
+	local out = {}
+	for i, at in ipairs(starts) do
+		local e, why = self:Create(keys, at, i == 1 and true or out[1].sr)
+		if not e then return (#out > 0) and out or nil, why end
+		out[#out + 1] = e
+	end
+	return out
+end
+
+-- The raids of a series from this one on (not cancelled), by date. Pure.
+function Board.SeriesFrom(board, id)
+	local ev = board.events[id]
+	local out = {}
+	if not ev or not ev.sr then return out end
+	for _, e in pairs(board.events) do
+		if e.sr == ev.sr and not e.x and e.at >= ev.at then out[#out + 1] = e end
+	end
+	table.sort(out, function(a, b) return a.at < b.at end)
+	return out
+end
+
+-- Officers: cancel this raid and the later ones of its series.
+function Board:CancelSeries(id)
+	local board, guid, now = self:Get(), me(), Compat.Now()
+	if not board or not board.events[id] then return 0, "unknown raid" end
+	if not Board.CanManage(id, guid) then return 0, "only officers and raid leaders can cancel raids" end
+	local keys = {}
+	for _, e in ipairs(Board.SeriesFrom(board, id)) do
+		e.x, e.eb, e.u = true, guid, math.max(now, e.u + 1)
+		keys[#keys + 1] = "E:" .. e.id
+	end
+	if #keys > 0 then changed(keys) end
+	return #keys
 end
 
 -- v0.14.0: officers choose (or change) the night's instances later.
@@ -721,9 +981,14 @@ function Board:SetRaids(id, keys)
 	local board, guid, now = self:Get(), me(), Compat.Now()
 	local e = board and board.events[id]
 	if not e or e.x then return false, "unknown raid" end
-	if not Board.CanLead(guid) then return false, "only officers and raid leaders can change raids" end
+	if not Board.CanManage(id, guid) then return false, "only officers and raid leaders can change raids" end
 	keys = type(keys) == "table" and Board.ParseKeys(table.concat(keys, ",")) or nil
 	if not keys then return false, "bad raids" end
+	-- v0.16.8: a member's dungeon group stays a dungeon group.
+	local probe = { raid = keys[1] or Board.TBD, rs = #keys ~= 1 and table.concat(keys, ",") or nil }
+	if not Board.CanLead(e.by) and not Board.IsDungeon(probe) then
+		return false, "a member's dungeon group can only hold dungeons"
+	end
 	local before = { id = e.id, raid = e.raid, rs = e.rs }
 	e.raid, e.rs = Board.RaidFields(keys)
 	e.eb, e.u = guid, math.max(now, e.u + 1)
@@ -737,7 +1002,7 @@ function Board:Cancel(id)
 	local board, guid, now = self:Get(), me(), Compat.Now()
 	local e = board and board.events[id]
 	if not e then return false, "unknown raid" end
-	if not Board.CanLead(guid) then return false, "only officers and raid leaders can cancel raids" end
+	if not Board.CanManage(id, guid) then return false, "only officers and raid leaders can cancel raids" end
 	e.x, e.eb, e.u = true, guid, math.max(now, e.u + 1)
 	changed({ "E:" .. id })
 	return true
@@ -759,12 +1024,33 @@ function Board:SignUp(id, status, role)
 	return true
 end
 
+-- v0.16.4: take a character off a raid. Officers can remove anyone; a
+-- player can remove their own characters (this account). Returns ok, why.
+function Board:RemoveSignup(id, guid)
+	local board, now, mine = self:Get(), Compat.Now(), me()
+	local e = board and board.events[id]
+	if not e then return false, "unknown raid" end
+	local have = board.signups[id] and board.signups[id][guid or ""]
+	if not have or have.s == Board.REMOVED then return false, "not signed up" end
+	local own = SK.DB.account[guid] ~= nil or guid == mine
+	local lead = Board.CanLead(mine)
+	if not own and not lead then return false, "only officers can remove someone else" end
+	board.signups[id][guid] = { s = Board.REMOVED, u = math.max(now, have.u + 1), b = (not own) and mine or nil }
+	local keys = { "S:" .. id .. "|" .. guid }
+	if board.places[id] and board.places[id][guid] and Board.CanManage(id, mine) then
+		board.places[id][guid] = { v = "-", u = math.max(now, board.places[id][guid].u + 1), by = mine }
+		keys[#keys + 1] = "P:" .. id .. "|" .. guid
+	end
+	changed(keys)
+	return true
+end
+
 -- Officers: put a signed-up player In ("i"), on the Bench ("b") or back
 -- to undecided ("-"). Everyone sees it (v0.10.0).
 function Board:SetPlace(id, guid, v)
 	local board, officer, now = self:Get(), Compat.PlayerGUID(), Compat.Now()
 	if not board or not board.events[id] then return false, "unknown raid" end
-	if not Board.CanLead(officer) then return false, "only officers and raid leaders can pick the raid" end
+	if not Board.CanManage(id, officer) then return false, "only officers and raid leaders can pick the raid" end
 	if v ~= "i" and v ~= "b" and v ~= "-" then return false, "bad place" end
 	local list = board.places[id] or {}
 	board.places[id] = list

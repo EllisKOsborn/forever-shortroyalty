@@ -68,7 +68,9 @@ describe("v0.14.0 raid nights", function()
 		local one = B:Create("barrow", W.now + 3600)
 		assert.is_nil(one.rs) -- one instance keeps the v0.8.0 shape
 		assert.same({ "barrow" }, B.Keys(one))
-		assert.is_nil((B:Create({}, W.now + 61 * 86400)))
+		-- v0.15.1: no practical limit (a year and a bit).
+		assert.truthy(B:Create({}, W.now + 200 * 86400))
+		assert.is_nil((B:Create({}, W.now + 401 * 86400)))
 	end)
 
 	it("checks rs against raid when it arrives", function()
@@ -186,7 +188,7 @@ describe("v0.14.0 Raids page", function()
 		SK.DB.officer[W.player.guid] = true
 	end)
 
-	it("has no New raid tab; the Calendar's day box makes raids up to 60 days ahead", function()
+	it("has no New raid tab; the Calendar's day box makes raids, months ahead too", function()
 		for _, t in ipairs(RT.VIEWS) do assert.are_not.equal("new", t[1]) end
 		SK.DB.settings.raidsView = "new" -- a saved old tab
 		assert.equal("calendar", RT.View(true))
@@ -207,8 +209,16 @@ describe("v0.14.0 Raids page", function()
 		RT.dayBox.keys[2]:GetScript("OnClick")(RT.dayBox.keys[2]) -- Hyjal
 		assert.same({ "hyjal", "ony" }, RT.NewRaidForm().keys)
 		RT:CloseDay()
-		-- Three months on: too far.
+		-- v0.15.1: three months on works too; a refusal shows in full.
 		RT:MoveMonth(2)
+		RT:CalendarDay(RT.calCells[20].cell, RT.calCells[20], 20)
+		assert.is_true(RT.dayBox.create:IsShown())
+		RT.dayBox.create:GetScript("OnClick")(RT.dayBox.create)
+		assert.truthy(RT.dayResult:find("Made", 1, true))
+		assert.is_true(RT.dayBox.result:IsShown())
+		RT:CloseDay()
+		-- More than a year on: the day box says so instead of offering Create.
+		RT:MoveMonth(12)
 		RT:CalendarDay(RT.calCells[20].cell, RT.calCells[20], 20)
 		assert.is_false(RT.dayBox.create:IsShown())
 		assert.equal(0, #SK.errors)
@@ -219,16 +229,16 @@ describe("v0.14.0 Raids page", function()
 		RT:ShowRaid(e.id)
 		RT:Refresh()
 		assert.equal("Raid (to be decided)", RT.title:GetText())
-		RT.keyChips[1]:GetScript("OnClick")(RT.keyChips[1]) -- the last chip first: Onyxia
+		RT.keyChips[2]:GetScript("OnClick")(RT.keyChips[2]) -- the last chip first (UBRS, v0.16.8), then Onyxia
 		assert.same({ "ony" }, B.Keys(B:Get().events[e.id]))
-		RT.keyChips[2]:GetScript("OnClick")(RT.keyChips[2]) -- Hyjal
+		RT.keyChips[3]:GetScript("OnClick")(RT.keyChips[3]) -- Hyjal
 		assert.same({ "hyjal", "ony" }, B.Keys(B:Get().events[e.id]))
 		SK.DB.settings.raidsView = "groups"
 		RT:Refresh()
 		assert.equal("hyjal", RT.grpKey)
 		assert.is_true(RT.grpBoxes[4]:IsShown())
 		assert.is_false(RT.grpBoxes[5]:IsShown())
-		RT.grpKeys[1]:GetScript("OnClick")(RT.grpKeys[1]) -- Onyxia
+		RT.grpKeys[2]:GetScript("OnClick")(RT.grpKeys[2]) -- Onyxia (1 = UBRS, v0.16.8)
 		assert.equal("ony", RT.grpKey)
 		assert.is_true(RT.grpBoxes[8]:IsShown())
 		assert.equal(0, #SK.errors)
@@ -241,10 +251,10 @@ describe("v0.14.0 Raids page", function()
 		local c = RT.calCells[10]
 		RT:CalendarDay(c.cell, c, 10)
 		assert.is_true(RT.dayBox:IsShown())
-		assert.is_false(RT.dayBox.create:IsShown())
+		assert.equal("Create group", RT.dayBox.create.label:GetText()) -- v0.16.8: a dungeon group only
 		RT.dayBox.away:GetScript("OnClick")(RT.dayBox.away)
 		assert.is_true(SK.Absences.IsAway(SK.Absences:Mine(W.now), c.cell.at))
-		assert.equal("I'm not away after all", RT.dayBox.away.label:GetText())
+		assert.equal("Not away 9 Dec after all", RT.dayBox.away.label:GetText())
 	end)
 end)
 
@@ -371,5 +381,15 @@ describe("v0.14.0 attendance: online at the start", function()
 		assert.equal("2d before", RT.BeforeText(1000 + 2 * 86400 + 5, 1000))
 		assert.equal("40m before", RT.BeforeText(3400, 1000))
 		assert.equal(0, #SK.errors)
+	end)
+end)
+
+describe("v0.14.2 no progress gains", function()
+	it("has no level or item level gain, and forgets the old history", function()
+		local SK = setup()
+		assert.is_nil(SK.RosterPlan.Gain)
+		assert.is_nil(SK.RosterPlan.Record)
+		local db = SK.DBM:Load({ rosterProgress = { x = { { d = 1, l = 2 } } } })
+		assert.is_nil(db.rosterProgress)
 	end)
 end)

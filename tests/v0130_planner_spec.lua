@@ -147,7 +147,7 @@ describe("v0.13.0 roster planner rows and views", function()
 
 	local function build()
 		return RP.Build({ guild = SK.DBM:Guild(), dir = OD:Get(), now = W.now, me = W.player.guid,
-			progress = SK.DB.rosterProgress, isOwn = function(g) return SK.DB.account[g] == true end })
+			isOwn = function(g) return SK.DB.account[g] == true end })
 	end
 	local function byName(rows)
 		local out = {}
@@ -224,24 +224,6 @@ describe("v0.13.0 roster planner rows and views", function()
 		assert.equal("Bob Stone", items[2].name)
 	end)
 
-	it("remembers progress once a day and shows the last week's gain", function()
-		local store = SK.DB.rosterProgress
-		local rows = build()
-		W.now = W.now - 8 * 86400
-		RP.Record(store, { { guid = CAT, level = 54, ilvl = 50 } }, W.now)
-		W.now = W.now + 8 * 86400
-		RP.Record(store, rows, W.now)
-		RP.Record(store, rows, W.now)
-		assert.equal(2, #store[CAT])
-		local r = byName(build())
-		assert.equal(4, r["Cat Fern"].levelGain)
-		assert.equal(4.4, r["Cat Fern"].ilvlGain)
-		assert.is_nil(r["Bob Stone"].levelGain)
-		W.now = W.now + 60 * 86400
-		RP.Record(store, rows, W.now)
-		assert.equal(1, #store[CAT])
-	end)
-
 	it("sums up the guild and says away days in words", function()
 		local s = RP.Summary(build())
 		assert.equal(1, s.at60 - (byName(build())["Pip Hocus"].level >= 60 and 1 or 0))
@@ -257,7 +239,7 @@ describe("v0.13.0 roster planner rows and views", function()
 		assert.truthy(text:find(day(10), 1, true))
 		local weekly = { w = { 2 } }
 		local wd = RP.AwayDays({}, weekly, W.now)
-		assert.equal(4, #wd)
+		assert.equal(13, #wd) -- v0.16.4: 90 days ahead (13 Tuesdays)
 		assert.equal("Every Tue", RP.AwayText(wd, weekly))
 		assert.is_nil(RP.AwayText({}, nil))
 	end)
@@ -285,7 +267,7 @@ describe("v0.13.0 roster planner page", function()
 		local total = 0
 		for _, c in ipairs(R.PLAN_COLUMNS) do total = total + c.width end
 		assert.equal(SK.Theme.SIZES.contentW - SK.Theme.SPACE.m, total)
-		assert.is_true(R.PLAN_COLUMNS[#R.PLAN_COLUMNS].width >= 80) -- the note keeps some room
+		assert.is_true(R.PLAN_COLUMNS[#R.PLAN_COLUMNS].width >= 60) -- the note keeps some room (click opens it)
 	end)
 
 	it("lists players with counts on the chips and the guild summary", function()
@@ -368,7 +350,8 @@ describe("v0.13.0 Officers on the Character page", function()
 		assert.equal("Backup", sec.rows[1].value)
 		assert.equal("Main", sec.rows[3].value)
 		assert.equal("-", sec.rows[5].value) -- Away
-		assert.truthy(sec.rows[6].text:find("Keen healer", 1, true))
+		assert.equal("Raider check", sec.rows[6].label) -- v0.16.7
+		assert.truthy(sec.rows[7].text:find("Keen healer", 1, true))
 		assert.is_true(OD:ToggleAway(CAT, date("%Y-%m-%d", W.now + 86400)))
 		C:Refresh()
 		assert.truthy(C.colA.sections[1].rows[5].value:find(tostring(tonumber(date("%d", W.now + 86400))), 1, true))

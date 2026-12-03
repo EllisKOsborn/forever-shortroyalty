@@ -39,6 +39,166 @@ bridged to the addon only by copy and paste.
   master loot or trade helper; 6 questions). API check: `SendChatMessage`,
   `SetLootMethod`, `C_SecureTransfer.AcceptTrade` have restrictions;
   `RandomRoll`, `InitiateTrade`, `CheckInteractDistance` don't.
+- **v0.16.8 (released 25 Nov on `main`, owner: "push to main with these changes and the ready for raider stuff"; ships v0.16.7 too;
+  owner: "add a change where you can create dungeon groups as well - for
+  UBRS being the main one"; owner's answers: **anyone** can make one,
+  **UBRS only**, **raids only** count for attendance / Raider check, **no
+  reserves** for now):** `SK.Data.DUNGEONS` (Data/Attunements.lua: `ubrs`
+  "Upper Blackrock Spire", short UBRS, size 10 from Forever's Map 229
+  MaxPlayers via wago.tools build 1.60.1.71091; `dungeon = true`, status
+  "none" = nothing checked, the Seal of Ascension key isn't). RaidBoard:
+  `Board.Instances()` (raids then dungeons; `Raid`/`ParseKeys` use it),
+  `IsDungeonKey`, `IsDungeon(ev)` (keys non-empty, all dungeons), `Kind`,
+  `MAX_MEMBER_GROUPS` 3, `GROUP_OVER` 6 h, `LiveBy`, pure `MayManage(board,
+  id, who, isLead, isMember)` (lead rank, or a dungeon group's maker while a
+  member), `CanManage(id, guid)`, `ManageView(ev)` (UI). `MergeEvent(board,
+  e, now, isLead, isMember)`: non-lead `by` only for dungeon events, member,
+  `eb` = maker or lead, cap. `MergePlace`, `RG.MergeSlot`,
+  `RA.MergeBlock(…, isLead, isMember)` use `MayManage`. Actions Create
+  (non-lead: dungeons only, cap), CreateSeries (room ≤ cap), Cancel/
+  CancelSeries/SetRaids (+ a member's group stays dungeons)/SetPlace/RG
+  Move/CycleMark/Setup/Fill/RA save use `CanManage`. Left out of dungeon
+  groups: `Att.EventsNow`, `Board.ReserveRaids`, `LN.Tonight`, the planner's
+  raid clash days, the Reserve loot button. UI: `RT.Manage()` replaces
+  OfficerView for per-raid controls (line-up click, row menu, Groups,
+  Assignments, ··· "Cancel this dungeon group"); keyChips/grpKeys over
+  `Board.Instances()`; `RT.ToggleKey` never mixes kinds; day box for
+  everyone: `box.dkeys` (after the time for members, beside Repeat for
+  officers), `RT.FormKeys(officer)` (members: dungeon keys, default UBRS),
+  label NEW RAID OR DUNGEON GROUP / NEW DUNGEON GROUP, Create raid / Create
+  group. Older clients reject UBRS events ("unknown raid", no strikes).
+  Tests `tests/v0168_dungeon_groups_spec.lua`; picture
+  `raids-calendar-dungeon.png`. TESTING 105–107. Officer guide: add a
+  dungeon groups line on release.
+- **v0.16.7 (never released on its own, shipped in v0.16.8 on 25 Nov; owner asked whether the
+  guild's rule "automatically promoted to Raider when they have had at least
+  80% attendance over a two-month period" can be tracked; owner's answers:
+  "signed and been available at raid start … for 80% of the raids in a 2
+  month window … 13 out of the last 16 raids", bench counts, "Raider in both
+  areas"):** `Core/Promotion.lua` (`SK.Promotion`): pure `Raids(records,
+  now)` (attendance records started in the last `DAYS` 60, start check
+  over), `Covered` (records reach back `FULL_DAYS` 56), `AttendedIn(rec)`
+  (On time / Late / Bench), `Check(records, now, players)` (players =
+  main → its characters; % of ALL raids; `MIN_RAIDS` 8; `PCT` 80), `Text`,
+  `RaiderRank(members)` (rank named exactly Raider(s), else a "raider" rank
+  that isn't Trial), `StepsToRaider`, `CanPromoteTo(me, idx)`,
+  `Annotate(rows, records, now, members)` (r.promo = {attended, raids, pct,
+  ready, covered, steps, todo}), `NoticeText`; `Pr:MakeRaider(r)` (planner
+  status r + one `Compat.GuildPromote(name)` per press, `pending` guard
+  `PROMOTE_WAIT` 15 s), `Pr:Notice` (one chat line ~200 s after login,
+  OfficerView). `Compat.CanGuildPromote/GuildPromote` (`C_GuildInfo.Promote`
+  has no HasRestrictions; `SetGuildRankOrder` does, not used). RosterPlan
+  rows carry `chars`. Planner: Status pill "Ready" (filled), status menu
+  starts with "Make Raider (status and guild rank)", summary "N ready for
+  Raider"; Character page Officers row "Raider check". Nothing promotes
+  without a press. Tests `tests/v0167_raider_check_spec.lua`. TESTING
+  103–104. Unverified: whether Promote takes the roster name "First
+  Surname". Officer guide: add a Raider check section on release.
+- **v0.16.6 (released 23 Nov on `main`, owner: "push to main"; owner: an officer
+  "can't see the officer part even after typing /sr officer", rank "Loot
+  Master"; the owner: "my rank is 'Addon Jesus' … add this too"):**
+  `Board.IsLeadRank` also accepts "loot master(s)"/"lootmaster" and "addon jesus"
+  (all lead-rank powers: raids, attendance, officer roster, Reserve+).
+  Older clients still reject that officer's raids/changes until they
+  update. TESTING 102.
+- **v0.16.5 (released 23 Nov on `main`, owner: "Push to main"; an officer read the
+  answer buttons as tabs, owner: "Do it"):** raid detail labels
+  `RT.answerLabel` "YOUR ANSWER" (`RT.SIGN_LABEL_H` 18, everything below
+  moved down via `RT.SIGN_Y`) and `RT.officerLabel` "OFFICERS" left of the
+  key chips (officers only; `sub` now stops at it). TESTING 101.
+- **v0.16.4 (released 23 Nov on `main`, owner: "push to main"; the GM's list, owner
+  relayed 23 Nov):** non-officers: sign up per raid (existed), a date range
+  of "can't come" that also answers raids made later; officers: a roster
+  column with everyone's away dates, and one table per raid with everyone's
+  status (existed: the Raids line-up). Built: `Abs.DeclineClashes(now,
+  all)` (all = when marking days: y/t too; else only raids I haven't
+  answered), run on `RAIDS_UPDATED` (2 s debounce) and 20 s after login
+  (`Abs:OnLogin`), so raids made later get Can't come and a later Sign up
+  sticks. `RP.AWAY_AHEAD` 90 (was 28), `RP.AwayRuns/RunText`, rows carry
+  `selfAway`; the Away cell tooltip lists ranges. The shared away field
+  stays ≤ 40 dates (older clients' `Merge.FIELDS.away` limit). TESTING 97–98.
+  Also (owner's screenshot, 23 Nov): "away" stayed after clearing: an
+  empty `Abs.Field` was nil (no `u`), so `Abs.Of` picked an alt's older
+  copy; now an empty field still goes out once `saved.u` exists. And
+  removing a sign-up: status **"x"** (`Board.REMOVED`, kept so the removal
+  syncs; `ValidSignup` accepts it, never with `w`; older clients reject it),
+  `Board:RemoveSignup(id, guid)` (own account characters, or officers →
+  `b` = officer; also resets In/Bench to "-"), `Board.SignupOf` (nil for
+  removed) used for every "my sign-up" read, `LineUp`/`Counts`/
+  `Att.Counted`/planner Signed column skip "x". Line-up right-click =
+  `RT.rowMenu` (`W.PopMenu`; `RT.RowItems`: Open their character, Remove
+  from this raid); `W.List` onClick now also passes the row frame.
+  TESTING 99–100.
+- **v0.16.3 (released 22 Nov on `main`, owner: "push to main"; owner: "run some
+  tests on the raid section as a whole to spot bugs or errors", the GM
+  reported bugs not yet named):** `tests/v0162_raids_scenario_spec.lua`
+  walks an officer's and a member's evening through every view, the
+  calendar's day box on every day, groups/assignments/menus/import/cancel
+  series, a full RB round trip into an empty board. Fixes: pure
+  `Board.ReserveRaids(board, now)` (upcoming with decided instances) for
+  the Loot raid menu/default and `Rem.Raids` (no reminders for TBD nights);
+  `RS.MAX_DIGEST` 150 (was 60 < `MAX_STORED`); raid detail `sub` line
+  anchored left of the key chips (officers). TESTING 96.
+- **v0.16.2 (released 22 Nov on `main`, owner: "push to main"; owner's screenshot:
+  "fix the text going outside the box & button"):** `W.Button` doesn't
+  resize on `SetText`, so `DrawDay` sets `box.away`'s width: full box
+  (`RT.DAY_W - 2*SP.m`) for "Not away … after all", the rest beside the
+  `awayUntil` menu (`RT.AWAY_MENU_W` 170) for "I'm away". TESTING 93.
+  Also (owner: "its saying 3 away but there aren't 3 people away"): the
+  Calendar's count used `Abs.AwayOn` per **character**, and every alt
+  carries (or inherits via `Abs.Of`) the player's away days. Now
+  `Abs.Players(guild)` (= `Alts.Groups` over members) and `AwayOn(guild,
+  at, groupOf)` return one guid per player (the group's main); `MonthGrid`
+  builds the groups once. `Abs.Of` only follows two-way family links.
+  Tooltip "N players away". TESTING 94.
+  Also (owner: away should show on the raid even if not signed up):
+  `Board.AwayRows(board, ev, ctx, rows, officerDir)` (pure) = one row per
+  player away that day with no sign-up on any of their characters (status
+  "a", `statusName` "Away", `awayOnly`); officer-set days only when
+  `officerDir` is passed (`RefreshUpcoming` passes it for `OfficerView`),
+  so members never see them. Appended to the Raids line-up (not to
+  `LineUp`, so Groups/Auto-fill/Discord/bot text are unchanged); owner:
+  Away stays a separate label but counts with Can't come, `RT.OutText(rows)`
+  → "3 can't come (1 away)" (away = away-only rows + declined rows marked
+  away); clicking such a row opens the character (no In/Bench).
+  TESTING 95.
+- **v0.16.1 (released 22 Nov on `main`, owner: "push to main"; owner's Wide
+  screenshot: "Why is ony/ench/seen etc so cramped together and
+  unreadable?"; "Note is the least important part as it will be clickable
+  to expand. The rest should be easily viewable."):** planner columns
+  (`Roster.PLAN_COLUMNS`) Name 116, Spec 60, Ony 40 / Ench 42 / Seen 52
+  `align = "CENTER"` (List headers centre too, `W.List`), Note = the rest at
+  Normal (56). `Roster.PLAN_GROW` shares a wider window's extra room over
+  every column (Note 8 %). Cause: List cells are `width - 16` wide, so
+  Ench had 14 px; v0.15.0 grew only Name/Spec/Note. TESTING 92.
+- **v0.16.0 (released 22 Nov on `main`, owner: "push to main"; owner: "the ability
+  to create recurring raids would be very useful"; "after signing up and the
+  raid is no longer TBD" → go to the soft reserves):** events carry `sr`
+  (series id = the first raid's id; `ValidEvent` str ≤ 80; RB carries it).
+  `Board.WeeklyStarts(firstAt, weeks)` (same local time), `Board:Create(keys,
+  at, sr)` (sr true = itself), `Board:CreateSeries(keys, firstAt, weeks)`
+  (≤ `MAX_WEEKS` 12, room check first, all or nothing), `Board.SeriesFrom`,
+  `Board:CancelSeries`. Limits: `MAX_EVENTS` 60 **live** (not cancelled,
+  `Board.LiveCount`) + `MAX_STORED` 150 in all (v0.15.1 keeps 30 in all).
+  UI: day box `repeatMenu` (`RT.RepeatItems`, `settings.newRaid.weeks`),
+  `RT:CreateRaid` returns (first, why, count); ··· "Cancel this and the N
+  later in the series"; raid detail `reserveBtn` (signed y/t, not TBD, not
+  cancelled; "Reserve loot n/limit") → `LootTab:ShowRaid(id)`. Tests
+  `tests/v0160_series_spec.lua` + security case. TESTING 88–91.
+  Also (owner, screenshot: "remove this part and instead make it possible
+  to enter a date range"): the Calendar's "Away every" weekday chips
+  (`RT.calWeek`, `Abs:ToggleWeekday`) are gone; day box `awayUntil` menu
+  (`RT.AwayItems`, `RT.awayDays`, up to `Abs.RANGE_DAYS` 28) + `away`
+  button → `Abs:SetRange(fromAt, days)`; on an away day it reads "Not away
+  10-14 Dec after all" → `Abs:ClearRun(at)` (pure `Abs.Run/DayAt/
+  RangeText`). DB migrate clears our own `away.w` once (u = now);
+  weekdays received from older clients still count.
+- **v0.15.1 (released 22 Nov on `main`, owner: "push to main"; owner 22 Nov: "there shouldn't really be a
+  limit, let them make it whenever they want"):** `Board.AHEAD` 400 days
+  (only clearly broken dates refused; older clients keep 60 and pick far
+  raids up later). Day box: `canMake` checks the start time (StartAt with
+  the form's minutes), the time menu redraws, `box.result` wraps on its own
+  lines under Create. TESTING 87.
 - **v0.14.1 (released 22 Nov on `main`, owner: "push to main"): item names on the Loot page** (owner, 22 Nov,
   screenshot of "item 16900" rows: "WoWhead should have an API we can use,
   if not … somewhere else … reliable and updated frequently"). Cause:
@@ -61,6 +221,29 @@ bridged to the addon only by copy and paste.
   stand-in squares in the preview; Blizzard icons aren't in the repo).
   TESTING 84–85. Unverified in game: whether `Interface\Icons\<name>`
   paths load in Forever (else blank icons; the game's file IDs once known).
+- **v0.15.0 (released 22 Nov on `main`, owner: "push to main"; owner: "We need to
+  make the UI bigger so things aren't being cut off" → "Build that"): window
+  width setting.** `Theme.WIDTHS` normal 960 / wide 1200 / wider 1440,
+  `settings.window.width`, `Theme.SetWidth(choice)` (called from
+  `Main.ApplyLook` in MainFrame's OnInit, before any page builds) sets
+  `SIZES.window[1]`/`contentW` and re-runs every `Theme.OnWidth(fn)` sizer;
+  each UI file registers one (before its `AddTab`) that recomputes its
+  widths and calls `Theme.Grow(columns, key | {key = px}, extra)` (columns
+  keep `base`, flexible ones get `extra` = contentW − `BASE_CONTENT_W` 744).
+  **New width-dependent constants must go in a sizer**, never plain
+  file-level `S.contentW` maths. Settings: `widthMenu`, Reload now when the
+  width differs from `Theme.width`. Planner: Name 124, Level/iLvl 40.
+  `FitScale` still shrinks a window bigger than the screen. Tests
+  `tests/v0150_width_spec.lua`; picture `settings.png`. TESTING 84–86.
+  The preview draws Normal width only. The v0.14.2 entry below ships in it.
+- **v0.14.2 (never released on its own, shipped in v0.15.0; owner 22 Nov: "Remove the + feature
+  altogether, we don't need it"):** the planner's level/item level gains
+  are gone: `RP.Record/Gain`, `HISTORY_DAYS/GAIN_DAYS`, rows
+  `levelGain/ilvlGain`, Summary `gained` ("N this week"), the
+  `SK.DB.rosterProgress` default (cleared in `migrate`), preview `ILG`.
+  The owner had found the gains misleading (history only started when
+  each officer installed v0.13.0). Don't bring back item level tracking
+  unless asked (proposed: shared per-player history; owner declined).
 - **v0.14.0 (released 21 Nov on `main`, owner: "Push to main"; officers'
   second round, owner relayed the list): raids from the calendar, attendance at
   the start time.** Owner's answers (21 Nov): third status **Social**; late
@@ -130,8 +313,8 @@ bridged to the addon only by copy and paste.
     `AwayDays(officerDays, selfAway, now)` (next `AWAY_AHEAD` 28 days, officer
     days and the player's own `Absences`), `AwayText` ("9-15 Dec", "Every
     Tue"), rows `awayText/awayClash` (a raid that day, `ctx.raidDays`)/
-    `awayNow` (next 7 days → header "AWAY THIS WEEK: …"), progress `Record/Gain`
-    (`SK.DB.rosterProgress`, local, 35 days, gain vs ≥7 days ago).
+    `awayNow` (next 7 days → header "AWAY THIS WEEK: …"); progress `Record/Gain`
+    (`SK.DB.rosterProgress`) were removed in v0.14.2.
   - `UI/RosterTab.lua`: the Officers chip shows the planner
     (`BuildOfficers/RefreshOfficers`; `PLAN_COLUMNS` with `click` cells drawn
     as pill buttons via List `decorate/update`; `W.PopMenu` cell menus,
@@ -1038,7 +1221,7 @@ bridged to the addon only by copy and paste.
   menu hover fix); **v0.4.7** (11 Nov, colour-check fix; Profit hidden,
   owner-only); **v0.4.8** (11 Nov, cheapest levelling route); **v0.5.5**
   (11 Nov, professions upgrade); **v0.5.6** (12 Nov, levelling tools removed); **v0.5.7** (12 Nov, cooldown
-  fix); **v0.6.0** (12 Nov, the redesign: sidebar, one accent, Inter); **v0.7.0** (13 Nov, Short Words); **v0.7.1** (14 Nov, guild streak, red letters, colour-blind colours); **v0.7.2** (14 Nov, Short Words on flights); **v0.8.0** (15 Nov, raids, sign-ups, attendance); **v0.8.1** (15 Nov, attendance shared between officers, no spreadsheet); **v0.8.2** (16 Nov, "No player named" fix); **v0.9.0** (16 Nov, Reserve+: soft reserves with bonus points; the weekly loot-list workflow becomes active on `main`); **v0.9.1** (18 Nov, reserve reminders, Short Words Alt-F4 fix, creator as officer); **v0.9.2** (18 Nov, Milestones without Grats, times not cut off); **v0.9.3** (19 Nov, failed sends by kind in /sr debug, no nag for GeneralError); **v0.9.4** (19 Nov, cooldowns 49 days too long: client timer wrap); **v0.10.0–v0.10.2** (20 Nov, In/Bench + Discord copy/paste, officer roster, calendar); **v0.11.0** (20 Nov, groups, Auto-fill, Invite & arrange, away days, boss assignments); **v0.12.0** (20 Nov, our own Discord bot; the "Discord bot" workflow deploys it once the owner adds the secrets); **v0.13.0** (21 Nov, raid roster planner); **v0.14.0** (21 Nov, raids from the calendar, several instances a night, attendance at the start time); **v0.14.1** (22 Nov, item names, icons and slots on the Loot page; loot-list job daily). Tag only when
+  fix); **v0.6.0** (12 Nov, the redesign: sidebar, one accent, Inter); **v0.7.0** (13 Nov, Short Words); **v0.7.1** (14 Nov, guild streak, red letters, colour-blind colours); **v0.7.2** (14 Nov, Short Words on flights); **v0.8.0** (15 Nov, raids, sign-ups, attendance); **v0.8.1** (15 Nov, attendance shared between officers, no spreadsheet); **v0.8.2** (16 Nov, "No player named" fix); **v0.9.0** (16 Nov, Reserve+: soft reserves with bonus points; the weekly loot-list workflow becomes active on `main`); **v0.9.1** (18 Nov, reserve reminders, Short Words Alt-F4 fix, creator as officer); **v0.9.2** (18 Nov, Milestones without Grats, times not cut off); **v0.9.3** (19 Nov, failed sends by kind in /sr debug, no nag for GeneralError); **v0.9.4** (19 Nov, cooldowns 49 days too long: client timer wrap); **v0.10.0–v0.10.2** (20 Nov, In/Bench + Discord copy/paste, officer roster, calendar); **v0.11.0** (20 Nov, groups, Auto-fill, Invite & arrange, away days, boss assignments); **v0.12.0** (20 Nov, our own Discord bot; the "Discord bot" workflow deploys it once the owner adds the secrets); **v0.13.0** (21 Nov, raid roster planner); **v0.14.0** (21 Nov, raids from the calendar, several instances a night, attendance at the start time); **v0.15.0** (22 Nov, window width setting; planner "+" gains removed); **v0.14.1** (22 Nov, item names, icons and slots on the Loot page; loot-list job daily); **v0.15.1** (22 Nov, raids any time ahead, day box fixes); **v0.16.0** (22 Nov, weekly raid series, away date ranges, Reserve loot button); **v0.16.1** (22 Nov, roster planner columns readable at every width); **v0.16.2** (22 Nov, away players in the raid line-up, calendar away count per player, day box button); **v0.16.3** (22 Nov, no reserves for TBD nights, full raid digest, raid walk-through tests); **v0.16.4** (23 Nov, away days answer Can't come for later raids, 3-month Away column, away clear fix, remove from a raid); **v0.16.5** (23 Nov, YOUR ANSWER / OFFICERS labels on the raid page); **v0.16.6** (23 Nov, Loot Master and Addon Jesus ranks count as officers); **v0.16.8** (25 Nov, dungeon groups for UBRS, Raider check at 80% over two months). Tag only when
   the user asks.
 
 ## Layout
@@ -1058,6 +1241,7 @@ Core/     Init (events, timers, modules), Log (+ error capture: SK:Safe,
           ShortWords (v0.7.0 word game: rules, results, leaderboards),
           RaidBoard (v0.8.0 raids + sign-ups), Attendance (v0.8.0, local),
           OfficerDir (v0.10.1 officer roster: roles, notes, alt links),
+          Promotion (v0.16.7 Raider check: 80% over two months),
           RaidGroups, Absences, RaidAssign (v0.11.0 groups, away days, boss jobs),
           Reserves (v0.9.0 points ledger, reserves, locks), LootNight
           (v0.9.0 officer's rolls, drops, awards, end of night; local)

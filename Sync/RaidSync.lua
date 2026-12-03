@@ -24,7 +24,7 @@ RS.DIGEST_DELAY = 75       -- RD this long after login (after Sync's SQ)
 RS.ANSWER_MIN, RS.ANSWER_MAX = 2, 8
 RS.CHANGE_DELAY = 3        -- RB this long after our own change
 RS.MAX_ITEMS = 120         -- raids + sign-ups per RB
-RS.MAX_DIGEST = 60         -- raids per RD
+RS.MAX_DIGEST = 150        -- raids per RD (v0.16.2: was 60; a player can hold Board.MAX_STORED 150)
 RS.DIGEST_AGAIN = 300      -- an RD in answer to someone else's, at most every 5 minutes
 
 RS.heard = {}              -- item key -> newest `u` seen on the channel
@@ -41,7 +41,8 @@ local function wireItem(board, key)
 	local id = key:match("^E:(.+)$")
 	if id then
 		local e = board.events[id]
-		return e and "e", e and { id = e.id, by = e.by, c = e.c, raid = e.raid, rs = e.rs, at = e.at, u = e.u, x = e.x, eb = e.eb }
+		return e and "e", e and { id = e.id, by = e.by, c = e.c, raid = e.raid, rs = e.rs, at = e.at, u = e.u, x = e.x, eb = e.eb,
+			sr = e.sr }
 	end
 	local aid, akey = key:match("^A:(.+)|(.+)$")
 	if aid then
@@ -153,7 +154,7 @@ function RS:HandleRB(msg, from)
 	for _, e in ipairs(type(msg.e) == "table" and msg.e or {}) do
 		n = n + 1
 		if n > RS.MAX_ITEMS then break end
-		local ok, why = Board.MergeEvent(board, e, now, isLead)
+		local ok, why = Board.MergeEvent(board, e, now, isLead, isMember)
 		if ok then changed = true; self.stats.accepted = self.stats.accepted + 1
 		elseif why ~= "not newer" then self.stats.rejected = self.stats.rejected + 1; self.lastReject = why end
 		if type(e) == "table" and type(e.id) == "string" and (ok or why == "not newer") then
@@ -193,7 +194,7 @@ function RS:HandleRB(msg, from)
 	for _, b in ipairs(type(msg.as) == "table" and msg.as or {}) do
 		n = n + 1
 		if n > RS.MAX_ITEMS then break end
-		local ok, why = SK.RaidAssign.MergeBlock(board, b, now, isLead)
+		local ok, why = SK.RaidAssign.MergeBlock(board, b, now, isLead, isMember)
 		if ok then changed = true; self.stats.accepted = self.stats.accepted + 1
 		elseif why ~= "not newer" then self.stats.rejected = self.stats.rejected + 1; self.lastReject = why end
 		if type(b) == "table" and type(b.e) == "string" and type(b.k) == "string" and (ok or why == "not newer") then
