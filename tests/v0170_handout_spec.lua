@@ -300,9 +300,9 @@ describe("v0.17.0 handing loot out (Loot night)", function()
 		assert.equal(0, #calls.given)
 		LT.giveMode = true
 		LT:Refresh()
-		assert.equal("Hand out (1)", LT.handBtn.label:GetText())
+		assert.equal("HAND OUT (1)", LT.handBtn.label:GetText())
 		assert.equal(night.give[1], LT.giveSel)
-		assert.equal("Trade", LT.giveGo.label:GetText())
+		assert.equal("TRADE", LT.giveGo.label:GetText())
 		LT:GiveSelected()
 		assert.same({ "Cat Nip", "I tried to trade you Deathbringer but you're not in trade range. Come closer, or open a trade with me." },
 			calls.whispers[1])

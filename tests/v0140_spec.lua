@@ -251,10 +251,10 @@ describe("v0.14.0 Raids page", function()
 		local c = RT.calCells[10]
 		RT:CalendarDay(c.cell, c, 10)
 		assert.is_true(RT.dayBox:IsShown())
-		assert.equal("Create group", RT.dayBox.create.label:GetText()) -- v0.16.8: a dungeon group only
+		assert.equal("CREATE GROUP", RT.dayBox.create.label:GetText()) -- v0.16.8: a dungeon group only
 		RT.dayBox.away:GetScript("OnClick")(RT.dayBox.away)
 		assert.is_true(SK.Absences.IsAway(SK.Absences:Mine(W.now), c.cell.at))
-		assert.equal("Not away 9 Dec after all", RT.dayBox.away.label:GetText())
+		assert.equal("NOT AWAY 9 DEC AFTER ALL", RT.dayBox.away.label:GetText())
 	end)
 end)
 

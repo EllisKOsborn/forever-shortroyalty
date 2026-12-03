@@ -2,10 +2,13 @@
 -- the UI uses. Nothing visual is hard-coded anywhere else: other files ask
 -- for a role ("dim", "heading", SPACE.m) and get the value from here.
 --
--- The look (v0.6.0): true black with a sidebar, ONE accent colour (the
--- crest's pink by default; gold or your class colour in Settings) for where
--- you are, what you picked and the one primary action, and dynamite-spark
--- orange only for alerts. See DESIGN.md.
+-- The look (v0.18.0, the spec sheet): near-black with a trace of the
+-- crest's plum, one sheet of glass over the window (brightest on the
+-- sidebar), a few figures set large in Michroma, everything else quiet in
+-- Hanken Grotesk. ONE accent (gold by default; the crest's pink or your
+-- class colour in Settings) for where you are, what you picked and the one
+-- primary action, and red ("spark") only for what needs fixing. See
+-- DESIGN.md and docs/proposals/v0.18-redesign.md.
 local _, SK = ...
 
 local Theme = {}
@@ -15,34 +18,45 @@ SK.Theme = Theme
 -- Colours (0-1 RGBA)
 ---------------------------------------------------------------------------
 Theme.COLOR = {
-	-- Surfaces: depth comes from tone steps, not shadows or gradients.
-	void      = { 0.000, 0.000, 0.000, 0.96 }, -- window ground
-	side      = { 0.047, 0.047, 0.055, 0.98 }, -- #0C0C0E the sidebar (v0.6.0)
-	surface   = { 0.067, 0.067, 0.067, 1 },    -- #111111 panels inside the window
-	raised    = { 0.110, 0.110, 0.110, 1 },    -- #1C1C1C hover, controls
-	pressed   = { 0.039, 0.039, 0.039, 1 },    -- #0A0A0A pressed controls
-	rule      = { 0.086, 0.086, 0.086, 1 },    -- #161616 row rules
-	line      = { 0.165, 0.165, 0.165, 1 },    -- #2A2A2A borders, dividers
-	lineStrong = { 0.267, 0.267, 0.267, 1 },   -- #444444 control borders, scroll thumb
+	-- Surfaces (v0.18.0): near-black tinted towards the crest's plum (hue 348).
+	-- Depth comes from tone steps and the glass, never from shadows.
+	void      = { 0.030, 0.019, 0.024, 0.97 }, -- #080506 window ground
+	side      = { 0.100, 0.044, 0.073, 0.98 }, -- #190B13 the sidebar (under its glass)
+	surface   = { 0.071, 0.049, 0.059, 1 },    -- #120C0F raised: menus, fields, the chosen row
+	raised    = { 0.114, 0.086, 0.099, 1 },    -- #1D1619 hover, controls
+	pressed   = { 0.015, 0.010, 0.012, 1 },    -- #040203 pressed controls
+	rule      = { 0.130, 0.105, 0.117, 1 },    -- #211B1E row rules (hairlines)
+	line      = { 0.177, 0.152, 0.164, 1 },    -- #2D272A borders, dividers
+	lineStrong = { 0.239, 0.210, 0.223, 1 },   -- #3D3539 control edges, scroll thumb
 	-- Ink
-	text      = { 0.961, 0.961, 0.961, 1 },    -- #F5F5F5 names, key numbers
-	dim       = { 0.651, 0.651, 0.651, 1 },    -- #A6A6A6 labels, metadata (8.6:1 on black)
-	faint     = { 0.439, 0.439, 0.439, 1 },    -- #707070 disabled only
-	-- The accent (v0.6.0): one colour for where you are, what you picked,
-	-- the one primary action and the key figure. Set from Theme.ACCENTS by
-	-- Theme.SetAccent (Settings → Display → Accent colour); pink by default.
-	accent     = { 0.941, 0.420, 0.690, 1 },
-	accentLit  = { 0.969, 0.553, 0.773, 1 },
-	accentDeep = { 0.608, 0.239, 0.431, 1 },
-	onAccent   = { 0.000, 0.000, 0.000, 1 },   -- text on an accent button
+	text      = { 0.957, 0.944, 0.949, 1 },    -- #F4F1F2 names, key numbers
+	dim       = { 0.573, 0.538, 0.554, 1 },    -- #92898D labels, metadata
+	faint     = { 0.367, 0.335, 0.349, 1 },    -- #5D5559 disabled, group labels
+	-- Glass (v0.18.0): one sheet over the whole window, lit from the top
+	-- left. The sidebar is its brightest part; the page a fainter wash.
+	glassTop    = { 0.187, 0.100, 0.145, 1 },  -- #301925 sidebar gradient, top
+	glassMid    = { 0.100, 0.044, 0.073, 1 },  -- #190B13 sidebar gradient, middle
+	glassBottom = { 0.043, 0.018, 0.029, 1 },  -- #0B0507 sidebar gradient, bottom
+	glassPage   = { 0.084, 0.041, 0.063, 1 },  -- #150A10 the page's wash, at the top
+	glassLight  = { 1.000, 0.941, 0.968, 1 },  -- #FFF0F7 sheen, lit edges, hover (always with an alpha)
+	glassTint   = { 0.927, 0.464, 0.700, 1 },  -- #ED76B3 the crest's pink in the glass (with an alpha)
+	-- The accent: one colour for where you are, what you picked, the one
+	-- primary action and the key figure. Set from the choices below by
+	-- Theme.SetAccent (Settings → Display → Accent colour); gold by default
+	-- since v0.18.0.
+	accent     = { 0.921, 0.742, 0.317, 1 },
+	accentLit  = { 0.974, 0.828, 0.462, 1 },
+	accentDeep = { 0.630, 0.474, 0.140, 1 },
+	onAccent   = { 0.078, 0.047, 0.004, 1 },   -- #140C01 text on an accent button
+	inkDark    = { 0.078, 0.047, 0.004, 1 },   -- #140C01 dark text on a light accent
 	-- The choices behind the accent (and the crest's own colours)
-	gold      = { 1.000, 0.753, 0.000, 1 },    -- #FFC000
-	goldLit   = { 1.000, 0.808, 0.243, 1 },    -- #FFCE3E
-	goldDeep  = { 0.569, 0.451, 0.000, 1 },    -- #917300
+	gold      = { 0.921, 0.742, 0.317, 1 },    -- #EBBD51 the crown, softened (v0.18.0)
+	goldLit   = { 0.974, 0.828, 0.462, 1 },    -- #F8D376
+	goldDeep  = { 0.630, 0.474, 0.140, 1 },    -- #A17924
 	beard     = { 0.941, 0.420, 0.690, 1 },    -- #F06BB0 the crest's beard
 	beardLit  = { 0.969, 0.553, 0.773, 1 },    -- #F78DC5
 	beardDeep = { 0.608, 0.239, 0.431, 1 },    -- #9B3D6E
-	spark     = { 1.000, 0.416, 0.102, 1 },    -- #FF6A1A alerts and sync status only
+	spark     = { 0.915, 0.281, 0.240, 1 },    -- #E9483D needs fixing (v0.18.0: red, was orange)
 	-- Meaning
 	good      = { 0.298, 0.765, 0.541, 1 },    -- #4CC38A
 	bad       = { 0.898, 0.282, 0.302, 1 },    -- #E5484D
@@ -67,6 +81,14 @@ Theme.COLOR = {
 -- Alphas used with a colour (a tint, a selected row).
 Theme.ALPHA = {
 	selected = 0.16, -- accent tint behind a selected row or chip
+	-- Glass (v0.18.0), with glassLight / glassTint
+	sheen = 0.08,     -- the diagonal sheen across the sidebar
+	pageSheen = 0.03, -- the same sheen, fainter, across the page
+	edge = 0.07,      -- lit top edge and the sidebar's footer line
+	edgeHi = 0.22,    -- the sidebar's right edge, at its top
+	glassHover = 0.05,-- a hovered sidebar item
+	chosen = 0.16,    -- the chosen sidebar item's pink wash
+	glow = 0.07,      -- faint pink glow at the bottom of the sidebar
 	alert = 0.14,    -- spark tint behind the reminder bar
 	hover = 1,
 	disabledIcon = 0.35,
@@ -85,8 +107,9 @@ for name, c in pairs(Theme.COLOR) do Theme.HEX[name] = hexOf(c) end
 -- a new choice repaints them at once; text is repainted by each tab's
 -- Refresh (it reads Theme.HEX/COLOR when it draws).
 ---------------------------------------------------------------------------
-Theme.ACCENT_CHOICES = { "pink", "gold", "class" }
-Theme.ACCENT_NAMES = { pink = "Pink (the crest)", gold = "Gold", class = "Your class colour" }
+Theme.ACCENT_CHOICES = { "gold", "pink", "class" }
+Theme.ACCENT_NAMES = { gold = "Gold (the crown)", pink = "Pink (the beard)", class = "Your class colour" }
+Theme.ACCENT_DEFAULT = "gold" -- v0.18.0 (was pink)
 local ACCENT_ROLES = { accent = true, accentLit = true, accentDeep = true }
 local painted = setmetatable({}, { __mode = "k" }) -- texture -> { role, alpha }
 local tinted = setmetatable({}, { __mode = "k" })  -- glyph texture -> role
@@ -107,21 +130,23 @@ end
 -- The accent's base colour for a choice. Pure; tested.
 -- classRGB = { r, g, b } of the player's class (for "class").
 function Theme.AccentBase(choice, classRGB)
-	if choice == "gold" then return Theme.COLOR.gold end
+	if choice == "pink" then return Theme.COLOR.beard end
 	if choice == "class" and classRGB then return { classRGB[1], classRGB[2], classRGB[3], 1 } end
-	return Theme.COLOR.beard
+	return Theme.COLOR.gold
 end
 
 function Theme.SetAccent(choice, classRGB)
 	local base = Theme.AccentBase(choice, classRGB)
 	local set = {
 		accent = { base[1], base[2], base[3], 1 },
-		accentLit = (choice == "gold" and Theme.COLOR.goldLit) or (choice ~= "class" and Theme.COLOR.beardLit)
-			or mix(base, 1, 0.25),
-		accentDeep = (choice == "gold" and Theme.COLOR.goldDeep) or (choice ~= "class" and Theme.COLOR.beardDeep)
-			or mix(base, 0, 0.4),
+		accentLit = (choice == "pink" and Theme.COLOR.beardLit) or (choice == "class" and classRGB and mix(base, 1, 0.25))
+			or Theme.COLOR.goldLit,
+		accentDeep = (choice == "pink" and Theme.COLOR.beardDeep) or (choice == "class" and classRGB and mix(base, 0, 0.4))
+			or Theme.COLOR.goldDeep,
 	}
-	set.onAccent = Theme.InkOn(set.accent)
+	-- Dark ink on an accent is a warm black, not pure black (v0.18.0).
+	local ink = Theme.InkOn(set.accent)
+	set.onAccent = ink[1] == 0 and Theme.COLOR.inkDark or ink
 	for role, c in pairs(set) do
 		Theme.COLOR[role] = c
 		Theme.HEX[role] = hexOf(c)
@@ -180,60 +205,88 @@ function Theme.Tint(tex, name)
 	if ACCENT_ROLES[name] then tinted[tex] = name else tinted[tex] = nil end
 end
 
+-- A two-colour gradient (v0.18.0 glass). orientation "VERTICAL" (from the
+-- top colour down to the bottom one) or "HORIZONTAL" (left to right).
+-- from/to = { role, alpha }. Falls back to the first colour, flat, on a
+-- client without SetGradient or CreateColor (never errors).
+function Theme.Gradient(tex, orientation, from, to)
+	painted[tex] = nil
+	tex:SetColorTexture(1, 1, 1, 1)
+	local a = SK.Compat.Color(Theme.RGBA(from[1], from[2]))
+	local b = SK.Compat.Color(Theme.RGBA(to[1], to[2]))
+	-- SetGradient takes (min, max): bottom then top for VERTICAL.
+	local ok = a and b and tex.SetGradient and pcall(tex.SetGradient, tex, orientation,
+		orientation == "VERTICAL" and b or a, orientation == "VERTICAL" and a or b)
+	if not ok then tex:SetColorTexture(Theme.RGBA(from[1], from[2])) end
+	return ok and true or false
+end
+
 ---------------------------------------------------------------------------
 -- Fonts
 ---------------------------------------------------------------------------
 local MEDIA = "Interface\\AddOns\\ShortRoyalty\\Media\\"
 Theme.MEDIA = MEDIA
 
--- Display: Chakra Petch SemiBold (SIL OFL, bundled), uppercase, for the
--- window title, tabs, section headings and big figures only. Never for
--- names or anything a player typed (it has no Cyrillic or CJK).
--- Body: the game's own Arial Narrow, a plain grotesque that sits with the
--- display face; other locales keep the client's standard font.
+-- Display (v0.18.0): Michroma (SIL OFL, bundled), a wide squared face,
+-- uppercase, for the window name, page titles and big figures only. Never
+-- for names or anything a player typed (it has no Cyrillic or CJK).
+-- Body: Hanken Grotesk Regular and SemiBold (SIL OFL, bundled) by default;
+-- Inter or the game's Arial Narrow in Settings. Other locales keep the
+-- client's standard font.
 Theme.FONT = {
-	display = MEDIA .. "Fonts\\ChakraPetch-SemiBold.ttf",
+	display = MEDIA .. "Fonts\\Michroma-Regular.ttf",
 	body = "Fonts\\ARIALN.TTF",
-	inter = MEDIA .. "Fonts\\Inter-Regular.ttf", -- v0.6.0 default body (SIL OFL, bundled)
+	hanken = MEDIA .. "Fonts\\HankenGrotesk-Regular.ttf",   -- v0.18.0 default body
+	strong = MEDIA .. "Fonts\\HankenGrotesk-SemiBold.ttf",  -- v0.18.0 labels, buttons, the chosen item
+	inter = MEDIA .. "Fonts\\Inter-Regular.ttf",            -- v0.6.0 body (SIL OFL, bundled)
 }
--- Body font choice (Settings → Display → Font): "inter" (default) or
--- "narrow" (the game's Arial Narrow). Takes effect after a reload, because
--- text keeps the font it was created with.
-Theme.BODY_CHOICES = { "inter", "narrow" }
-Theme.BODY_NAMES = { inter = "Inter", narrow = "Arial Narrow (game)" }
-Theme.body = "inter"
+-- Body font choice (Settings → Display → Font): "hanken" (default),
+-- "inter" or "narrow" (the game's Arial Narrow). Takes effect after a
+-- reload, because text keeps the font it was created with.
+Theme.BODY_CHOICES = { "hanken", "inter", "narrow" }
+Theme.BODY_NAMES = { hanken = "Hanken Grotesk", inter = "Inter", narrow = "Arial Narrow (game)" }
+Theme.body = "hanken"
 -- Inter is wider than Arial Narrow: one point smaller (11 stays 11).
 Theme.INTER_SIZE = { [11] = 11, [12] = 11, [13] = 12, [15] = 14, [20] = 18 }
 local LATIN = { enUS = true, enGB = true, deDE = true, frFR = true, esES = true, esMX = true, itIT = true,
 	ptBR = true, ruRU = true }
 
-function Theme.BodyFont()
-	if LATIN[SK.Compat.Locale()] then return Theme.body == "inter" and Theme.FONT.inter or Theme.FONT.body end
-	return STANDARD_TEXT_FONT or Theme.FONT.body
+function Theme.BodyFont(strong)
+	if not LATIN[SK.Compat.Locale()] then return STANDARD_TEXT_FONT or Theme.FONT.body end
+	if Theme.body == "hanken" then return strong and Theme.FONT.strong or Theme.FONT.hanken end
+	return Theme.body == "inter" and Theme.FONT.inter or Theme.FONT.body
 end
 
 -- The font family object for a body size (Media/Fonts.xml), if loaded.
-function Theme.BodyFamily(size)
+-- strong: the SemiBold family (Hanken only; the others have one weight).
+function Theme.BodyFamily(size, strong)
+	if Theme.body == "hanken" then return _G[(strong and "ShortRoyaltyHankenBold" or "ShortRoyaltyHanken") .. size] end
 	if Theme.body == "inter" then return _G["ShortRoyaltyInter" .. size] end
 	return _G["ShortRoyaltyBody" .. size]
 end
 
--- Type scale. Five sizes do the work; nothing under 11.
-Theme.SIZE = { micro = 11, small = 12, body = 13, title = 15, figure = 24 }
+-- Type scale. Nothing under 11.
+Theme.SIZE = { micro = 11, small = 12, body = 13, title = 15, figure = 30 }
 
--- Roles: which face and size each kind of text uses.
+-- Roles: which face and size each kind of text uses. Faces: "display"
+-- (Michroma), "body", "strong" (the body's SemiBold).
 Theme.TYPE = {
-	brand   = { "display", 15 },            -- SHORT ROYALTY at the top of the sidebar
-	page    = { "display", 20 },            -- the page title (OVERVIEW, ROSTER...)
-	label   = { "display", 11 },            -- quiet uppercase labels above panels
-	tab     = { "body", 13 },               -- sidebar items and page tabs
-	heading = { "display", 13 },            -- section headings (uppercase)
-	figure  = { "display", 24 },            -- big numbers (the stat strip)
-	name    = { "body", 20 },               -- a character's name
-	title   = { "body", 15 },               -- an item's name in the Crafters panel
-	body    = { "body", 13 },
-	small   = { "body", 12 },
-	micro   = { "body", 11 },
+	brand    = { "display", 11 },           -- SHORT ROYALTY at the top of the sidebar (two lines)
+	page     = { "display", 19 },           -- the page title (OVERVIEW, ROSTER...)
+	label    = { "body", 12 },              -- quiet labels (sidebar groups), sentence case
+	tab      = { "body", 13 },              -- sidebar items and page tabs
+	tabOn    = { "strong", 13 },            -- the chosen sidebar item or tab
+	heading  = { "strong", 13 },            -- section headings, sentence case
+	button   = { "strong", 11 },            -- button labels (uppercase)
+	figure   = { "display", 30 },           -- big numbers (spec figures)
+	figureL  = { "display", 40 },           -- the Overview's figures
+	figureS  = { "display", 15 },           -- a figure's "/ 52" or "days"
+	name     = { "body", 20 },              -- a character's name
+	title    = { "body", 15 },              -- an item's name in the Crafters panel
+	body     = { "body", 13 },
+	strong   = { "strong", 13 },
+	small    = { "body", 12 },
+	micro    = { "body", 11 },
 }
 
 Theme.displayFailed = false -- set if the bundled font can't be loaded (shown in /sr debug)
@@ -243,7 +296,7 @@ Theme.displayStats = { ok = 0, failed = 0 }
 local function onDisplayFace(fs)
 	if not fs.GetFont then return true end
 	local file = fs:GetFont()
-	return type(file) == "string" and file:lower():find("chakrapetch", 1, true) ~= nil
+	return type(file) == "string" and file:lower():find("michroma", 1, true) ~= nil
 end
 
 local function setDisplay(fs, size)
@@ -260,22 +313,23 @@ end
 
 function Theme.Font(fs, role, color)
 	local t = Theme.TYPE[role] or Theme.TYPE.body
+	local face, size = t[1], t[2]
 	-- Body text uses the font families in Media/Fonts.xml (they fall back
 	-- to Korean/Chinese fonts for names in those alphabets).
-	local family = t[1] == "body" and Theme.BodyFamily(t[2])
+	local family = face ~= "display" and Theme.BodyFamily(size, face == "strong")
 	if family and fs.SetFontObject then
 		fs:SetFontObject(family)
-	elseif t[1] == "display" then
-		if setDisplay(fs, t[2]) then
+	elseif face == "display" then
+		if setDisplay(fs, size) then
 			Theme.displayStats.ok = Theme.displayStats.ok + 1
 		else
 			-- Fall back to the game font so text never disappears.
 			Theme.displayFailed = true
 			Theme.displayStats.failed = Theme.displayStats.failed + 1
-			fs:SetFont(STANDARD_TEXT_FONT or Theme.FONT.body, t[2], "")
+			fs:SetFont(STANDARD_TEXT_FONT or Theme.FONT.body, size, "")
 		end
-	elseif fs:SetFont(Theme.BodyFont(), Theme.body == "inter" and Theme.INTER_SIZE[t[2]] or t[2], "") == false then
-		fs:SetFont(STANDARD_TEXT_FONT or Theme.FONT.body, t[2], "")
+	elseif fs:SetFont(Theme.BodyFont(face == "strong"), Theme.body == "inter" and Theme.INTER_SIZE[size] or size, "") == false then
+		fs:SetFont(STANDARD_TEXT_FONT or Theme.FONT.body, size, "")
 	end
 	if color then fs:SetTextColor(Theme.RGB(color)) end
 	fs:SetShadowOffset(1, -1)
@@ -300,9 +354,12 @@ Theme.SIZES = {
 	window = { 960, 600 },  -- v0.6.0: wider for the sidebar
 	sidebar = 184,          -- the left column (crest, sections, sync status)
 	navRow = 30,            -- one sidebar item
-	pageHead = 60,          -- page title and its one sentence
+	pageHead = 64,          -- page title and its one sentence (v0.18.0: room for the Michroma title)
 	subTabs = 30,           -- a page's own tabs (Professions, Settings)
-	statH = 58,             -- the Overview's number strip
+	statH = 76,             -- a strip of spec figures (v0.18.0)
+	statHL = 92,            -- the Overview's bigger figures
+	cut = 9,                -- the primary button's cut corner (v0.18.0)
+	sheen = { 128, 512 },   -- the glass sheen texture, stretched over the sidebar
 	cardRow = 28,           -- a row in a panel (Overview, Settings)
 	settingRow = 42,        -- a setting with a sentence under its name
 	switch = { 28, 16 },    -- on/off switch
@@ -326,7 +383,7 @@ Theme.SIZES = {
 	header = 24,        -- list header height
 	specRow = 18,       -- key/value row pitch in sections
 	scrollbar = 4,      -- visible thumb width (the hit area is 12)
-	crest = 30,
+	crest = 32,
 	slot = 38,          -- paperdoll item slot
 	underline = 2,      -- active tab marker
 }
@@ -383,6 +440,8 @@ Theme.TEX = {
 	star = MEDIA .. "Textures\\star",
 	pill = MEDIA .. "Textures\\pill",       -- switch track (texcoords 0.25-0.75 vertically)
 	chevron = MEDIA .. "Textures\\chevron", -- "opens something" on a row
+	sheen = MEDIA .. "Textures\\sheen",     -- v0.18.0 the glass's diagonal sheen (white, alpha slope)
+	cut = MEDIA .. "Textures\\cut",         -- v0.18.0 the primary button's cut corner (a triangle)
 	-- Sidebar icons (v0.6.0), drawn by tools/textures.js
 	overview = MEDIA .. "Textures\\icon-overview",
 	roster = MEDIA .. "Textures\\icon-roster",

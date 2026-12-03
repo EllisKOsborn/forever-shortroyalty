@@ -37,7 +37,7 @@ describe("v0.6.0 Settings", function()
 		for _, b in ipairs(SK.SettingsTab.swatches.buttons) do if b.value == "gold" then gold = b end end
 		gold:GetScript("OnClick")(gold)
 		assert.equal("gold", SK.DB.settings.accent)
-		assert.equal("FFC000", SK.Theme.HEX.accent)
+		assert.equal("EBBD51", SK.Theme.HEX.accent) -- v0.18.0: the crown's gold, softened
 		assert.is_true(gold.ring:IsShown())
 		SK.SettingsTab:SetAccent("pink")
 		assert.equal("F06BB0", SK.Theme.HEX.accent)
@@ -48,7 +48,7 @@ describe("v0.6.0 Settings", function()
 		SK.SettingsTab.fontMenu:Choose("narrow")
 		assert.equal("narrow", SK.DB.settings.font)
 		assert.is_true(SK.SettingsTab.reload:IsShown())
-		SK.SettingsTab.fontMenu:Choose("inter")
+		SK.SettingsTab.fontMenu:Choose("hanken") -- v0.18.0 default
 		assert.is_false(SK.SettingsTab.reload:IsShown())
 		SK.SettingsTab.scale:Choose(1.2)
 		assert.equal(1.2, SK.DB.settings.window.scale)
@@ -206,7 +206,7 @@ describe("v0.6.0 widgets", function()
 		local h = c:SetRows({ { label = "a", value = "1" }, { bar = { { 1, "good" }, { 3, "lineStrong" } } },
 			{ text = "a sentence" } })
 		assert.is_true(h > SK.Widgets.CARD_LABEL_H)
-		assert.equal("RAIDS", c.label:GetText())
+		assert.equal("Raids", c.label:GetText()) -- v0.18.0: sentence case
 		local segs = c.pool[2].segs
 		assert.is_true(segs[1]:IsShown() and segs[2]:IsShown())
 	end)

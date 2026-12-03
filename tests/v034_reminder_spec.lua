@@ -41,7 +41,7 @@ describe("v0.3.4 profession reminder bar", function()
 		local f = SK.MainFrame.frame
 		assert.is_true(f.banner:IsShown())
 		assert.truthy(f.banner.text:GetText():find("Alchemy and Tailoring", 1, true))
-		assert.equal("Open Alchemy", f.banner.button.label:GetText())
+		assert.equal("OPEN ALCHEMY", f.banner.button.label:GetText())
 		assert.equal(SK.Theme.SIZES.banner + SK.Theme.SPACE.m, SK.MainFrame.bannerH) -- the window grows by this
 		SK.MainFrame:Select("roster")
 		assert.is_true(f.banner:IsShown())

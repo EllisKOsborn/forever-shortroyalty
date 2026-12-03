@@ -1060,6 +1060,15 @@ function Compat.ClassColor(classFile)
 	return 0.8, 0.8, 0.8
 end
 
+-- A colour object for Texture:SetGradient (v0.18.0 glass). CreateColor
+-- (ColorMixin) is in Blizzard's SharedXML; nil on a client without it.
+function Compat.Color(r, g, b, a)
+	local make = rawget(_G, "CreateColor")
+	if type(make) ~= "function" then return nil end
+	local ok, c = pcall(make, r, g, b, a)
+	return ok and c or nil
+end
+
 -- Client locale ("enUS" when unknown). Picks the body font in UI/Theme.lua.
 function Compat.Locale()
 	if has("GetLocale") then

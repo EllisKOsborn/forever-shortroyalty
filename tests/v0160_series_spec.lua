@@ -120,7 +120,7 @@ describe("v0.16.0 weekly series", function()
 		for d = 10, 14 do assert.is_true(A:IsMyDay(on(d)), "day " .. d) end
 		assert.is_false(A:IsMyDay(on(15)))
 		assert.same({ "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14" }, SK.Profile:Own().away.d)
-		assert.equal("Not away 10-14 Dec after all", RT.dayBox.away.label:GetText())
+		assert.equal("NOT AWAY 10-14 DEC AFTER ALL", RT.dayBox.away.label:GetText())
 		-- v0.16.2: the button is as wide as the box, so the text stays inside
 		local widths = {}
 		RT.dayBox.away.SetWidth = function(_, w) widths[#widths + 1] = w end

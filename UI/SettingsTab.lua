@@ -92,8 +92,8 @@ function Settings:Build(page)
 
 	local display = W.SettingsCard(general, Settings.COL_W, "Display")
 	display:SetPoint("TOPLEFT", colB, 0)
-	self.swatches = display:AddControl("Accent colour", "Pink like the crest, gold, or your class.", function(r)
-		return W.Swatches(r, Settings.AccentItems(), function() return s.accent or "pink" end,
+	self.swatches = display:AddControl("Accent colour", "Gold like the crown, pink like the beard, or your class.", function(r)
+		return W.Swatches(r, Settings.AccentItems(), function() return s.accent or Theme.ACCENT_DEFAULT end,
 			function(v) Settings:SetAccent(v) end)
 	end)
 	self.fontMenu = display:AddControl("Font", "Changes after a reload.", function(r)
@@ -104,7 +104,7 @@ function Settings:Build(page)
 				for _, k in ipairs(Theme.BODY_CHOICES) do out[#out + 1] = { value = k, text = Theme.BODY_NAMES[k] } end
 				return out
 			end,
-			get = function() return s.font or "inter" end,
+			get = function() return s.font or "hanken" end,
 			set = function(v)
 				s.font = v
 				Settings:Refresh()
@@ -254,7 +254,7 @@ function Settings:Refresh()
 	self.widthMenu:Refresh()
 	self.tools:Refresh()
 	self.swatches:SetColours(Settings.AccentItems())
-	local pending = (s.font == "narrow" and "narrow" or "inter") ~= Theme.body
+	local pending = (Theme.BODY_NAMES[s.font] and s.font or "hanken") ~= Theme.body
 		or (Theme.WIDTHS[s.window.width or ""] and s.window.width or "normal") ~= Theme.width
 	self.reload:SetShown(pending)
 	self.reloadText:SetShown(pending)

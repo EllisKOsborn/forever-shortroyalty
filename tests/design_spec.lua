@@ -18,27 +18,44 @@ describe("Theme", function()
 			for i = 1, 4 do assert.is_true(c[i] >= 0 and c[i] <= 1, name) end
 			assert.equal(6, #SK.Theme.HEX[name], name)
 		end
-		assert.equal("FFC000", SK.Theme.HEX.gold)
-		assert.equal("000000", SK.Theme.HEX.void)
-		assert.equal("F06BB0", SK.Theme.HEX.accent) -- v0.6.0: pink by default
+		assert.equal("EBBD51", SK.Theme.HEX.gold)   -- v0.18.0: the crown's gold, softened
+		assert.equal("080506", SK.Theme.HEX.void)   -- v0.18.0: near-black with a trace of plum
+		assert.equal("EBBD51", SK.Theme.HEX.accent) -- v0.18.0: gold by default (was pink)
+		assert.equal("E9483D", SK.Theme.HEX.spark)  -- v0.18.0: red for what needs fixing
 	end)
 
-	it("v0.6.0: one accent colour, pink, gold or the class colour, with readable text on it", function()
+	it("v0.6.0: one accent colour, gold, pink or the class colour, with readable text on it", function()
 		local T = SK.Theme
 		T.SetAccent("gold")
-		assert.equal("FFC000", T.HEX.accent)
-		assert.same({ 0, 0, 0, 1 }, T.COLOR.onAccent)
+		assert.equal("EBBD51", T.HEX.accent)
+		assert.equal("140C01", T.HEX.onAccent)  -- v0.18.0: a warm black on gold, not pure black
 		T.SetAccent("class", { 0, 0.44, 0.87 }) -- a dark blue class: white text on it
 		assert.equal("0070DE", T.HEX.accent)
 		assert.same({ 1, 1, 1, 1 }, T.COLOR.onAccent)
-		T.SetAccent("class", nil)                -- class not known yet: pink
+		T.SetAccent("class", nil)                -- class not known yet: gold (v0.18.0)
+		assert.equal("EBBD51", T.HEX.accent)
+		T.SetAccent("pink")
 		assert.equal("F06BB0", T.HEX.accent)
 		-- textures painted with the accent follow a new choice at once
 		local tex = { SetColorTexture = function(self, r, g, b) self.rgb = { r, g, b } end }
 		T.Solid(tex, "accent")
 		T.SetAccent("gold")
-		assert.equal(1, tex.rgb[1]); assert.equal(0.753, tex.rgb[2])
-		T.SetAccent("pink")
+		assert.equal(0.921, tex.rgb[1]); assert.equal(0.742, tex.rgb[2])
+	end)
+
+	it("v0.18.0: glass gradients go through SetGradient with colour objects, flat when the client has none", function()
+		local T = SK.Theme
+		local args
+		local tex = { SetColorTexture = function(self, r, g, b, a) self.flat = { r, g, b, a } end,
+			SetGradient = function(_, o, lo, hi) args = { o, lo, hi } end }
+		_G.CreateColor = function(r, g, b, a) return { r = r, g = g, b = b, a = a } end
+		assert.is_true(T.Gradient(tex, "VERTICAL", { "glassTop" }, { "glassBottom", 0.5 }))
+		assert.equal("VERTICAL", args[1])
+		assert.equal(0.5, args[2].a)                -- min = the bottom colour
+		assert.equal(T.COLOR.glassTop[1], args[3].r) -- max = the top colour
+		_G.CreateColor = nil
+		assert.is_false(T.Gradient(tex, "VERTICAL", { "glassTop" }, { "glassBottom" }))
+		assert.equal(T.COLOR.glassTop[1], tex.flat[1])
 	end)
 
 	it("has a font, size and colour for every text role", function()
@@ -50,7 +67,7 @@ describe("Theme", function()
 
 	it("paints text only when a colour is asked for", function()
 		assert.equal("x", SK.Theme.Paint("text", "x"))
-		assert.equal("|cffFF6A1Ax|r", SK.Theme.Paint("spark", "x"))
+		assert.equal("|cffE9483Dx|r", SK.Theme.Paint("spark", "x"))
 		assert.truthy(SK.Theme.Dot("good"):find("dot:8:8", 1, true))
 	end)
 
@@ -70,16 +87,21 @@ describe("Theme", function()
 
 	it("uses the body font family (with CJK fallbacks) when the client has loaded it", function()
 		local used
-		_G.ShortRoyaltyBody13, _G.ShortRoyaltyInter13 = {}, {}
+		_G.ShortRoyaltyBody13, _G.ShortRoyaltyInter13, _G.ShortRoyaltyHanken13, _G.ShortRoyaltyHankenBold13 = {}, {}, {}, {}
 		local fs = { SetFontObject = function(_, f) used = f end, SetFont = function() error("raw font used") end,
 			SetTextColor = function() end, SetShadowOffset = function() end, SetShadowColor = function() end }
 		SK.Theme.Font(fs, "body")
-		assert.equal(_G.ShortRoyaltyInter13, used)  -- v0.6.0: Inter by default
+		assert.equal(_G.ShortRoyaltyHanken13, used)     -- v0.18.0: Hanken Grotesk by default
+		SK.Theme.Font(fs, "heading")
+		assert.equal(_G.ShortRoyaltyHankenBold13, used) -- headings in its SemiBold
+		SK.Theme.body = "inter"
+		SK.Theme.Font(fs, "body")
+		assert.equal(_G.ShortRoyaltyInter13, used)
 		SK.Theme.body = "narrow"
 		SK.Theme.Font(fs, "body")
-		assert.equal(_G.ShortRoyaltyBody13, used)   -- the game's Arial Narrow when picked
-		SK.Theme.body = "inter"
-		_G.ShortRoyaltyBody13, _G.ShortRoyaltyInter13 = nil, nil
+		assert.equal(_G.ShortRoyaltyBody13, used)       -- the game's Arial Narrow when picked
+		SK.Theme.body = "hanken"
+		_G.ShortRoyaltyBody13, _G.ShortRoyaltyInter13, _G.ShortRoyaltyHanken13, _G.ShortRoyaltyHankenBold13 = nil, nil, nil, nil
 	end)
 
 	it("v0.6.0: the font choice is read from Settings when saved data loads", function()
@@ -90,38 +112,42 @@ describe("Theme", function()
 		SK.MainFrame.ApplyLook()
 		assert.equal("inter", SK.Theme.body)
 		assert.truthy(SK.Theme.FONT.inter:find("Inter%-Regular.ttf$"))
+		SK.DB.settings.font = "hanken"
+		SK.MainFrame.ApplyLook()
+		assert.equal("hanken", SK.Theme.body)
+		assert.truthy(SK.Theme.FONT.hanken:find("HankenGrotesk%-Regular.ttf$"))
 	end)
 
 	it("falls back to the game font if the bundled font can't load", function()
 		local calls = {}
 		local fs = { SetFont = function(_, file) calls[#calls + 1] = file; return #calls > 1 end,
 			SetTextColor = function() end, SetShadowOffset = function() end, SetShadowColor = function() end }
-		SK.Theme.Font(fs, "heading", "text")
+		SK.Theme.Font(fs, "page", "text")
 		assert.equal(2, #calls)
-		assert.truthy(calls[1]:find("ChakraPetch", 1, true))
+		assert.truthy(calls[1]:find("Michroma", 1, true))
 		assert.is_true(SK.Theme.displayFailed)
 	end)
 
 	it("uses the preloaded display font object, and checks it really took", function()
-		local file = "Interface\\AddOns\\ShortRoyalty\\Media\\Fonts\\ChakraPetch-SemiBold.ttf"
-		_G.ShortRoyaltyDisplay13 = {}
+		local file = "Interface\\AddOns\\ShortRoyalty\\Media\\Fonts\\Michroma-Regular.ttf"
+		_G.ShortRoyaltyDisplay19 = {}
 		local used
 		local fs = { SetFontObject = function(_, f) used = f end, GetFont = function() return file, 13 end,
 			SetFont = function() error("raw font used") end,
 			SetTextColor = function() end, SetShadowOffset = function() end, SetShadowColor = function() end }
-		SK.Theme.Font(fs, "heading")
-		assert.equal(_G.ShortRoyaltyDisplay13, used)
+		SK.Theme.Font(fs, "page")
+		assert.equal(_G.ShortRoyaltyDisplay19, used)
 		assert.is_false(SK.Theme.displayFailed)
 		assert.equal(1, SK.Theme.displayStats.ok)
 		-- the object exists but the file didn't load: game font, and it's reported
 		local fell
 		fs.GetFont = function() return nil end
 		fs.SetFont = function(_, f) fell = f; return f ~= SK.Theme.FONT.display end
-		SK.Theme.Font(fs, "heading")
+		SK.Theme.Font(fs, "page")
 		assert.is_true(SK.Theme.displayFailed)
 		assert.equal(1, SK.Theme.displayStats.failed)
-		assert.is_false(fell:find("ChakraPetch", 1, true) ~= nil)
-		_G.ShortRoyaltyDisplay13 = nil
+		assert.is_false(fell:find("Michroma", 1, true) ~= nil)
+		_G.ShortRoyaltyDisplay19 = nil
 	end)
 end)
 

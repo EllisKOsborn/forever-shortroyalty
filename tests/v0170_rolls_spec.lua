@@ -191,7 +191,7 @@ describe("v0.17.0 the Loot night page", function()
 		W.fire("CHAT_MSG_SYSTEM", "Bob Stout rolls 3 (1-99)")
 		W.advance(3)
 		LT:Refresh()
-		assert.equal("Stop (7 s)", LT.startBtn.label:GetText())
+		assert.equal("STOP (7 S)", LT.startBtn.label:GetText())
 		LT:StartStop() -- Stop: ends the timer and posts the results
 		assert.is_nil(LN.TimeLeft(LT.night, W.now))
 		assert.same({ "RAID", "Deathbringer: Cat Nip rolls 90 + 40 = 130 (MS, SR); Bob Stout rolls 95 + 0 = 95 (MS); " ..
@@ -247,7 +247,7 @@ describe("v0.17.0 the Loot night page", function()
 		assert.equal(0, #sent)
 		assert.same({ "open", "/rw Roll for Deathbringer: /roll for MS or /roll 99 for OS. 10 seconds." }, W.chat[#W.chat])
 		LT:Refresh()
-		assert.equal("Next chat line (1)", LT.postBtn.label:GetText())
+		assert.equal("NEXT CHAT LINE (1)", LT.postBtn.label:GetText())
 		LT:PostResults() -- the next queued line
 		assert.same({ "open", "/ra Deathbringer: reserved by Cat Nip (40). Points count on MS rolls." }, W.chat[#W.chat])
 		-- Allowed again, but the game blocked it once: typed in from then on.

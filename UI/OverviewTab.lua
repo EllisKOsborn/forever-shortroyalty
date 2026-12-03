@@ -54,7 +54,7 @@ function Ov.Stats(o)
 			Theme.TipLine(tt, "Online now")
 			Theme.TipLine(tt, n(o.withAddon) .. " of them with Short Royalty", "dim")
 		end },
-		{ figure = n(o.hasAddon), suffix = "/ " .. n(o.members), caption = "have Short Royalty",
+		{ figure = n(o.hasAddon), suffix = "/" .. n(o.members), caption = "have Short Royalty",
 			tip = #o.without > 0 and function(tt) Ov.WithoutTip(tt, o.without) end or nil,
 			onClick = #o.without > 0 and function() SK.RosterTab:ShowWithoutAddon() end or nil },
 	}
@@ -190,9 +190,10 @@ end
 
 function Ov:Build(page)
 	self.page = page
-	self.stats = W.StatStrip(page, S.contentW, 4)
+	-- v0.18.0: the spec sheet: four figures set large (40 px), parted by hairlines.
+	self.stats = W.StatStrip(page, S.contentW, 4, true)
 	self.stats:SetPoint("TOPLEFT", 0, 0)
-	local top = -(S.statH + SP.l)
+	local top = -(S.statHL + SP.xl)
 
 	self.needs = W.Card(page, Ov.COL_W, "Needs a look")
 	self.needs:SetPoint("TOPLEFT", 0, top)

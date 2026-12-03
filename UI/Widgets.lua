@@ -31,8 +31,10 @@ end
 
 ---------------------------------------------------------------------------
 -- Button. kind = "ghost" (default: outline), "primary" (accent, one per
--- screen at most) or "quiet" (text only, for "Open roster"-style links and
--- the Whisper links in lists).
+-- screen at most, its bottom-right corner cut off: v0.18.0) or "quiet"
+-- (text only, for "Open roster"-style links and the Whisper links in
+-- lists). Ghost and primary labels are uppercase SemiBold (v0.18.0), never
+-- tracked; text with escape codes is left as it is.
 ---------------------------------------------------------------------------
 local BUTTON_LOOK = {
 	--             bg rest,   bg hover,    bg press,     border rest,  border hover, label,      label hover
@@ -41,32 +43,66 @@ local BUTTON_LOOK = {
 	quiet   = { nil,        nil,         nil,          nil,          nil,          "dim",      "accent" },
 }
 
+-- "Award to X" → "AWARD TO X"; text with |c or |T escapes stays as it is.
+function W.Caps(text)
+	if type(text) ~= "string" or text:find("|", 1, true) then return text end
+	return text:upper()
+end
+
 function W.Button(parent, text, width, height, onClick, kind)
 	kind = kind or "ghost"
 	local look = BUTTON_LOOK[kind]
 	local b = CreateFrame("Button", nil, parent)
 	b.kind, b.disabled, b.active, b.hover = kind, false, false, false
 	height = height or S.control
+	local caps = kind ~= "quiet"
+	local cut = kind == "primary" and S.cut or 0
 	b.bg = b:CreateTexture(nil, "BACKGROUND")
-	b.bg:SetAllPoints()
+	b.bgR, b.corner = false, false -- the cut corner's parts (primary only)
+	if cut > 0 then
+		-- The fill in three parts so the bottom-right corner is cut away:
+		-- the body, a strip down the right above the cut, and the corner's
+		-- remaining triangle (Theme.TEX.cut).
+		b.bg:SetPoint("TOPLEFT")
+		b.bg:SetPoint("BOTTOMRIGHT", -cut, 0)
+		b.bgR = b:CreateTexture(nil, "BACKGROUND")
+		b.bgR:SetPoint("TOPRIGHT")
+		b.bgR:SetPoint("BOTTOMRIGHT", 0, cut)
+		b.bgR:SetWidth(cut)
+		b.corner = b:CreateTexture(nil, "BACKGROUND")
+		b.corner:SetSize(cut, cut)
+		b.corner:SetPoint("BOTTOMRIGHT")
+		b.corner:SetTexture(Theme.TEX.cut)
+	else
+		b.bg:SetAllPoints()
+	end
 	if look[4] then Theme.Border(b, look[4]) end
-	b.label = Theme.Text(b, kind == "quiet" and "small" or "body", look[6])
-	b.label:SetPoint("CENTER")
+	b.label = Theme.Text(b, caps and "button" or "small", look[6])
+	b.label:SetPoint("CENTER", -cut / 2, 0)
 	b.label:SetJustifyH("CENTER")
 	b.label:SetWordWrap(false)
-	b.label:SetText(text)
-	b:SetSize(width or math.max(S.minHit * 2, (b.label:GetStringWidth() or 0) + SP.l * 2), height)
+	b.label:SetText(caps and W.Caps(text) or text)
+	b:SetSize(width or math.max(S.minHit * 2, (b.label:GetStringWidth() or 0) + SP.l * 2 + cut), height)
 	padHit(b, width, height)
 
+	-- One colour over every part of the fill (nil = clear).
+	local function fill(self, role)
+		if role then Theme.Solid(self.bg, role) else self.bg:SetColorTexture(0, 0, 0, 0) end
+		if self.bgR then
+			if role then Theme.Solid(self.bgR, role) else self.bgR:SetColorTexture(0, 0, 0, 0) end
+			self.corner:SetShown(role ~= nil)
+			if role then Theme.Tint(self.corner, role) end
+		end
+	end
 	function b:Paint(state) -- "rest" | "hover" | "press"
 		if self.disabled then
-			if look[1] then Theme.Solid(self.bg, "raised") else self.bg:SetColorTexture(0, 0, 0, 0) end
+			fill(self, look[1] and "raised" or nil)
 			Theme.SetBorderColor(self, "line")
 			self.label:SetTextColor(Theme.RGB("faint"))
 			return
 		end
 		local bg = (state == "press" and look[3]) or (state == "hover" and look[2]) or look[1]
-		if bg then Theme.Solid(self.bg, bg) else self.bg:SetColorTexture(0, 0, 0, 0) end
+		fill(self, bg)
 		if look[4] then Theme.SetBorderColor(self, (state ~= "rest" or self.active) and look[5] or look[4]) end
 		self.label:SetTextColor(Theme.RGB((state ~= "rest" or self.active) and look[7] or look[6]))
 	end
@@ -84,14 +120,14 @@ function W.Button(parent, text, width, height, onClick, kind)
 	b:SetScript("OnMouseDown", function(self)
 		if self.disabled then return end
 		self:Paint("press")
-		self.label:SetPoint("CENTER", 0, -1)
+		self.label:SetPoint("CENTER", -cut / 2, -1)
 	end)
 	b:SetScript("OnMouseUp", function(self)
-		self.label:SetPoint("CENTER", 0, 0)
+		self.label:SetPoint("CENTER", -cut / 2, 0)
 		self:Paint(self.hover and "hover" or "rest")
 	end)
 	if onClick then b:SetScript("OnClick", function(self, ...) if not self.disabled then onClick(self, ...) end end) end
-	function b:SetText(t) self.label:SetText(t) end
+	function b:SetText(t) self.label:SetText(caps and W.Caps(t) or t) end
 	function b:SetDisabled(flag)
 		self.disabled = flag and true or false
 		self:Paint(self.hover and "hover" or "rest")
@@ -148,14 +184,15 @@ function W.Tab(parent, text, onClick)
 	t:SetScript("OnClick", onClick)
 	function t:SetActive(flag)
 		self.active = flag
+		Theme.Font(self.label, flag and "tabOn" or "tab")
 		self.label:SetTextColor(Theme.RGB(flag and "text" or "dim"))
 	end
 	return t
 end
 
 ---------------------------------------------------------------------------
--- Chip: one of a small set of choices (filters). The picked chip is tinted
--- with the accent.
+-- Chip: one of a small set of choices (filters). The picked chip has an
+-- accent edge and accent text (v0.18.0: no fill, like a segmented control).
 ---------------------------------------------------------------------------
 function W.Chip(parent, text, onClick)
 	local c = CreateFrame("Button", nil, parent)
@@ -170,9 +207,9 @@ function W.Chip(parent, text, onClick)
 	padHit(c, nil, S.controlSmall + 2)
 	function c:Paint()
 		if self.active then
-			Theme.Solid(self.bg, "accent", Theme.ALPHA.selected)
+			self.bg:SetColorTexture(Theme.RGBA("raised", self.hover and 1 or 0))
 			Theme.SetBorderColor(self, "accent")
-			self.label:SetTextColor(Theme.RGB("text"))
+			self.label:SetTextColor(Theme.RGB("accent"))
 		else
 			self.bg:SetColorTexture(Theme.RGBA("raised", self.hover and 1 or 0))
 			Theme.SetBorderColor(self, self.hover and "lineStrong" or "line")
@@ -542,10 +579,17 @@ function W.List(parent, opts)
 			local ruleRow = Theme.Rule(row, "rule", "BACKGROUND")
 			ruleRow:SetPoint("BOTTOMLEFT")
 			ruleRow:SetPoint("BOTTOMRIGHT")
+			-- v0.18.0: the picked row is raised, with an accent edge on its left.
 			row.sel = row:CreateTexture(nil, "BACKGROUND", nil, 1)
 			row.sel:SetAllPoints()
-			Theme.Solid(row.sel, "accent", Theme.ALPHA.selected)
+			Theme.Solid(row.sel, "surface")
 			row.sel:Hide()
+			row.selMark = row:CreateTexture(nil, "ARTWORK", nil, 1)
+			row.selMark:SetPoint("TOPLEFT")
+			row.selMark:SetPoint("BOTTOMLEFT")
+			row.selMark:SetWidth(S.underline)
+			Theme.Solid(row.selMark, "accent")
+			row.selMark:Hide()
 			row.hl = row:CreateTexture(nil, "BACKGROUND", nil, 2)
 			row.hl:SetAllPoints()
 			Theme.Solid(row.hl, "raised")
@@ -654,12 +698,15 @@ function W.List(parent, opts)
 			if item then
 				for c, col in ipairs(opts.columns) do opts.setCell(row.cells[c], item, col) end
 				if opts.update then opts.update(row, item) end
-				row.sel:SetShown(self.isSelected ~= nil and self.isSelected(item) and true or false)
+				local picked = self.isSelected ~= nil and self.isSelected(item) and true or false
+				row.sel:SetShown(picked)
+				row.selMark:SetShown(picked)
 				for _, fs in ipairs(row.cells) do fs:Show() end
 				row:Show()
 			else
 				for _, fs in ipairs(row.cells) do fs:Hide() end
 				row.sel:Hide()
+				row.selMark:Hide()
 				row.hl:Hide()
 				row:SetShown(loading and i <= 6)
 				for _, w in ipairs(row.widgets) do w:Hide() end
@@ -727,9 +774,9 @@ function W.Block(parent, width, title, action)
 	local b = CreateFrame("Frame", nil, parent)
 	b:SetWidth(width)
 	b.width = width
-	b.heading = Theme.Text(b, "label", "dim")
+	b.heading = Theme.Text(b, "heading", "text")
 	b.heading:SetPoint("TOPLEFT", 0, 0)
-	b.heading:SetText((title or ""):upper())
+	b.heading:SetText(title or "")
 	b.headH = title and (S.control) or 0
 	b.heading:SetShown(title ~= nil)
 	if title then
@@ -908,44 +955,53 @@ end
 -- types only, every value from UI/Theme.lua.
 ---------------------------------------------------------------------------
 
--- Sidebar item: icon + label; the active one gets the raised fill, an
--- accent bar on its left edge and an accent icon.
+-- Sidebar item: icon + label on the glass (v0.18.0). Hover lightens the
+-- glass a little; the active one gets a pink wash fading to the right, an
+-- accent bar on its left edge, an accent icon and a SemiBold label.
 function W.NavItem(parent, width, icon, text, onClick)
 	local b = CreateFrame("Button", nil, parent)
 	b:SetSize(width, S.navRow)
 	b.active, b.hover = false, false
 	b.bg = b:CreateTexture(nil, "BACKGROUND")
-	b.bg:SetAllPoints()
+	b.bg:SetPoint("TOPLEFT", SP.s, 0)
+	b.bg:SetPoint("BOTTOMRIGHT", -SP.s, 0)
+	b.edge = b:CreateTexture(nil, "BORDER") -- lit top edge of the chosen item
+	b.edge:SetPoint("TOPLEFT", b.bg, "TOPLEFT")
+	b.edge:SetPoint("TOPRIGHT", b.bg, "TOPRIGHT")
+	b.edge:SetHeight(Theme.BORDER.hairline)
+	Theme.Solid(b.edge, "glassLight", Theme.ALPHA.edge)
 	b.mark = b:CreateTexture(nil, "ARTWORK")
-	b.mark:SetPoint("TOPLEFT")
-	b.mark:SetPoint("BOTTOMLEFT")
+	b.mark:SetPoint("TOPLEFT", b.bg, "TOPLEFT")
+	b.mark:SetPoint("BOTTOMLEFT", b.bg, "BOTTOMLEFT")
 	b.mark:SetWidth(S.underline)
 	Theme.Solid(b.mark, "accent")
 	b.icon = b:CreateTexture(nil, "ARTWORK")
 	b.icon:SetSize(16, 16)
-	b.icon:SetPoint("LEFT", SP.l, 0)
+	b.icon:SetPoint("LEFT", SP.l + SP.xs, 0)
 	b.icon:SetTexture(icon)
 	b.label = Theme.Text(b, "tab", "dim")
-	b.label:SetPoint("LEFT", b.icon, "RIGHT", SP.s + SP.xxs, 0)
-	b.label:SetPoint("RIGHT", -SP.s, 0)
+	b.label:SetPoint("LEFT", b.icon, "RIGHT", SP.m, 0)
+	b.label:SetPoint("RIGHT", -SP.m, 0)
 	b.label:SetWordWrap(false)
 	b.label:SetText(text)
 	function b:Paint()
 		if self.active then
-			Theme.Solid(self.bg, "raised")
+			Theme.Gradient(self.bg, "HORIZONTAL", { "glassTint", Theme.ALPHA.chosen }, { "glassTint", 0 })
 		elseif self.hover then
-			Theme.Solid(self.bg, "raised", 0.5)
+			Theme.Solid(self.bg, "glassLight", Theme.ALPHA.glassHover)
 		else
 			self.bg:SetColorTexture(0, 0, 0, 0)
 		end
 		self.mark:SetShown(self.active)
+		self.edge:SetShown(self.active)
 		Theme.Tint(self.icon, self.active and "accent" or (self.hover and "text" or "dim"))
+		Theme.Font(self.label, self.active and "tabOn" or "tab")
 		self.label:SetTextColor(Theme.RGB((self.active or self.hover) and "text" or "dim"))
 	end
 	b:SetScript("OnEnter", function(self) self.hover = true; self:Paint(); tooltipFor(self) end)
 	b:SetScript("OnLeave", function(self) self.hover = false; self:Paint(); GameTooltip:Hide() end)
-	b:SetScript("OnMouseDown", function(self) self.label:SetPoint("LEFT", self.icon, "RIGHT", SP.s + SP.xxs, -1) end)
-	b:SetScript("OnMouseUp", function(self) self.label:SetPoint("LEFT", self.icon, "RIGHT", SP.s + SP.xxs, 0) end)
+	b:SetScript("OnMouseDown", function(self) self.label:SetPoint("LEFT", self.icon, "RIGHT", SP.m, -1) end)
+	b:SetScript("OnMouseUp", function(self) self.label:SetPoint("LEFT", self.icon, "RIGHT", SP.m, 0) end)
 	b:SetScript("OnClick", onClick)
 	function b:SetActive(flag) self.active = flag and true or false; self:Paint() end
 	b:Paint()
@@ -1286,15 +1342,18 @@ end
 -- card's height. card:SetBody(h) instead keeps an empty panel h tall for
 -- other content (card.panel).
 ---------------------------------------------------------------------------
-W.CARD_LABEL_H = 20
+W.CARD_LABEL_H = 24
+-- v0.18.0: a card is a heading over ruled rows, no box: rows start at the
+-- card's edge (W.CARD_INSET) between hairlines.
+W.CARD_INSET = 0
 
 function W.Card(parent, width, title, action)
 	local c = CreateFrame("Frame", nil, parent)
 	c:SetWidth(width)
 	c.width = width
-	c.label = Theme.Text(c, "label", "dim")
+	c.label = Theme.Text(c, "heading", "text")
 	c.label:SetPoint("TOPLEFT", 0, -SP.xxs)
-	c.label:SetText((title or ""):upper())
+	c.label:SetText(title or "")
 	c.labelH = title and W.CARD_LABEL_H or 0
 	if action then
 		c.button = W.Button(c, action.text, nil, S.controlSmall, action.onClick, "quiet")
@@ -1304,8 +1363,13 @@ function W.Card(parent, width, title, action)
 	local panel = CreateFrame("Frame", nil, c)
 	panel:SetPoint("TOPLEFT", 0, -c.labelH)
 	panel:SetPoint("TOPRIGHT", 0, -c.labelH)
-	Theme.Panel(panel, { bg = "surface", border = "line" })
 	c.panel = panel
+	local top = Theme.Rule(panel, "lineStrong")
+	top:SetPoint("TOPLEFT")
+	top:SetPoint("TOPRIGHT")
+	local bottom = Theme.Rule(panel, "rule")
+	bottom:SetPoint("BOTTOMLEFT")
+	bottom:SetPoint("BOTTOMRIGHT")
 	c.note = Theme.Text(c, "small", "faint")
 	c.note:SetPoint("TOPLEFT", panel, "BOTTOMLEFT", 0, -SP.xs)
 	c.note:SetPoint("RIGHT", 0, 0)
@@ -1358,7 +1422,8 @@ function W.Card(parent, width, title, action)
 	function c:SetRows(rows)
 		self.rows = rows
 		local y = 0
-		local inner = self.width - 2 * SP.m
+		local inset = W.CARD_INSET
+		local inner = self.width - 2 * inset
 		for i, row in ipairs(rows) do
 			local r = rowFrame(i)
 			r.row = row
@@ -1372,14 +1437,14 @@ function W.Card(parent, width, title, action)
 			if row.bar then
 				local total = 0
 				for _, sgm in ipairs(row.bar) do total = total + math.max(0, sgm[1]) end
-				local x = SP.m
+				local x = inset
 				for j, sgm in ipairs(row.bar) do
 					local t = r.segs[j]
 					if not t then t = r:CreateTexture(nil, "ARTWORK"); r.segs[j] = t end
 					local w = total > 0 and math.floor(inner * sgm[1] / total + 0.5) or 0
 					t:ClearAllPoints()
 					t:SetPoint("LEFT", x, 0)
-					t:SetSize(math.max(1, w), SP.s)
+					t:SetSize(math.max(1, w - (j < #row.bar and SP.xxs or 0)), 3) -- a 3 px meter, parts 2 px apart
 					Theme.Solid(t, sgm[2])
 					t:SetShown(w > 0)
 					x = x + w
@@ -1387,20 +1452,20 @@ function W.Card(parent, width, title, action)
 				h = SP.l
 			elseif row.text then
 				Theme.Font(r.textFS, "small", row.tone or "dim")
-				r.textFS:SetPoint("TOPLEFT", SP.m, -SP.s)
+				r.textFS:SetPoint("TOPLEFT", inset, -SP.s)
 				r.textFS:SetWidth(inner)
 				r.textFS:SetText(row.text)
 				r.textFS:Show()
 				h = math.max(S.cardRow, (r.textFS:GetStringHeight() or 0) + 2 * SP.s)
 			else
-				local right = row.onClick and (-SP.m - 12 - SP.xs) or -SP.m
-				if row.onClick then r.chev:SetPoint("RIGHT", -SP.m + SP.xxs, 0); r.chev:Show() end
+				local right = row.onClick and (-inset - 12 - SP.xs) or -inset
+				if row.onClick then r.chev:SetPoint("RIGHT", -inset + SP.xxs, 0); r.chev:Show() end
 				Theme.Font(r.valueFS, "body", row.tone or "text")
 				r.valueFS:SetPoint("RIGHT", right, 0)
 				r.valueFS:SetText(row.value or "")
 				r.valueFS:Show()
 				Theme.Font(r.labelFS, "body", row.labelTone or "text")
-				r.labelFS:SetPoint("LEFT", SP.m, 0)
+				r.labelFS:SetPoint("LEFT", inset, 0)
 				r.labelFS:SetPoint("RIGHT", r.valueFS, "LEFT", -SP.s, 0)
 				r.labelFS:SetText(row.label or "")
 				r.labelFS:Show()
@@ -1453,39 +1518,48 @@ function W.CardText(rows)
 end
 
 ---------------------------------------------------------------------------
--- Number strip (v0.6.0): a flat panel split into equal cells, each a big
--- figure (with an optional dim suffix) over a dim caption. Cells can have
--- a tooltip and a click. strip:SetStats({ { figure=, suffix=, caption=,
--- tone=, tip=function(tt), onClick= }, ... })
+-- Spec figures (v0.6.0 number strip; v0.18.0 the spec sheet): no box, a
+-- hairline above and below, cells parted by hairlines; each cell a big
+-- Michroma figure (with an optional smaller dim suffix) over a dim caption.
+-- big = the Overview's 40 px figures (else 30). Cells can have a tooltip
+-- and a click. strip:SetStats({ { figure=, suffix=, caption=, tone=,
+-- tip=function(tt), onClick= }, ... })
 ---------------------------------------------------------------------------
-function W.StatStrip(parent, width, count)
+function W.StatStrip(parent, width, count, big)
 	local f = CreateFrame("Frame", nil, parent)
-	f:SetSize(width, S.statH)
-	Theme.Panel(f, { bg = "surface", border = "line" })
+	local h = big and S.statHL or S.statH
+	f:SetSize(width, h)
+	local top = Theme.Rule(f, "rule")
+	top:SetPoint("TOPLEFT")
+	top:SetPoint("TOPRIGHT")
+	local bottom = Theme.Rule(f, "rule")
+	bottom:SetPoint("BOTTOMLEFT")
+	bottom:SetPoint("BOTTOMRIGHT")
 	f.cells = {}
 	local cw = width / count
 	for i = 1, count do
 		local c = CreateFrame("Button", nil, f)
 		c:SetPoint("TOPLEFT", (i - 1) * cw, 0)
-		c:SetSize(cw, S.statH)
+		c:SetSize(cw, h)
 		c.hl = c:CreateTexture(nil, "BACKGROUND", nil, 1)
-		c.hl:SetPoint("TOPLEFT", 1, -1)
-		c.hl:SetPoint("BOTTOMRIGHT", -1, 1)
+		c.hl:SetPoint("TOPLEFT", 0, -1)
+		c.hl:SetPoint("BOTTOMRIGHT", 0, 1)
 		Theme.Solid(c.hl, "raised")
 		c.hl:Hide()
 		if i > 1 then
 			local sep = c:CreateTexture(nil, "BORDER")
-			sep:SetPoint("TOPLEFT", 0, -SP.s)
-			sep:SetPoint("BOTTOMLEFT", 0, SP.s)
+			sep:SetPoint("TOPLEFT", 0, -SP.l)
+			sep:SetPoint("BOTTOMLEFT", 0, SP.l)
 			sep:SetWidth(Theme.BORDER.hairline)
 			Theme.Solid(sep, "rule")
 		end
-		c.figure = Theme.Text(c, "figure", "text")
-		c.figure:SetPoint("TOPLEFT", SP.l, -SP.s - 1)
-		c.suffix = Theme.Text(c, "body", "dim")
+		local x = i > 1 and SP.xl or 0
+		c.figure = Theme.Text(c, big and "figureL" or "figure", "text")
+		c.figure:SetPoint("TOPLEFT", x, -SP.l)
+		c.suffix = Theme.Text(c, "figureS", "dim")
 		c.suffix:SetPoint("BOTTOMLEFT", c.figure, "BOTTOMRIGHT", SP.xs, 2)
 		c.caption = Theme.Text(c, "small", "dim")
-		c.caption:SetPoint("BOTTOMLEFT", SP.l, SP.s + 1)
+		c.caption:SetPoint("TOPLEFT", c.figure, "BOTTOMLEFT", 0, -SP.s)
 		c.caption:SetPoint("RIGHT", -SP.s, 0)
 		c.caption:SetWordWrap(false)
 		c.stat = false
@@ -1546,13 +1620,13 @@ function W.SettingsCard(parent, width, title)
 		r.name:SetText(label)
 		r.desc = false
 		if desc then
-			r.name:SetPoint("TOPLEFT", SP.m, -SP.s + 1)
+			r.name:SetPoint("TOPLEFT", W.CARD_INSET, -SP.s + 1)
 			r.desc = Theme.Text(r, "small", "dim")
 			r.desc:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -SP.xxs - 1)
 			r.desc:SetWordWrap(false)
 			r.desc:SetText(desc)
 		else
-			r.name:SetPoint("LEFT", SP.m, 0)
+			r.name:SetPoint("LEFT", W.CARD_INSET, 0)
 		end
 		c.y = c.y + h
 		return r
@@ -1562,7 +1636,7 @@ function W.SettingsCard(parent, width, title)
 		local r = row(label, desc)
 		local ctl = make(r)
 		ctl:ClearAllPoints()
-		ctl:SetPoint("RIGHT", r, "RIGHT", -SP.m, 0)
+		ctl:SetPoint("RIGHT", r, "RIGHT", -W.CARD_INSET, 0)
 		r.name:SetPoint("RIGHT", ctl, "LEFT", -SP.m, 0)
 		if r.desc then r.desc:SetPoint("RIGHT", ctl, "LEFT", -SP.m, 0) end
 		if tip then ctl.tooltip = tip end

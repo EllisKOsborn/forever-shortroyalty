@@ -77,13 +77,75 @@
 		<Member alphabet="traditionalchinese"><Font font="Fonts\arheiuhk_bd.TTF" height="18"/></Member>
 		<Member alphabet="russian"><Font font="Interface\AddOns\ShortRoyalty\Media\Fonts\Inter-Regular.ttf" height="18"/></Member>
 	</FontFamily>
-	<!-- Display face (Chakra Petch), declared here so the game loads the file
-		when the addon loads. Calling SetFont with a file the client hasn't
-		loaded yet can fail the first time (owner's /sr debug on 6 Nov said
-		"NO, using the game font"). Sizes match Theme.TYPE's display roles. -->
-	<Font name="ShortRoyaltyDisplay11" font="Interface\AddOns\ShortRoyalty\Media\Fonts\ChakraPetch-SemiBold.ttf" height="11"/>
-	<Font name="ShortRoyaltyDisplay13" font="Interface\AddOns\ShortRoyalty\Media\Fonts\ChakraPetch-SemiBold.ttf" height="13"/>
-	<Font name="ShortRoyaltyDisplay15" font="Interface\AddOns\ShortRoyalty\Media\Fonts\ChakraPetch-SemiBold.ttf" height="15"/>
-	<Font name="ShortRoyaltyDisplay20" font="Interface\AddOns\ShortRoyalty\Media\Fonts\ChakraPetch-SemiBold.ttf" height="20"/>
-	<Font name="ShortRoyaltyDisplay24" font="Interface\AddOns\ShortRoyalty\Media\Fonts\ChakraPetch-SemiBold.ttf" height="24"/>
+	<!-- v0.18.0: Hanken Grotesk Regular and SemiBold (SIL OFL, bundled,
+		Media/Fonts/HankenGrotesk-OFL.txt), the default body font. Static
+		instances cut from the variable font (wght 400 and 600) with
+		fontTools. It has no Cyrillic: Russian falls back to Arial Narrow.
+		Settings → Display → Font picks Inter or Arial Narrow instead. -->
+	<FontFamily name="ShortRoyaltyHanken11" virtual="true">
+		<Member alphabet="roman"><Font font="Interface\AddOns\ShortRoyalty\Media\Fonts\HankenGrotesk-Regular.ttf" height="11"/></Member>
+		<Member alphabet="korean"><Font font="Fonts\2002.TTF" height="10"/></Member>
+		<Member alphabet="simplifiedchinese"><Font font="Fonts\ARKai_C.ttf" height="10"/></Member>
+		<Member alphabet="traditionalchinese"><Font font="Fonts\arheiuhk_bd.TTF" height="10"/></Member>
+		<Member alphabet="russian"><Font font="Fonts\ARIALN.TTF" height="11"/></Member>
+	</FontFamily>
+	<FontFamily name="ShortRoyaltyHanken12" virtual="true">
+		<Member alphabet="roman"><Font font="Interface\AddOns\ShortRoyalty\Media\Fonts\HankenGrotesk-Regular.ttf" height="12"/></Member>
+		<Member alphabet="korean"><Font font="Fonts\2002.TTF" height="11"/></Member>
+		<Member alphabet="simplifiedchinese"><Font font="Fonts\ARKai_C.ttf" height="11"/></Member>
+		<Member alphabet="traditionalchinese"><Font font="Fonts\arheiuhk_bd.TTF" height="11"/></Member>
+		<Member alphabet="russian"><Font font="Fonts\ARIALN.TTF" height="12"/></Member>
+	</FontFamily>
+	<FontFamily name="ShortRoyaltyHanken13" virtual="true">
+		<Member alphabet="roman"><Font font="Interface\AddOns\ShortRoyalty\Media\Fonts\HankenGrotesk-Regular.ttf" height="13"/></Member>
+		<Member alphabet="korean"><Font font="Fonts\2002.TTF" height="12"/></Member>
+		<Member alphabet="simplifiedchinese"><Font font="Fonts\ARKai_C.ttf" height="12"/></Member>
+		<Member alphabet="traditionalchinese"><Font font="Fonts\arheiuhk_bd.TTF" height="12"/></Member>
+		<Member alphabet="russian"><Font font="Fonts\ARIALN.TTF" height="13"/></Member>
+	</FontFamily>
+	<FontFamily name="ShortRoyaltyHanken15" virtual="true">
+		<Member alphabet="roman"><Font font="Interface\AddOns\ShortRoyalty\Media\Fonts\HankenGrotesk-Regular.ttf" height="15"/></Member>
+		<Member alphabet="korean"><Font font="Fonts\2002.TTF" height="14"/></Member>
+		<Member alphabet="simplifiedchinese"><Font font="Fonts\ARKai_C.ttf" height="14"/></Member>
+		<Member alphabet="traditionalchinese"><Font font="Fonts\arheiuhk_bd.TTF" height="14"/></Member>
+		<Member alphabet="russian"><Font font="Fonts\ARIALN.TTF" height="15"/></Member>
+	</FontFamily>
+	<FontFamily name="ShortRoyaltyHanken20" virtual="true">
+		<Member alphabet="roman"><Font font="Interface\AddOns\ShortRoyalty\Media\Fonts\HankenGrotesk-Regular.ttf" height="20"/></Member>
+		<Member alphabet="korean"><Font font="Fonts\2002.TTF" height="19"/></Member>
+		<Member alphabet="simplifiedchinese"><Font font="Fonts\ARKai_C.ttf" height="19"/></Member>
+		<Member alphabet="traditionalchinese"><Font font="Fonts\arheiuhk_bd.TTF" height="19"/></Member>
+		<Member alphabet="russian"><Font font="Fonts\ARIALN.TTF" height="20"/></Member>
+	</FontFamily>
+	<FontFamily name="ShortRoyaltyHankenBold11" virtual="true">
+		<Member alphabet="roman"><Font font="Interface\AddOns\ShortRoyalty\Media\Fonts\HankenGrotesk-SemiBold.ttf" height="11"/></Member>
+		<Member alphabet="korean"><Font font="Fonts\2002.TTF" height="10"/></Member>
+		<Member alphabet="simplifiedchinese"><Font font="Fonts\ARKai_C.ttf" height="10"/></Member>
+		<Member alphabet="traditionalchinese"><Font font="Fonts\arheiuhk_bd.TTF" height="10"/></Member>
+		<Member alphabet="russian"><Font font="Fonts\ARIALN.TTF" height="11"/></Member>
+	</FontFamily>
+	<FontFamily name="ShortRoyaltyHankenBold12" virtual="true">
+		<Member alphabet="roman"><Font font="Interface\AddOns\ShortRoyalty\Media\Fonts\HankenGrotesk-SemiBold.ttf" height="12"/></Member>
+		<Member alphabet="korean"><Font font="Fonts\2002.TTF" height="11"/></Member>
+		<Member alphabet="simplifiedchinese"><Font font="Fonts\ARKai_C.ttf" height="11"/></Member>
+		<Member alphabet="traditionalchinese"><Font font="Fonts\arheiuhk_bd.TTF" height="11"/></Member>
+		<Member alphabet="russian"><Font font="Fonts\ARIALN.TTF" height="12"/></Member>
+	</FontFamily>
+	<FontFamily name="ShortRoyaltyHankenBold13" virtual="true">
+		<Member alphabet="roman"><Font font="Interface\AddOns\ShortRoyalty\Media\Fonts\HankenGrotesk-SemiBold.ttf" height="13"/></Member>
+		<Member alphabet="korean"><Font font="Fonts\2002.TTF" height="12"/></Member>
+		<Member alphabet="simplifiedchinese"><Font font="Fonts\ARKai_C.ttf" height="12"/></Member>
+		<Member alphabet="traditionalchinese"><Font font="Fonts\arheiuhk_bd.TTF" height="12"/></Member>
+		<Member alphabet="russian"><Font font="Fonts\ARIALN.TTF" height="13"/></Member>
+	</FontFamily>
+	<!-- Display face (v0.18.0: Michroma, SIL OFL, Media/Fonts/Michroma-OFL.txt),
+		declared here so the game loads the file when the addon loads.
+		Calling SetFont with a file the client hasn't loaded yet can fail the
+		first time (owner's /sr debug on 6 Nov 2026). Sizes match Theme.TYPE's
+		display roles. -->
+	<Font name="ShortRoyaltyDisplay11" font="Interface\AddOns\ShortRoyalty\Media\Fonts\Michroma-Regular.ttf" height="11"/>
+	<Font name="ShortRoyaltyDisplay15" font="Interface\AddOns\ShortRoyalty\Media\Fonts\Michroma-Regular.ttf" height="15"/>
+	<Font name="ShortRoyaltyDisplay19" font="Interface\AddOns\ShortRoyalty\Media\Fonts\Michroma-Regular.ttf" height="19"/>
+	<Font name="ShortRoyaltyDisplay30" font="Interface\AddOns\ShortRoyalty\Media\Fonts\Michroma-Regular.ttf" height="30"/>
+	<Font name="ShortRoyaltyDisplay40" font="Interface\AddOns\ShortRoyalty\Media\Fonts\Michroma-Regular.ttf" height="40"/>
 </Ui>

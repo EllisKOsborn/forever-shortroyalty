@@ -169,7 +169,35 @@ const TEXTURES = {
   dot: [16, [circle(8, 8, 6, WHITE)]],
   ring: [32, [ring(16, 16, 13, 2.5, WHITE)]],
   star: [16, [poly(starPts, WHITE)]],
+  // v0.18.0: the primary button's cut corner. The top-left half of the box is
+  // filled: laid on the button's bottom-right corner, the rest shows through.
+  cut: [16, [poly([[0, 0], [16, 0], [0, 16]], WHITE)]],
 };
+
+// v0.18.0 glass sheen: white whose alpha slopes along a 118-degree line (as
+// CSS measures it), drawn for the sidebar's 184 x 600 so the angle holds once
+// the game stretches the square texture over it. Full alpha at the top-left
+// corner, 0.31 at 30 % of the way, clear from 31 %; then a faint streak
+// around 52 %. The game multiplies it by Theme.ALPHA.sheen.
+function sheen(size) {
+  const W = 184, H = 600, A = (118 * Math.PI) / 180;
+  const dx = Math.sin(A), dy = -Math.cos(A), L = Math.abs(W * dx) + Math.abs(H * dy);
+  const px = Buffer.alloc(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const tx = ((x + 0.5) / size) * W - W / 2, ty = ((y + 0.5) / size) * H - H / 2;
+      const t = 0.5 + (tx * dx + ty * dy) / L;
+      let a = 0;
+      if (t < 0.3) a = 1 - (t / 0.3) * (1 - 0.31);
+      else if (t < 0.31) a = 0.31 * (1 - (t - 0.3) / 0.01);
+      const streak = t > 0.46 && t < 0.6 ? 0.31 * (t < 0.52 ? (t - 0.46) / 0.06 : 1 - (t - 0.52) / 0.08) : 0;
+      a = Math.max(a, streak);
+      const i = (y * size + x) * 4;
+      px[i] = 255; px[i + 1] = 255; px[i + 2] = 255; px[i + 3] = Math.round(a * 255);
+    }
+  }
+  return px;
+}
 
 fs.mkdirSync(TGA_DIR, { recursive: true });
 fs.mkdirSync(PNG_DIR, { recursive: true });
@@ -179,6 +207,13 @@ const scale = (s, k) => ({ ...s, hit: (x, y) => s.hit(x / k, y / k) });
   const k = 8, px = render(64 * k, crest.map((s) => scale(s, k)));
   writePNG(path.join(PNG_DIR, "crest-large.png"), 64 * k, px);
   console.log("wrote crest-large 512x512 (PNG only)");
+}
+
+{
+  const px = sheen(256);
+  writeTGA(path.join(TGA_DIR, "sheen.tga"), 256, px);
+  writePNG(path.join(PNG_DIR, "sheen.png"), 256, px);
+  console.log("wrote sheen 256x256");
 }
 
 for (const [name, [size, shapes]] of Object.entries(TEXTURES)) {

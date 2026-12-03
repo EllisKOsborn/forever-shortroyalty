@@ -2,6 +2,9 @@
 -- sync status at the bottom) and the page on the right (its title, one
 -- sentence saying what it's for, the reminder bar when there is one, and
 -- the page itself). Built lazily the first time it is opened.
+-- v0.18.0: one sheet of glass over the window. The sidebar is its
+-- brightest part (a plum gradient, a diagonal sheen, lit edges); the page
+-- has a fainter wash of the same plum and sheen at the top.
 local _, SK = ...
 
 local Main = SK:NewModule("MainFrame")
@@ -68,15 +71,72 @@ end
 function Main.ApplyLook()
 	local s = SK.DB and SK.DB.settings
 	if not s then return end
-	Theme.body = (s.font == "narrow") and "narrow" or "inter"
 	-- v0.15.0: before any page is built (pages lay out from this width).
 	Theme.SetWidth(s.window.width or "normal")
-	Theme.SetAccent(s.accent or "pink", SK.Compat.PlayerClassRGB())
+	Theme.body = Theme.BODY_NAMES[s.font] and s.font or "hanken"
+	Theme.SetAccent(s.accent or Theme.ACCENT_DEFAULT, SK.Compat.PlayerClassRGB())
 end
 
 function Main:OnInit() Main.ApplyLook() end
 -- The class colour is only known once the player is in the world.
-function Main:OnLogin() Theme.SetAccent(SK.DB.settings.accent or "pink", SK.Compat.PlayerClassRGB()) end
+function Main:OnLogin() Theme.SetAccent(SK.DB.settings.accent or Theme.ACCENT_DEFAULT, SK.Compat.PlayerClassRGB()) end
+
+-- v0.18.0 glass. The sidebar: a vertical gradient (lighter at the top),
+-- the diagonal sheen texture, a faint pink glow rising from the bottom, a
+-- lit right edge fading down and a lit top edge.
+function Main.SideGlass(side)
+	local g = {}
+	g.base = side:CreateTexture(nil, "BACKGROUND", nil, -8)
+	g.base:SetAllPoints()
+	Theme.Gradient(g.base, "VERTICAL", { "glassTop" }, { "glassMid" })
+	-- The lower 55 % fades on to the darkest tone.
+	g.low = side:CreateTexture(nil, "BACKGROUND", nil, -7)
+	g.low:SetPoint("BOTTOMLEFT")
+	g.low:SetPoint("BOTTOMRIGHT")
+	g.low:SetHeight(math.floor(S.window[2] * 0.55))
+	Theme.Gradient(g.low, "VERTICAL", { "glassMid", 0 }, { "glassBottom" })
+	g.glow = side:CreateTexture(nil, "BACKGROUND", nil, -6)
+	g.glow:SetPoint("BOTTOMLEFT")
+	g.glow:SetPoint("BOTTOMRIGHT")
+	g.glow:SetHeight(math.floor(S.window[2] * 0.3))
+	Theme.Gradient(g.glow, "VERTICAL", { "glassTint", 0 }, { "glassTint", Theme.ALPHA.glow })
+	g.sheen = side:CreateTexture(nil, "BACKGROUND", nil, -5)
+	g.sheen:SetAllPoints()
+	g.sheen:SetTexture(Theme.TEX.sheen)
+	g.sheen:SetVertexColor(Theme.RGB("glassLight"))
+	g.sheen:SetAlpha(Theme.ALPHA.sheen)
+	g.right = side:CreateTexture(nil, "BORDER")
+	g.right:SetPoint("TOPRIGHT")
+	g.right:SetPoint("BOTTOMRIGHT")
+	g.right:SetWidth(Theme.BORDER.hairline)
+	Theme.Gradient(g.right, "VERTICAL", { "glassTint", Theme.ALPHA.edgeHi }, { "glassTint", 0 })
+	g.top = side:CreateTexture(nil, "BORDER")
+	g.top:SetPoint("TOPLEFT")
+	g.top:SetPoint("TOPRIGHT")
+	g.top:SetHeight(Theme.BORDER.hairline)
+	Theme.Solid(g.top, "glassLight", Theme.ALPHA.edge)
+	side.glass = g
+	return g
+end
+
+-- The page's share of the glass: the same plum, fainter, fading into the
+-- window ground by 62 % of the height, and the sheen carried across.
+function Main.PageGlass(f)
+	local g = {}
+	g.wash = f:CreateTexture(nil, "BACKGROUND", nil, 1)
+	g.wash:SetPoint("TOPLEFT", S.sidebar, -1)
+	g.wash:SetPoint("TOPRIGHT", -1, -1)
+	g.wash:SetHeight(math.floor(S.window[2] * 0.62))
+	Theme.Gradient(g.wash, "VERTICAL", { "glassPage" }, { "glassPage", 0 })
+	g.sheen = f:CreateTexture(nil, "BACKGROUND", nil, 2)
+	g.sheen:SetPoint("TOPLEFT", S.sidebar, -1)
+	g.sheen:SetPoint("BOTTOMRIGHT", -1, 1)
+	g.sheen:SetTexture(Theme.TEX.sheen)
+	g.sheen:SetVertexColor(Theme.RGB("glassLight"))
+	g.sheen:SetAlpha(Theme.ALPHA.pageSheen)
+	f.glass = g
+	return g
+end
 
 local function dragHandle(frame, f)
 	frame:EnableMouse(true)
@@ -98,6 +158,7 @@ function Main:Build()
 	f:EnableMouse(true)
 	f:Hide()
 	Theme.Panel(f, { bg = "void", border = "line" })
+	Main.PageGlass(f)
 	tinsert(UISpecialFrames, self.FRAME_NAME) -- Esc closes it (instantly)
 	self.frame = f
 	self:ApplyScale()
@@ -109,14 +170,7 @@ function Main:Build()
 	side:SetPoint("TOPLEFT", 1, -1)
 	side:SetPoint("BOTTOMLEFT", 1, 1)
 	side:SetWidth(S.sidebar - 1)
-	side.bg = side:CreateTexture(nil, "BACKGROUND")
-	side.bg:SetAllPoints()
-	Theme.Solid(side.bg, "side")
-	local edge = side:CreateTexture(nil, "BORDER")
-	edge:SetPoint("TOPRIGHT")
-	edge:SetPoint("BOTTOMRIGHT")
-	edge:SetWidth(Theme.BORDER.hairline)
-	Theme.Solid(edge, "line")
+	Main.SideGlass(side)
 	f.side = side
 
 	-- Crest and name (a drag handle).
@@ -128,13 +182,13 @@ function Main:Build()
 	f.titleBar = brand
 	local crest = brand:CreateTexture(nil, "ARTWORK")
 	crest:SetSize(S.crest, S.crest)
-	crest:SetPoint("TOPLEFT", SP.l - 1, -SP.l)
+	crest:SetPoint("TOPLEFT", SP.l, -SP.l)
 	crest:SetTexture(Theme.TEX.crest)
 	f.crest = crest
 	local title = Theme.Text(brand, "brand", "text")
-	title:SetPoint("LEFT", crest, "RIGHT", SP.s + SP.xxs, 0)
+	title:SetPoint("LEFT", crest, "RIGHT", SP.m, 0)
 	title:SetText("SHORT\nROYALTY")
-	title:SetSpacing(1)
+	title:SetSpacing(3)
 	f.title = title
 
 	-- Sections
@@ -143,8 +197,8 @@ function Main:Build()
 	for _, g in ipairs(Main.GROUPS) do
 		if g.title then
 			local label = Theme.Text(side, "label", "faint")
-			label:SetPoint("TOPLEFT", SP.l, -y - SP.s)
-			label:SetText(g.title:upper())
+			label:SetPoint("TOPLEFT", SP.l + SP.xs, -y - SP.s)
+			label:SetText(g.title)
 			y = y + SP.l + SP.s + SP.xs
 		else
 			y = y + SP.m
@@ -166,7 +220,9 @@ function Main:Build()
 	status:SetPoint("BOTTOMRIGHT", 0, 0)
 	status:SetHeight(S.pageHead - SP.xs)
 	status:EnableMouse(true)
-	local rule = Theme.Rule(status, "rule")
+	local rule = status:CreateTexture(nil, "BORDER")
+	rule:SetHeight(Theme.BORDER.hairline)
+	Theme.Solid(rule, "glassLight", Theme.ALPHA.edge)
 	rule:SetPoint("TOPLEFT")
 	rule:SetPoint("TOPRIGHT")
 	local dot = status:CreateTexture(nil, "ARTWORK")
@@ -203,9 +259,9 @@ function Main:Build()
 	dragHandle(head, f)
 	f.head = head
 	f.pageTitle = Theme.Text(head, "page", "text")
-	f.pageTitle:SetPoint("TOPLEFT", SP.l, -SP.l + 1)
+	f.pageTitle:SetPoint("TOPLEFT", SP.l, -SP.l - SP.xxs)
 	f.desc = Theme.Text(head, "small", "dim")
-	f.desc:SetPoint("TOPLEFT", f.pageTitle, "BOTTOMLEFT", 0, -SP.xs)
+	f.desc:SetPoint("TOPLEFT", f.pageTitle, "BOTTOMLEFT", 0, -SP.s)
 	f.desc:SetPoint("RIGHT", -(S.control + SP.l + SP.s), 0)
 	f.desc:SetWordWrap(false)
 	local close = W.CloseButton(head, function() Main:Close() end)

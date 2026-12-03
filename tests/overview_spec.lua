@@ -212,7 +212,7 @@ describe("v0.2.2 Overview tab", function()
 		local stats = SK.OverviewTab.stats.stats
 		assert.equal(4, #stats)
 		assert.equal("2", stats[1].figure)
-		assert.equal("/ 2", stats[3].suffix)
+		assert.equal("/2", stats[3].suffix)
 	end)
 
 	it("lists milestones with no button that types into chat (v0.9.2)", function()

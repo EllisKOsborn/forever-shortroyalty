@@ -25,8 +25,8 @@ local DEFAULTS = {
 		welcomed = false,                         -- first-load welcome line shown (v0.3.1)
 		seen = {},                                -- tabs looked at, for "Getting started" (v0.3.1)
 		onboarding = { hidden = false },          -- "Getting started" card hidden by the player (v0.3.1)
-		accent = "pink",                          -- v0.6.0 accent colour: pink, gold or class
-		font = "inter",                           -- v0.6.0 body font: inter or narrow (after a reload)
+		accent = "gold",                          -- v0.6.0 accent colour: gold, pink or class (v0.18.0: gold by default)
+		font = "hanken",                          -- body font: hanken, inter or narrow (after a reload; v0.18.0: hanken)
 		settingsView = "general",                 -- v0.6.0 Settings page tab: general or advanced
 		wordsView = "daily",                      -- v0.7.0 Short Words page tab: daily or free
 		wordsBoard = "today",                     -- v0.7.0 Short Words leaderboard: today or all
@@ -75,6 +75,15 @@ local function migrate(db)
 	if type(db.away) == "table" and type(db.away.w) == "table" and next(db.away.w) then
 		db.away.w = {}
 		db.away.u = time()
+	end
+	-- v0.18.0 redesign: the new look's defaults (gold, Hanken Grotesk) once,
+	-- for everyone still on the old defaults (pink, Inter). Pink and Inter
+	-- stay in Settings for anyone who wants them back.
+	local s = db.settings
+	if type(s) == "table" and not s.look18 then
+		if s.accent == "pink" then s.accent = "gold" end
+		if s.font == "inter" then s.font = "hanken" end
+		s.look18 = true
 	end
 	db.schema = SK.SCHEMA
 end
