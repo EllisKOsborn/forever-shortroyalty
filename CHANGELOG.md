@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.17.0 (not released yet): roll-outs the officers' way
+## v0.17.0 (3 Dec 2026): roll-outs the officers' way
 
 From the officers' "How I use Gargul" notes (25 Nov) and the owner's
 answers (3 Dec). Then the rest of that plan (owner: "Can you build it all
