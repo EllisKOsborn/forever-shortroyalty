@@ -1,5 +1,38 @@
 # Changelog
 
+## v0.17.0 (not released yet): roll-outs the officers' way
+
+From the officers' "How I use Gargul" notes (25 Nov) and the owner's
+answers (3 Dec). Loot page, officers:
+
+- **Main spec and off spec rolls.** `/roll` is MS, `/roll 99` is OS. The
+  order is MS with a reserve, MS, OS with a reserve, OS. Points are added
+  to **MS rolls only**. Winning on an OS roll still sets that item's points
+  to 0.
+- **Rolling twice:** only the first roll counts; a second shows as
+  "Name [2]" (greyed). Rolls of other ranges show as "Not 100 / 99".
+- **Start / Stop with a roll timer** (10 seconds; Rules → Rolling). Start
+  sends a raid warning "Roll for Deathbringer: /roll for MS or /roll 99 for
+  OS. 10 seconds." (raid chat if you aren't lead or assist) and who
+  reserved it. Rolls after the time is up don't count ("Too late").
+- **Post results** in raid chat, best first, the way the guild asked:
+  "Bob rolls 90 + 40 = 130 (MS, SR)": the roll, the bonus points, the
+  total. Up to 10 rolls, then "and N more"; long lists go out as a few
+  messages. Stop posts them too. **Award** says "Deathbringer goes to Bob:
+  90 + 40 = 130 (MS, SR)."
+- **Chat lines go out on the button press.** If the game refuses (or you
+  switch it off in Rules → Rolling), each line is typed into the chat box
+  for you to press Enter; "Next chat line" types the next one. Never during
+  a boss fight.
+- **Alt-click an item** in your bags, the loot window or a chat link to roll
+  it out on tonight's Loot night.
+- **History → Loot:** what was given, with the winning roll; hover a win for
+  the best 10 rolls. Search by player or item, and **Copy loot** gives it as
+  plain text (date, raid, item, winner, roll). Older versions keep the win
+  without the rolls.
+- `/sr debug`: a "Roll-outs" line (chat lines sent, refused or blocked, and
+  whether Alt-click is hooked).
+
 ## v0.16.8 (25 Nov 2026): dungeon groups (UBRS), Raider check
 
 - **Anyone can make a dungeon group for Upper Blackrock Spire** (10 players,

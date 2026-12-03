@@ -32,13 +32,45 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
-- **Gargul review (3 Dec, plan only, waiting on the owner):** officers'
-  "How I use Gargul" doc + owner's ask (raid chat "Name rolls 100 + 20 =
-  120": roll + bonus = total) → `docs/proposals/gargul-officers-review.md`
-  (MS/OS tiers, roll timer, [2] rolls, raiders' roll bar, history + Copy,
-  master loot or trade helper; 6 questions). API check: `SendChatMessage`,
-  `SetLootMethod`, `C_SecureTransfer.AcceptTrade` have restrictions;
-  `RandomRoll`, `InitiateTrade`, `CheckInteractDistance` don't.
+- **v0.17.0 (not released, on the branch, built 3 Dec): roll-outs the
+  officers' way** = step 1 of `docs/proposals/gargul-officers-review.md`
+  (officers' "How I use Gargul" doc; owner's ask: raid chat "Name rolls
+  100 + 20 = 120" = roll + bonus = total). Owner's answers 3 Dec: points on
+  **MS rolls only**; an OS win resets points too; first roll counts, a
+  second shows [2]; chat "whatever you suggest" (all rolls best first, top
+  10 + "and N more", "+ 0" shown); Copy for loot history OK; they'll test
+  master loot before 9 Dec.
+  - `Reserves`: `ROLL_OS` 99, `RollSpec(lo, hi)` → "MS"/"OS"; `Rank` rows
+    get `spec`, `tier` 1-4 (MS+SR, MS, OS+SR, OS), bonus only on MS;
+    ignored rolls are `{ guid, roll, min, max, why = again|late|odd, n }`.
+    Win entries may carry `sp, ro, bo, rr` (≤ `MAX_ROLLS_KEPT` 10 `{ n, r,
+    b, s }`; `ValidWinRolls`, `FIELDS.w`; v0.16 games drop them on copy),
+    `R:Won(g, i, raidID, how)`.
+  - `LootNight`: `night.timer = { i, at, ends, stopped }`, `Start/Stop`
+    (`SK:Debounce("loottimer")`), `TimeLeft`, AddRoll `late`; texts
+    `StartText`, `PostText` (new wording), `RollText`, `ResultMessages`
+    (≤ 255 bytes each, `RESULTS_SHOWN` 10), `AwardText(name, winner, row)`,
+    `WinRecord`; `AltClick` (+ `OnLogin` hook) fires `LOOTNIGHT_SHOW`;
+    ADDON_ACTION_BLOCKED/FORBIDDEN naming SendChatMessage → `Compat.chat.blocked`.
+  - `Compat.SendChat(text, kind)` (C_ChatInfo.SendChatMessage, never in chat
+    lockdown or once blocked; counts in `Compat.chat`), `Compat.ChatBlocked`,
+    `Compat.OnItemAltClick` (hooksecurefunc HandleModifiedItemClick, Alt
+    without Shift/Ctrl; `altClickHooked`).
+  - UI `LootTab`: Start/Stop (countdown ticker), Post results / Next chat
+    line (`LT:Say(lines)`, `LT.ChatKind(state, warn, canWarn)`, queue
+    typed in with /rw /ra /p), roll list Type column + extra rows,
+    `LT.rankRows`; Rules → Rolling card (`settings.lootTimer`,
+    `lootChatDirect`; the loot-list box moved under its menu); History chip
+    **Loot**, search (`LT.histQuery`), Copy loot (`LT.LootText`,
+    `LT.WinHow`), win rolls on hover. `/sr debug` "Roll-outs" line.
+  - Tests `tests/v0170_rolls_spec.lua`; pictures loot-night/rules/history.
+    TESTING 108–113. Unverified in game: chat sent on the button press
+    (Forever marks SendChatMessage restricted), Alt-click hook.
+  - Next steps in the review: raiders' roll bar (needs a RAID addon message
+    in instances), then master loot (Award gives the item, disenchanter,
+    loot rules) or a trade helper. API check: `SendChatMessage`,
+    `SetLootMethod`, `C_SecureTransfer.AcceptTrade` have restrictions;
+    `RandomRoll`, `InitiateTrade`, `CheckInteractDistance` don't.
 - **v0.16.8 (released 25 Nov on `main`, owner: "push to main with these changes and the ready for raider stuff"; ships v0.16.7 too;
   owner: "add a change where you can create dungeon groups as well - for
   UBRS being the main one"; owner's answers: **anyone** can make one,

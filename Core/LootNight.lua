@@ -9,6 +9,7 @@
 --             drops  = { { i = itemID, at, k = kill index } }, seen in loot windows
 --             rolls  = { [itemID] = { { guid, name, roll, min, max, at } } },
 --             current = itemID being rolled for,
+--             timer  = { i = itemID, at, ends, stopped }  v0.17.0 roll timer
 --             won    = { [guid] = { [itemID] = true } },
 --             awards = { { i, g, at, id = history entry } },
 --             seen   = { [guid] = true },           in the raid group at some point
@@ -16,7 +17,7 @@
 --             saved  = history entry id once the bonus is saved }
 --
 -- Pure parts (tested): Tonight, MatchName, AddRoll, AddDrops, Where,
--- EndRows, PostText, AwardText.
+-- EndRows, PostText, AwardText, RollText, ResultMessages, StartText.
 local _, SK = ...
 
 local LN = SK:NewModule("LootNight")
@@ -27,6 +28,11 @@ LN.BEFORE = 3 * 3600       -- a raid counts as "tonight" from 3 h before its sta
 LN.AFTER = 8 * 3600        -- until 8 h after
 LN.MIN_QUALITY = 3         -- rare and better drops are listed and learned
 LN.KEEP = 10               -- nights kept on this computer
+LN.TIMER = 10              -- v0.17.0: default roll timer in seconds (officers can change it)
+LN.TIMER_MIN, LN.TIMER_MAX = 5, 60
+LN.CHAT_MAX = 255          -- one chat message
+LN.RESULTS_SHOWN = 10      -- rolls posted after a roll-out; the rest as "and N more"
+LN.NOTE = "/roll for MS or /roll 99 for OS"
 
 ---------------------------------------------------------------------------
 -- Pure helpers
@@ -70,7 +76,11 @@ function LN.AddRoll(night, guid, name, roll, lo, hi, at)
 	night.rolls[night.current] = night.rolls[night.current] or {}
 	local list = night.rolls[night.current]
 	if #list >= 80 then return false end
-	list[#list + 1] = { guid = guid, name = name, roll = roll, min = lo, max = hi, at = at }
+	-- v0.17.0: after the roll timer for this item ran out (or Stop), a roll
+	-- is shown as too late and doesn't count.
+	local t = night.timer
+	local late = t and t.i == night.current and (at > t.ends or (t.stopped and at >= t.ends)) or nil
+	list[#list + 1] = { guid = guid, name = name, roll = roll, min = lo, max = hi, at = at, late = late }
 	return true
 end
 
@@ -136,14 +146,56 @@ function LN.EndRows(night, picks, lock)
 	return rows, final
 end
 
--- Text for raid chat (typed into the chat box for the officer to send).
+-- Text for raid chat: who reserved the item, with their points.
 function LN.PostText(name, reservers)
-	if #reservers == 0 then return string.format("%s: nobody reserved it. /roll for main spec.", name) end
+	if #reservers == 0 then return string.format("%s: nobody reserved it.", name) end
 	local parts = {}
 	for _, r in ipairs(reservers) do
 		parts[#parts + 1] = r.name .. (r.points and r.points ~= 0 and (" (" .. r.points .. ")") or "")
 	end
-	return string.format("%s: reserved by %s. Reservers /roll now (roll + points wins).", name, table.concat(parts, ", "))
+	return string.format("%s: reserved by %s. Points count on MS rolls.", name, table.concat(parts, ", "))
+end
+
+-- v0.17.0: the raid warning when a roll-out starts.
+function LN.StartText(name, seconds, note)
+	return string.format("Roll for %s: %s. %d seconds.", name, note or LN.NOTE, seconds)
+end
+
+-- v0.17.0 (owner, 3 Dec): "Bob rolls 90 + 40 = 130 (MS, SR)": the real
+-- roll, the bonus points, the total. Without points: "+ 0" so every line
+-- reads the same.
+function LN.RollText(name, row)
+	return string.format("%s rolls %d + %d = %d (%s%s)", name, row.roll, row.bonus or 0, row.total or row.roll,
+		row.spec or "MS", row.reserved and ", SR" or "")
+end
+
+-- The results for raid chat, best first, as messages of at most CHAT_MAX
+-- bytes: "Stormrage Cover: Bob rolls ... ; Cat rolls ...". At most `max`
+-- rolls, then "and N more". A tie at the top says so.
+function LN.ResultMessages(itemName, rows, nameFn, max)
+	max = max or LN.RESULTS_SHOWN
+	if #rows == 0 then return { string.format("%s: nobody rolled.", itemName) } end
+	local parts = {}
+	for i, r in ipairs(rows) do
+		if i > max then break end
+		parts[#parts + 1] = LN.RollText(nameFn(r.guid), r)
+	end
+	local tail = {}
+	if #rows > max then tail[#tail + 1] = { string.format("and %d more", #rows - max), "; " } end
+	if rows[1].tie then tail[#tail + 1] = { "Tie at the top: re-roll.", ". " } end
+	local msgs, cur = {}, itemName .. ": "
+	local function push(piece, sep)
+		if #cur + #sep + #piece > LN.CHAT_MAX then
+			msgs[#msgs + 1] = cur
+			cur = piece
+		else
+			cur = cur .. (cur:sub(-2) == ": " and "" or sep) .. piece
+		end
+	end
+	for _, p in ipairs(parts) do push(p, "; ") end
+	for _, t in ipairs(tail) do push(t[1], t[2]) end
+	msgs[#msgs + 1] = cur
+	return msgs
 end
 
 -- The item tooltip line on a raid night (as Gargul shows): "Reserved by
@@ -167,8 +219,27 @@ function LN.TooltipText(st, picks, itemID, nameFn, max)
 	return string.format("Reserved by %d: %s", #list, table.concat(parts, ", "))
 end
 
-function LN.AwardText(name, winner, total)
-	return string.format("%s goes to %s%s.", name, winner, total and (" (" .. total .. ")") or "")
+-- row = the winner's roll (nil when given without a roll).
+function LN.AwardText(name, winner, row)
+	if not row then return string.format("%s goes to %s.", name, winner) end
+	return string.format("%s goes to %s: %d + %d = %d (%s%s).", name, winner, row.roll, row.bonus or 0, row.total or row.roll,
+		row.spec or "MS", row.reserved and ", SR" or "")
+end
+
+-- What a win keeps (Reserves.Won `how`): the winning roll and the best
+-- rolls with names. rows from Reserves.Rank.
+function LN.WinRecord(winnerGUID, rows, nameFn)
+	local how, rr = {}, {}
+	for _, r in ipairs(rows) do
+		if #rr < R.MAX_ROLLS_KEPT then
+			local n = tostring(nameFn(r.guid) or "?"):gsub("[|%c]", ""):sub(1, R.MAX_NAME)
+			if n == "" then n = "?" end
+			rr[#rr + 1] = { n = n, r = r.roll, b = r.bonus or 0, s = r.spec or "MS" }
+		end
+		if r.guid == winnerGUID then how.sp, how.ro, how.bo = r.spec or "MS", r.roll, r.bonus or 0 end
+	end
+	if #rr > 0 then how.rr = rr end
+	return how
 end
 
 ---------------------------------------------------------------------------
@@ -281,11 +352,67 @@ function LN:AddItem(raidID, itemID)
 	self:Changed()
 end
 
+-- v0.17.0: the roll timer. Start: the item is rolled for, rolls count
+-- until `seconds` from now; Stop (or the time running out) ends it.
+function LN:Start(raidID, itemID, seconds)
+	local night = self:Night(raidID, true)
+	if not night or not R.IsItem(itemID) then return nil end
+	local now = Compat.Now()
+	night.current = itemID
+	local t = { i = itemID, at = now, ends = now + seconds }
+	night.timer = t
+	SK:Debounce("loottimer", seconds, function()
+		if night.timer == t and not t.stopped then
+			t.stopped = true
+			self:Changed()
+			SK:Fire("LOOTNIGHT_TIMEUP", itemID)
+		end
+	end)
+	self:Changed()
+	return t
+end
+
+function LN:Stop(raidID)
+	local night = self:Night(raidID, false)
+	local t = night and night.timer
+	if not t or t.stopped then return nil end
+	t.stopped = true
+	t.ends = math.min(t.ends, Compat.Now())
+	self:Changed()
+	return t
+end
+
+-- Seconds left on the running timer for this night's current item, or nil.
+function LN.TimeLeft(night, now)
+	local t = night and night.timer
+	if not t or t.stopped or t.i ~= night.current then return nil end
+	return math.max(0, t.ends - now)
+end
+
+-- v0.17.0: an officer Alt-clicks an item (bags, loot window, a chat link):
+-- tonight's Loot night rolls for it. Returns true if it was taken.
+function LN:AltClick(itemID)
+	if not Board.OfficerView() or not R.IsItem(itemID) then return false end
+	local ev = LN.Tonight(Board:Get(), Compat.Now())
+	local night = ev and self:Night(ev.id, true)
+	if not night then return false end
+	local known = false
+	for _, d in ipairs(night.drops) do if d.i == itemID then known = true end end
+	if known then self:Select(ev.id, itemID) else self:AddItem(ev.id, itemID) end
+	SK:Fire("LOOTNIGHT_SHOW", itemID)
+	return true
+end
+
+function LN:OnLogin()
+	Compat.OnItemAltClick(function(itemID) LN:AltClick(itemID) end)
+end
+
 -- Gives an item: records the win (points to 0) for everyone to see.
-function LN:Award(raidID, itemID, guid)
+-- how (v0.17.0, optional) = LN.WinRecord(...): the rolls kept with it.
+function LN:Award(raidID, itemID, guid, how)
 	local night = self:Night(raidID, true)
 	if not night then return nil, "no raid" end
-	local e, why = R:Won(guid, itemID, raidID)
+	local e, why = R:Won(guid, itemID, raidID, how)
 	if not e then return nil, why end
 	night.won[guid] = night.won[guid] or {}
 	night.won[guid][itemID] = true
@@ -324,3 +451,13 @@ end
 SK:RegisterEvent("CHAT_MSG_SYSTEM", function(_, msg) LN:OnRoll(msg) end)
 SK:RegisterEvent("LOOT_OPENED", function() LN:OnLootOpened() end)
 SK:RegisterEvent("ENCOUNTER_END", function(_, id, name, _, _, success) LN:OnEncounterEnd(id, name, success) end)
+
+-- v0.17.0: if the game ever blocks our raid chat lines, type them into the
+-- chat box for the rest of the session (Compat.SendChat checks the flag).
+local function blocked(_, addon, fnName)
+	if addon == SK.ADDON_NAME and Compat.ChatBlocked(fnName) then
+		SK:Print("The game blocked Short Royalty's raid chat line: from now on lines are typed into the chat box for you to send.")
+	end
+end
+SK:RegisterEvent("ADDON_ACTION_BLOCKED", blocked)
+SK:RegisterEvent("ADDON_ACTION_FORBIDDEN", blocked)

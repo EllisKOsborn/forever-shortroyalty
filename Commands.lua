@@ -494,6 +494,11 @@ function Commands.ReserveLines()
 	add("Loot method: %s   roll text: %q   loot window calls: %s",
 		tostring(Compat.LootMethodName() or "not in a group"), tostring(_G.RANDOM_ROLL_RESULT),
 		yesno(_G.GetNumLootItems ~= nil and _G.GetLootSlotLink ~= nil))
+	-- v0.17.0: do raid chat lines go out on the button press, and is Alt-click hooked?
+	local chat = Compat.chat or {}
+	add("Roll-outs (v0.17.0): chat lines sent %d, refused %d, blocked by the game: %s, send setting: %s, Alt-click hooked: %s",
+		chat.sent or 0, chat.failed or 0, yesno(chat.blocked), SK.DB.settings.lootChatDirect ~= false and "send" or "type in",
+		yesno(Compat.altClickHooked))
 	add("Reserved-by tooltip lines (same switch as the guild lines): %s", yesno(SK.DB.settings.craftTooltips))
 	local ej = Compat.JournalState()
 	local counts = {}

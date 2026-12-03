@@ -986,6 +986,52 @@ function Compat.OpenChat(text)
 	return false
 end
 
+-- v0.17.0: send one chat line ("RAID", "RAID_WARNING", "PARTY") on an
+-- officer's button press. Forever lists C_ChatInfo.SendChatMessage with
+-- restrictions (HasRestrictions in ChatInfoDocumentation), so this never
+-- sends during chat lockdown (boss fights) or after the game blocked it
+-- once this session (ADDON_ACTION_BLOCKED / FORBIDDEN naming it); then
+-- the caller types the line into the chat box instead (OpenChat).
+-- Returns true if handed to the game.
+Compat.chat = { sent = 0, failed = 0, blocked = false }
+function Compat.SendChat(text, kind)
+	if type(text) ~= "string" or text == "" or #text > 255 or text:find("[%c]") then return false end
+	if Compat.chat.blocked or Compat.InChatLockdown() then return false end
+	local fn = has("C_ChatInfo", "SendChatMessage") and C_ChatInfo.SendChatMessage or SendChatMessage
+	if type(fn) ~= "function" then return false end
+	local ok = pcall(fn, text, kind)
+	if ok then Compat.chat.sent = Compat.chat.sent + 1 else Compat.chat.failed = Compat.chat.failed + 1 end
+	return ok
+end
+
+-- Called with the blocked function's name (from the events below).
+function Compat.ChatBlocked(fnName)
+	if type(fnName) == "string" and fnName:find("SendChatMessage", 1, true) then
+		Compat.chat.blocked = true
+		return true
+	end
+	return false
+end
+
+-- v0.17.0: fn(itemID) when an item is Alt-clicked (no Shift or Ctrl) in
+-- the bags, the loot window or a chat link. All of these call the global
+-- HandleModifiedItemClick (Blizzard_ItemButton/Mainline/
+-- ItemButtonTemplate.lua; LootFrame.lua, ContainerFrame.lua, ItemRef.lua
+-- in Forever's source); hooksecurefunc runs after it and taints nothing.
+function Compat.OnItemAltClick(fn)
+	if not hooksecurefunc or type(HandleModifiedItemClick) ~= "function" then return false end
+	hooksecurefunc("HandleModifiedItemClick", function(link)
+		if type(link) ~= "string" or Compat.IsSecret(link) then return end
+		local alt = IsAltKeyDown and IsAltKeyDown()
+		local other = (IsShiftKeyDown and IsShiftKeyDown()) or (IsControlKeyDown and IsControlKeyDown())
+		if not alt or other then return end
+		local id = tonumber(link:match("|Hitem:(%d+)") or "")
+		if id then fn(id) end
+	end)
+	Compat.altClickHooked = true
+	return true
+end
+
 ---------------------------------------------------------------------------
 -- Item tooltips: TooltipDataProcessor (Blizzard_SharedXMLGame/Tooltip/
 -- TooltipDataHandler.lua) with Enum.TooltipDataType.Item (= 0 in

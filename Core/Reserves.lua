@@ -58,7 +58,10 @@ R.MAX_ENTRIES = 20000     -- about 10 years of weekly raids with room to spare
 R.MAX_GRANTS = 80         -- characters in one night bonus (40-player raid + bench)
 R.MAX_REASON = 80         -- characters in a reason
 R.MAX_FUTURE = 300        -- an entry dated more than 5 minutes ahead is refused
-R.ROLL_MAX = 100          -- only /roll 1-100 counts
+R.ROLL_MAX = 100          -- /roll (1-100) = main spec (MS)
+R.ROLL_OS = 99            -- v0.17.0: /roll 99 (1-99) = off spec (OS)
+R.MAX_ROLLS_KEPT = 10     -- v0.17.0: rolls saved with a win (History, Copy)
+R.MAX_NAME = 40           -- a roller's name saved with a win
 R.MAX_PICKS = 8           -- reserves per player per raid can be set up to this
 
 R.KIND_NAME = { n = "Night bonus", w = "Won", a = "Changed by hand", m = "Moved", s = "Bonus changed",
@@ -76,6 +79,30 @@ local function guid(v) return str(v, 64) end
 local function reason(v) return v == nil or (type(v) == "string" and #v <= R.MAX_REASON and not v:find("[|%c]")) end
 
 R.IsItem = item
+
+-- v0.17.0: a win may carry how it was won (all optional; v0.16.x games
+-- keep them as extra fields): sp = "MS" | "OS", ro = the roll, bo = the
+-- points added, rr = up to MAX_ROLLS_KEPT rolls { n = name, r, b, s }.
+local function spec(v) return v == "MS" or v == "OS" end
+local function rollN(v) return int(v) and v >= 1 and v <= R.ROLL_MAX end
+local function points(v) return int(v) and v >= 0 and v <= 10000000 end
+local function rname(v) return str(v, R.MAX_NAME) and not v:find("[|%c]") end
+function R.ValidWinRolls(e)
+	if e.sp ~= nil and not spec(e.sp) then return false end
+	if e.ro ~= nil and not rollN(e.ro) then return false end
+	if e.bo ~= nil and not points(e.bo) then return false end
+	if e.rr ~= nil then
+		if type(e.rr) ~= "table" then return false end
+		local n = 0
+		for k2, r in pairs(e.rr) do
+			n = n + 1
+			if n > R.MAX_ROLLS_KEPT or not int(k2) or k2 < 1 or k2 > R.MAX_ROLLS_KEPT or type(r) ~= "table" then return false end
+			if not rname(r.n) or not rollN(r.r) or not points(r.b) or not spec(r.s) then return false end
+		end
+		if n ~= #e.rr then return false end
+	end
+	return true
+end
 
 -- Returns ok, why.
 function R.ValidEntry(e, now)
@@ -100,6 +127,7 @@ function R.ValidEntry(e, now)
 		end
 	elseif k == "w" then
 		if not guid(e.g) or not item(e.i) or (e.e ~= nil and not str(e.e, 80)) then return false, "bad win" end
+		if not R.ValidWinRolls(e) then return false, "bad win" end
 	elseif k == "a" then
 		if not guid(e.g) or not item(e.i) or not int(e.d) or e.d == 0 or math.abs(e.d) > R.MAX_ADJUST then
 			return false, "bad change"
@@ -128,7 +156,7 @@ end
 
 -- Copies only the fields its kind uses (nothing extra is stored or passed on).
 local FIELDS = {
-	n = { "e", "b", "g" }, w = { "g", "i", "e" }, a = { "g", "i", "d", "r" },
+	n = { "e", "b", "g" }, w = { "g", "i", "e", "sp", "ro", "bo", "rr" }, a = { "g", "i", "d", "r" },
 	m = { "g", "i", "g2", "i2", "d", "all", "r" }, s = { "b" }, p = { "raid", "n" }, l = { "raid", "i" }, x = { "x", "r" },
 }
 local function deep(v)
@@ -343,38 +371,54 @@ end
 ---------------------------------------------------------------------------
 -- The night (pure)
 ---------------------------------------------------------------------------
--- Who wins an item. rolls = list of { guid, roll, min, max } in the order
--- they were rolled; picks = { [guid] = { [itemID] = reserves on it (or true = 1) } };
--- st = Replay state. Only the first 1-100 roll of each character counts.
--- Reservers of this item always come first, by roll + their points on it;
--- then everyone else by roll. Equal totals: more points wins; equal
--- totals and points: tie (re-roll). Returns rows (best first), each
--- { guid, roll, bonus, total, reserved, tie }, and the ignored rolls.
+-- Who wins an item. rolls = list of { guid, roll, min, max, late } in the
+-- order they were rolled; picks = { [guid] = { [itemID] = reserves on it
+-- (or true = 1) } }; st = Replay state.
+-- v0.17.0 (the officers' Gargul rules, 3 Dec): /roll (1-100) is main spec,
+-- /roll 99 (1-99) off spec. Order: MS with a reserve on this item, MS,
+-- OS with a reserve, OS. Points count on MS rolls only (owner, 3 Dec);
+-- within a group the highest roll + points wins; equal totals: more
+-- points; equal totals and points: tie (re-roll). Each character's first
+-- MS/OS roll counts; a later one is shown as [2] and doesn't (owner: OK).
+-- Returns rows (best first), each { guid, roll, bonus, total, reserved,
+-- spec = "MS" | "OS", tier 1-4, tie }, and the rolls that don't count,
+-- each { guid, roll, min, max, why = "again" | "late" | "odd", n = which
+-- roll of theirs (2, 3, ...) }.
+function R.RollSpec(lo, hi)
+	if lo ~= 1 then return nil end
+	if hi == R.ROLL_MAX then return "MS" elseif hi == R.ROLL_OS then return "OS" end
+	return nil
+end
+
 function R.Rank(itemID, rolls, picks, st)
-	local rows, seen, ignored = {}, {}, {}
+	local rows, seen, ignored, count = {}, {}, {}, {}
 	for _, r in ipairs(rolls) do
-		if type(r) == "table" and guid(r.guid) and int(r.roll) and r.min == 1 and r.max == R.ROLL_MAX
-			and r.roll >= 1 and r.roll <= R.ROLL_MAX and not seen[r.guid] then
+		if type(r) == "table" and guid(r.guid) then count[r.guid] = (count[r.guid] or 0) + 1 end
+		local sp = type(r) == "table" and R.RollSpec(r.min, r.max)
+		local ok = sp and guid(r.guid) and int(r.roll) and r.roll >= 1 and r.roll <= r.max
+		if ok and not seen[r.guid] and not r.late then
 			seen[r.guid] = true
 			local n = picks[r.guid] and picks[r.guid][itemID]
 			local reserved = n == true or (type(n) == "number" and n > 0)
-			local bonus = reserved and R.PointsOf(st, r.guid, itemID) or 0
-			rows[#rows + 1] = { guid = r.guid, roll = r.roll, bonus = bonus, total = r.roll + bonus, reserved = reserved, order = #rows + 1 }
-		else
-			ignored[#ignored + 1] = r
+			local bonus = (reserved and sp == "MS") and R.PointsOf(st, r.guid, itemID) or 0
+			local tier = (sp == "MS" and 1 or 3) + (reserved and 0 or 1)
+			rows[#rows + 1] = { guid = r.guid, roll = r.roll, bonus = bonus, total = r.roll + bonus, reserved = reserved,
+				spec = sp, tier = tier, order = #rows + 1 }
+		elseif type(r) == "table" then
+			local why = not ok and "odd" or (seen[r.guid] and "again") or "late"
+			ignored[#ignored + 1] = { guid = r.guid, roll = r.roll, min = r.min, max = r.max, why = why,
+				n = guid(r.guid) and count[r.guid] or 1 }
 		end
 	end
-	-- Equal totals: more points wins (the guild's TBC rule, as in Kerath
-	-- Raidcheck); equal totals AND points: a tie, re-roll.
 	table.sort(rows, function(a, b)
-		if a.reserved ~= b.reserved then return a.reserved end
+		if a.tier ~= b.tier then return a.tier < b.tier end
 		if a.total ~= b.total then return a.total > b.total end
 		if a.bonus ~= b.bonus then return a.bonus > b.bonus end
 		return a.order < b.order
 	end)
 	local top = rows[1]
 	for _, r in ipairs(rows) do
-		r.tie = top ~= nil and r ~= top and r.reserved == top.reserved and r.total == top.total and r.bonus == top.bonus or nil
+		r.tie = top ~= nil and r ~= top and r.tier == top.tier and r.total == top.total and r.bonus == top.bonus or nil
 		if r.tie then top.tie = true end
 	end
 	return rows, ignored
@@ -632,7 +676,15 @@ function R:Move(g, i, g2, i2, d, why)
 end
 function R:SetBonus(b) return self:Add({ k = "s", b = b }) end
 function R:SetPicks(raidKey, n) return self:Add({ k = "p", raid = raidKey, n = n }) end
-function R:Won(g, i, raidID) return self:Add({ k = "w", g = g, i = i, e = raidID }) end
+-- how (v0.17.0, optional) = { sp, ro, bo, rr }: the winning roll and the
+-- best rolls, kept in the History for everyone.
+function R:Won(g, i, raidID, how)
+	local e = { k = "w", g = g, i = i, e = raidID }
+	if how and R.ValidWinRolls(how) then
+		e.sp, e.ro, e.bo, e.rr = how.sp, how.ro, how.bo, how.rr
+	end
+	return self:Add(e)
+end
 function R:Night(raidID, grants)
 	local st = self:State()
 	return self:Add({ k = "n", e = raidID, b = st and st.bonus or R.DEFAULT_BONUS, g = grants })

@@ -245,9 +245,10 @@ describe("v0.9.0 the officer's loot night", function()
 	end)
 
 	it("texts for raid chat", function()
-		assert.equal("Deathbringer: reserved by Cat (20), Bob. Reservers /roll now (roll + points wins).",
+		-- v0.17.0 wording (rolls 100 + 10 = 110: tests/v0170_rolls_spec.lua).
+		assert.equal("Deathbringer: reserved by Cat (20), Bob. Points count on MS rolls.",
 			LN.PostText("Deathbringer", { { name = "Cat", points = 20 }, { name = "Bob" } }))
-		assert.equal("Deathbringer goes to Bob (110).", LN.AwardText("Deathbringer", "Bob", 110))
+		assert.equal("Deathbringer goes to Bob.", LN.AwardText("Deathbringer", "Bob"))
 	end)
 
 	it("parses rolls from the game's own text", function()
@@ -324,7 +325,7 @@ describe("v0.9.0 the Loot page", function()
 		LT.addText = "|cffa335ee|Hitem:" .. DEATHBRINGER .. "::::|h[Deathbringer]|h|r"
 		LT:AddDrop()
 		assert.equal(DEATHBRINGER, LT.night.current)
-		LT:Post()
+		LT:StartStop() -- v0.17.0: Start (was Post)
 		W.fire("CHAT_MSG_SYSTEM", "Cat Nip rolls 70 (1-100)")
 		W.fire("CHAT_MSG_SYSTEM", "Bob Stout rolls 10 (1-100)")
 		LT:Refresh()

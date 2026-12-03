@@ -430,3 +430,22 @@ addon read.
     takes the roster name ("First Surname") for the promotion; if their
     rank doesn't change, the chat line says to use the guild window; tell
     me what it printed.
+
+## v0.17.0 Roll-outs (officers, in a group; a 5-player dungeon works)
+
+108. [ ] `/sr officer` on, a raid tonight on the Raids page, Loot → Loot
+    night. **Alt-click** an item in your bags: it appears under Dropped and
+    is selected. Try the loot window and an item link in chat too.
+109. [ ] **Start**: the raid warning (or party/raid chat) "Roll for …:
+    /roll for MS or /roll 99 for OS. 10 seconds." and "… reserved by …"
+    appear **without pressing Enter**. If you had to press Enter, or a
+    "blocked" message appeared, send me `/sr debug` (the "Roll-outs" line).
+110. [ ] Players `/roll` and `/roll 99`; one rolls twice. The list shows MS
+    above OS, "+ reserve" first, the second roll as "Name [2]". The button
+    counts down "Stop (7 s)"; after the timer a roll shows "Too late".
+111. [ ] **Post results** (or Stop): raid chat says "Name rolls 90 + 40 =
+    130 (MS, SR); …". **Award**: "… goes to Name: 90 + 40 = 130 (MS, SR)."
+112. [ ] History → **Loot**: the win with "MS 90 + 40 = 130, SR"; hover it
+    for the rolls; search a name; **Copy loot**.
+113. [ ] Rules → Rolling: switch **Send chat lines** off, Start again: the
+    line is typed into the chat box; **Next chat line** types the next one.

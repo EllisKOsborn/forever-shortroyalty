@@ -1171,15 +1171,16 @@ function loot() {
 
   if (view === "history") {
     const H = [["11 Dec 22:41", "Night bonus", "17 people", "", "+10", 4, "Onyxia's Lair"],
-      ["11 Dec 21:05", "Won", M[1], 0, "to 0", 4, "Was 120"],
+      ["11 Dec 21:05", "Won", M[1], 0, "to 0", 4, "MS 34 + 120 = 154, SR"],
       ["11 Dec 19:50", "By hand", M[15], 4, "-20", 4, "Left halfway last week"],
       ["9 Dec 23:02", "Moved", M[6], 1, "-60", 4, "To " + M[33].name + ", now their main"],
       ["9 Dec 23:02", "Moved", M[33], 1, "+60", 4, "From Copperpot"],
       ["9 Dec 22:30", "Undone", M[9], 2, "+10", 4, "Wasn't there", 1],
       ["9 Dec 22:12", "Bonus changed", "", "", "+10", 4, "Starting value"]];
     return head +
-      `<div class="abs" style="left:0;top:${t0}px;display:flex;gap:4px"><span class="chip on">All</span><span class="chip">Mine</span><span class="chip">By hand</span></div>
-      <div class="search abs" style="left:190px;top:${t0 - 2}px;width:200px"><input placeholder="Search name or item"></div>` +
+      `<div class="abs" style="left:0;top:${t0}px;display:flex;gap:4px"><span class="chip on">All</span><span class="chip">Loot</span><span class="chip">Mine</span><span class="chip">By hand</span></div>
+      <div class="search abs" style="left:250px;top:${t0 - 2}px;width:200px"><input placeholder="Search name or item"></div>
+      <div class="abs" style="right:0;top:${t0}px">${btn("Copy loot", "quiet")}</div>` +
       list([{ key: "d", t: "When", w: 92 }, { key: "k", t: "Change", w: 116 }, { key: "n", t: "Who", w: 92 }, { key: "i", t: "Item", w: 168 }, { key: "p", t: "Points", w: 56, r: 1 },
         { key: "b", t: "By", w: 56 }, { key: "r", t: "Reason", w: 164 }].concat(officer ? [{ key: "u", t: "", w: 0 }] : []), H,
         (r, c) => {
@@ -1208,9 +1209,12 @@ function loot() {
         { name: "Bench", desc: "Gets the bonus if online when reserves are locked.", ctl: '<span class="dim">Yes</span>' },
         { name: "Cap", desc: "None: points keep growing until you win.", ctl: '<span class="dim">None</span>' }], `left:${x2}px;top:${r0}px;width:${Wd}px`,
         "Changes count from now on, never backwards.")
+      + setCard("Rolling", [{ name: "Roll timer", desc: "Seconds to roll after Start.", ctl: step(10) },
+        { name: "Send chat lines", desc: "Off: typed into the chat box for you to press Enter.", ctl: '<span class="sw on"></span>' }], `left:${x2}px;top:${r0 + 214}px;width:${Wd}px`,
+        "/roll = MS, /roll 99 = OS. Points count on MS rolls. Order: MS + reserve, MS, OS + reserve, OS.")
       + `<div class="abs display dim" style="left:0;top:${r0 + 214}px;font-size:11px">ADD AN ITEM TO A RAID'S LOOT LIST</div>`
-      + menu("Barrow Deeps", `left:0;top:${r0 + 234}px;width:200px`)
-      + `<div class="search" style="position:absolute;left:208px;top:${r0 + 234}px;width:220px"><input placeholder="Item link or ID"></div>${btn("Add", "", `style="position:absolute;left:436px;top:${r0 + 234}px;width:70px"`)}`
+      + menu("Barrow Deeps", `left:0;top:${r0 + 234}px;width:${Wd}px`)
+      + `<div class="search" style="position:absolute;left:0;top:${r0 + 270}px;width:${Wd - 78}px"><input placeholder="Item link or ID"></div>${btn("Add", "", `style="position:absolute;left:${Wd - 70}px;top:${r0 + 270}px;width:70px"`)}`
       + `<div class="abs dim small" style="left:0;right:0;bottom:0;line-height:1.5">Every change here goes in the History with your name, and everyone's addon uses it once it reaches them. Shift-click an item (from your bags or AtlasLoot) into the box to paste its link. To take an item off a list, right-click its "Loot list" line in the History.</div>`;
   }
 
@@ -1230,8 +1234,10 @@ function loot() {
       `<div class="abs" style="left:0;bottom:0;display:flex;gap:8px;align-items:center">${btn("Save the bonus", "primary")}${btn("Back")}<span class="dim small">Untick someone to leave them out. Penalties: Points → Change points.</span></div>`;
   }
   const drops = [[0, 4, "Rolling"], [5, 2, ""], [7, 1, ""], [10, 0, ""]];
-  const rolls = [[1, true, 34, 120], [5, true, 88, 30], [9, true, 61, 0], [12, true, 12, 0], [13, false, 97, 0], [2, false, 55, 0]]
-    .map(([m, r, roll, p]) => ({ m: M[m], r, roll, p, tot: roll + p }));
+  // v0.17.0: MS / OS, points on MS rolls only, [2] for a second roll, the timer.
+  const rolls = [[1, true, "MS", 34, 120], [5, true, "MS", 88, 30], [9, true, "MS", 61, 0], [13, false, "MS", 97, 0], [12, true, "OS", 92, 0], [2, false, "OS", 55, 0]]
+    .map(([m, r, sp, roll, p]) => ({ m: M[m], r, sp, roll, p, tot: roll + p }));
+  rolls.push({ m: M[13], extra: "Rolled again", n: 2, roll: 12 });
   const LW = 270, RX = LW + 20;
   return head + top +
     list([{ key: "i", t: "Dropped", w: 190 }, { key: "r", t: "Reserved", w: 70, r: 1 }], drops,
@@ -1239,13 +1245,20 @@ function loot() {
       { click: true, sel: (d) => d === drops[0], style: `left:0;top:${t0 + 36}px;bottom:${64 + 28 + 24}px;width:${LW}px` }) +
     `<div class="search" style="position:absolute;left:0;bottom:${64 + 16}px;width:${LW - 78}px"><input placeholder="Item link or ID"></div>${btn("Add", "", `style="position:absolute;left:${LW - 70}px;bottom:${64 + 16}px;width:70px"`)}` +
     `<div class="abs" style="left:${RX}px;top:${t0 + 38}px;font-size:15px">${itm(0)}</div>
-    <div class="abs dim small" style="left:${RX}px;top:${t0 + 60}px">Reserved by 4  ·  reservers first, highest roll + points wins</div>
-    <div class="abs" style="left:${RX}px;top:${t0 + 82}px;display:flex;gap:8px">${btn("Post to raid chat", "primary")}${btn("Award to Fizzwick")}${btn("Re-roll")}</div>` +
-    list([{ key: "n", t: "Name", w: 120 }, { key: "s", t: "", w: 100 }, { key: "r", t: "Roll", w: 50, r: 1 }, { key: "p", t: "Points", w: 60, r: 1 }, { key: "t", t: "Total", w: 60, r: 1 }], rolls,
-      (r, c) => c.key === "n" ? nm(r.m) : c.key === "s" ? (r.r ? '<span class="acc">Reserved</span>' : '<span class="faint">No reserve</span>') : c.key === "r" ? `<span class="${r.r ? "" : "faint"}">${r.roll}</span>`
-        : c.key === "p" ? (r.r ? pts(r.p) : DASH) : `<span class="${r === rolls[0] ? "good" : r.r ? "" : "faint"}">${r.r ? r.tot : r.roll}</span>`,
+    <div class="abs dim small ell" style="left:${RX}px;right:0;top:${t0 + 60}px">Reserved by 4  ·  MS + reserve, MS, OS + reserve, OS; highest roll + points (MS only) wins; equal: more points, then re-roll</div>
+    <div class="abs" style="left:${RX}px;top:${t0 + 82}px;display:flex;gap:8px">${btn("Stop (4 s)", "primary")}${btn("Post results")}${btn("Award to Fizzwick")}${btn("Re-roll")}</div>` +
+    list([{ key: "n", t: "Name", w: 130 }, { key: "s", t: "Type", w: 100 }, { key: "r", t: "Roll", w: 50, r: 1 }, { key: "p", t: "Points", w: 60, r: 1 }, { key: "t", t: "Total", w: 60, r: 1 }], rolls,
+      (r, c) => {
+        if (r.extra) return c.key === "n" ? `<span class="faint">${esc(r.m.name)} [${r.n}]</span>` : c.key === "s" ? `<span class="faint">${r.extra}</span>` : c.key === "r" ? `<span class="faint">${r.roll}</span>` : `<span class="faint">${DASH}</span>`;
+        const ms = r.sp === "MS";
+        if (c.key === "n") return nm(r.m);
+        if (c.key === "s") return `<span class="${r.r ? (ms ? "acc" : "") : (ms ? "" : "faint")}">${r.sp}${r.r ? " + reserve" : ""}</span>`;
+        if (c.key === "r") return `<span class="${r.r && ms ? "" : "dim"}">${r.roll}</span>`;
+        if (c.key === "p") return r.r && ms ? pts(r.p) : DASH;
+        return `<span class="${r === rolls[0] ? "good" : r.r && ms ? "" : "dim"}">${r.tot}</span>`;
+      },
       { sel: (r) => r === rolls[0], style: `left:${RX}px;right:0;top:${t0 + 124}px;bottom:24px` }) +
-    `<div class="abs dim small" style="left:${RX}px;bottom:0;line-height:1.5">Everyone who reserved it has rolled. Equal totals: more points wins.<br>Rolls of 1-1000 or a second roll don't count.</div>` +
+    `<div class="abs dim small" style="left:${RX}px;bottom:0;line-height:1.5">Everyone who reserved it has rolled. /roll = MS, /roll 99 = OS. Points count on MS rolls.</div>` +
     `<div class="abs small" style="left:0;bottom:0;width:${LW}px;line-height:1.5"><div style="display:flex;justify-content:space-between;align-items:center"><span class="display dim" style="font-size:11px">RAID CHECK</span>${btn("Remind in raid chat", "quiet small")}</div>
       <div><span class="spark">Reserved, not in the raid:</span> ${nm(M[8])}</div><div><span class="dim">In the raid, no reserve:</span> ${nm(M[13])}, ${nm(M[2])}</div></div>`;
 }

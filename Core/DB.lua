@@ -38,7 +38,9 @@ local DEFAULTS = {
 		newRaid = {},                             -- v0.14.0 the Calendar's New raid form { minutes, keys }
 		lootView = "reserves",                    -- v0.9.0 Loot page tab: reserves, points, history, night, rules
 		lootPoints = "mine",                      -- v0.9.0 Points tab: mine or all
-		lootHistory = "all",                      -- v0.9.0 History tab: all, mine or hand
+		lootHistory = "all",                      -- v0.9.0 History tab: all, mine, hand or (v0.17.0) loot
+		lootTimer = 10,                           -- v0.17.0 Loot night roll timer, seconds
+		lootChatDirect = true,                    -- v0.17.0 send roll lines to raid chat on the button press (else typed in)
 		planner = { role = "A" },                 -- v0.13.0 roster planner: role chip, status, needs, signups
 	},
 	officer = {},   -- [guid] = true: /sr officer turned the officer tools on for this character (v0.8.0)

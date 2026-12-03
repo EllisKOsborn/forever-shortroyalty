@@ -65,7 +65,19 @@ function LT.ItemTip(owner, id)
 	end
 	GameTooltip:Show()
 end
-local function rowTip(row, r) LT.ItemTip(row, r.item or (r.e and r.e.i)) end
+local function rowTip(row, r)
+	LT.ItemTip(row, r.item or (r.e and r.e.i))
+	-- v0.17.0: a win shows the rolls kept with it.
+	local rr = r.e and r.e.rr
+	if type(rr) == "table" and #rr > 0 then
+		Theme.TipLine(GameTooltip, " ", "dim")
+		Theme.TipLine(GameTooltip, "Rolls", "accent")
+		for _, x in ipairs(rr) do
+			Theme.TipLine(GameTooltip, LN.RollText(x.n, { roll = x.r, bonus = x.b, total = x.r + x.b, spec = x.s, reserved = x.b > 0 }), "text")
+		end
+		GameTooltip:Show()
+	end
+end
 -- Sort rows by item name (the list's own order is by item ID).
 local function byName(a, b) return itemName(a.item):lower() < itemName(b.item):lower() end
 local function pts(n)
@@ -76,6 +88,25 @@ end
 ---------------------------------------------------------------------------
 -- Pure helpers (tested)
 ---------------------------------------------------------------------------
+-- v0.17.0 roll list wording.
+LT.EXTRA_TEXT = { again = "Rolled again", late = "Too late", odd = "Not 100 / 99" }
+function LT.TypeText(r)
+	return (r.spec or "MS") .. (r.reserved and " + reserve" or "")
+end
+
+-- v0.17.0: the chat kind for a line. warn = raid warning when allowed.
+-- Returns the chat type and the slash command for typing it in, or nil
+-- when not in a group (the line is printed for the officer only).
+function LT.ChatKind(state, warn, canWarn)
+	if state == "raid" then
+		if warn and canWarn then return "RAID_WARNING", "/rw " end
+		return "RAID", "/ra "
+	elseif state == "party" then
+		return "PARTY", "/p "
+	end
+	return nil
+end
+
 function LT.View(officer)
 	local v = SK.DB.settings.lootView
 	if LT.OFFICER_VIEWS[v] and not officer then return "reserves" end
@@ -104,19 +135,52 @@ function LT.PicksText(items, name)
 	return table.concat(parts, ", ")
 end
 
--- History rows, newest first. filter = "all" | "mine" | "hand".
-function LT.HistoryRows(store, st, me, filter)
+-- History rows, newest first. filter = "all" | "mine" | "hand" | "loot"
+-- (v0.17.0: wins only, not undone). query (v0.17.0) = part of a player's
+-- or an item's name; nameFn(guid), itemFn(itemID) give the names.
+function LT.HistoryRows(store, st, me, filter, query, nameFn, itemFn)
 	local rows = {}
 	local list = R.Ordered(store)
+	query = query and query ~= "" and query:lower() or nil
+	local function hit(e)
+		if not query then return true end
+		for _, g in ipairs({ e.g, e.g2, e.by }) do
+			if type(g) == "string" and tostring(nameFn and nameFn(g) or ""):lower():find(query, 1, true) then return true end
+		end
+		for _, i in ipairs({ e.i, e.i2 }) do
+			if tostring(itemFn and itemFn(i) or ""):lower():find(query, 1, true) then return true end
+		end
+		return false
+	end
 	for n = #list, 1, -1 do
 		local e = list[n]
 		local mine = (e.g == me or e.g2 == me) or (e.k == "n" and e.g[me] ~= nil)
 		local hand = e.k == "a" or e.k == "m" or e.k == "x"
-		if filter == "all" or (filter == "mine" and mine) or (filter == "hand" and hand) then
-			rows[#rows + 1] = { e = e, undone = st.undone[e.id] ~= nil }
+		local undone = st.undone[e.id] ~= nil
+		local loot = e.k == "w" and not undone
+		if (filter == "all" or (filter == "mine" and mine) or (filter == "hand" and hand) or (filter == "loot" and loot)) and hit(e) then
+			rows[#rows + 1] = { e = e, undone = undone }
 		end
 	end
 	return rows
+end
+
+-- v0.17.0: how a win was won, "MS 90 + 40 = 130, SR" (nil if not kept).
+function LT.WinHow(e)
+	if not e.ro then return nil end
+	return string.format("%s %d + %d = %d%s", e.sp or "MS", e.ro, e.bo or 0, e.ro + (e.bo or 0), (e.bo or 0) > 0 and ", SR" or "")
+end
+
+-- v0.17.0 (officers: Gargul's Export): the loot history as plain text,
+-- one win per line, oldest first. rows from HistoryRows(..., "loot").
+function LT.LootText(rows, nameFn, itemFn, raidFn)
+	local out = { "Date\tRaid\tItem\tWinner\tRoll" }
+	for n = #rows, 1, -1 do
+		local e = rows[n].e
+		out[#out + 1] = table.concat({ date("%Y-%m-%d %H:%M", e.c), raidFn(e.e) or "", itemFn(e.i) or ("item " .. e.i),
+			nameFn(e.g) or "?", LT.WinHow(e) or "given" }, "\t")
+	end
+	return table.concat(out, "\n")
 end
 
 -- Everyone's points: { guid, item, points } for every non-zero number.
@@ -186,7 +250,7 @@ LT.DROP_COLUMNS = {
 }
 LT.ROLL_COLUMNS = {
 	{ key = "name", title = "Name", width = 130 },
-	{ key = "res", title = "", width = 96 },
+	{ key = "res", title = "Type", width = 96 },
 	{ key = "roll", title = "Roll", width = 50, align = "RIGHT" },
 	{ key = "bonus", title = "Points", width = 60, align = "RIGHT" },
 	{ key = "total", title = "Total", width = LT.NIGHT_RIGHT_W - 130 - 96 - 50 - 60 - SP.m, align = "RIGHT" },
@@ -359,13 +423,20 @@ function LT:Build(page)
 	self.histPage = hv
 	self.histChips = {}
 	prev = nil
-	for _, m in ipairs({ { "all", "All" }, { "mine", "Mine" }, { "hand", "By hand" } }) do
+	for _, m in ipairs({ { "all", "All" }, { "loot", "Loot" }, { "mine", "Mine" }, { "hand", "By hand" } }) do
 		local c = W.Chip(hv, m[2], function() s.lootHistory = m[1]; LT:Refresh() end)
 		c.value = m[1]
 		if prev then c:SetPoint("LEFT", prev, "RIGHT", SP.xs, 0) else c:SetPoint("TOPLEFT") end
 		self.histChips[#self.histChips + 1] = c
 		prev = c
 	end
+	-- v0.17.0: search by player or item, and Copy (the officers' export).
+	self.histSearch = W.SearchBox(hv, 200, "Search name or item", function(text) LT.histQuery = text; LT:Refresh() end)
+	self.histSearch:SetPoint("LEFT", prev, "RIGHT", SP.l, 0)
+	self.histCopy = W.Button(hv, "Copy loot", nil, S.control, function() LT:CopyLoot() end, "quiet")
+	self.histCopy:SetPoint("TOPRIGHT")
+	self.histCopy.tooltip = "Every item given (not undone) as plain text, one per line: date, raid, item, winner, roll. " ..
+		"Follows the search."
 	self.histList = W.List(hv, {
 		columns = LT.HISTORY_COLUMNS, onEnter = rowTip,
 		setCell = function(fs, r, col) LT.HistoryCell(fs, r, col) end,
@@ -425,8 +496,14 @@ function LT:Build(page)
 	self.curSub = line(nv)
 	self.curSub:SetPoint("TOPLEFT", rx, nTop - 24)
 	self.curSub:SetPoint("RIGHT")
-	self.postBtn = W.Button(nv, "Post to raid chat", nil, S.control, function() LT:Post() end, "primary")
-	self.postBtn:SetPoint("TOPLEFT", rx, nTop - 46)
+	-- v0.17.0: Start (timer + raid warning) / Stop, Post results, Award.
+	self.startBtn = W.Button(nv, "Start", nil, S.control, function() LT:StartStop() end, "primary")
+	self.startBtn:SetPoint("TOPLEFT", rx, nTop - 46)
+	self.startBtn.tooltip = "Raid warning \"Roll for <item>: /roll for MS or /roll 99 for OS\" and who reserved it, " ..
+		"then a timer (Rules). Rolls after the timer don't count. Stop ends it early and posts the results."
+	self.postBtn = W.Button(nv, "Post results", nil, S.control, function() LT:PostResults() end)
+	self.postBtn:SetPoint("LEFT", self.startBtn, "RIGHT", SP.s, 0)
+	self.postBtn.tooltip = "Raid chat, best first: \"Bob rolls 90 + 40 = 130 (MS, SR)\": the roll, the points, the total."
 	self.awardBtn = W.Button(nv, "Award", nil, S.control, function() LT:Award() end)
 	self.awardBtn:SetPoint("LEFT", self.postBtn, "RIGHT", SP.s, 0)
 	self.rerollBtn = W.Button(nv, "Re-roll", nil, S.control, function() LT:Reroll() end)
@@ -434,14 +511,24 @@ function LT:Build(page)
 	self.rollList = W.List(nv, {
 		columns = LT.ROLL_COLUMNS,
 		setCell = function(fs, r, col)
-			if col.key == "res" then fs:SetText(r.reserved and Theme.Paint("accent", "Reserved") or Theme.Paint("faint", "No reserve"))
+			if r.extra then -- v0.17.0: a roll that doesn't count
+				if col.key == "name" then fs:SetText(Theme.Paint("faint", (nameOf(r.guid)) .. (r.why == "again" and (" [" .. r.n .. "]") or "")))
+				elseif col.key == "res" then fs:SetText(Theme.Paint("faint", LT.EXTRA_TEXT[r.why] or r.why))
+				elseif col.key == "roll" then fs:SetText(Theme.Paint("faint", tostring(r.roll) .. (r.why == "odd" and
+					(" (" .. tostring(r.min) .. "-" .. tostring(r.max) .. ")") or "")))
+				else fs:SetText(Theme.Paint("faint", Theme.DASH)) end
+				return
+			end
+			local main = r.spec == "MS"
+			if col.key == "res" then
+				fs:SetText(Theme.Paint(r.reserved and (main and "accent" or "text") or (main and "text" or "faint"), LT.TypeText(r)))
 			elseif col.key == "total" then
-				local tone = r.first and "good" or (r.reserved and "text" or "faint")
+				local tone = r.first and "good" or (r.tier == 1 and "text" or "dim")
 				fs:SetText(Theme.Paint(tone, tostring(r.total)) .. (r.tie and Theme.Paint("spark", " tie") or ""))
-			elseif col.key == "roll" then fs:SetText(Theme.Paint(r.reserved and "text" or "faint", tostring(r.roll)))
+			elseif col.key == "roll" then fs:SetText(Theme.Paint(r.tier == 1 and "text" or "dim", tostring(r.roll)))
 			else setCell(fs, r, col) end
 		end,
-		onClick = function(r) LT.winner = r.guid; LT:Refresh() end,
+		onClick = function(r) if not r.extra then LT.winner = r.guid; LT:Refresh() end end,
 	})
 	self.rollList:SetPoint("TOPLEFT", rx, nTop - 46 - S.control - SP.m)
 	self.rollList:SetPoint("BOTTOMRIGHT", 0, 16 + SP.s)
@@ -511,10 +598,23 @@ function LT:Build(page)
 	self.pointsCard:Finish()
 	self.pointsCard:SetNote("Changes count from now on, never backwards.")
 	local lootY = -(W.CARD_LABEL_H + 4 * S.settingRow + SP.xl)
+	-- v0.17.0: rolling (this computer only).
+	self.rollCard = W.SettingsCard(ru, half, "Rolling")
+	self.rollCard:SetPoint("TOPLEFT", half + SP.l, lootY)
+	self.rollCard:AddControl("Roll timer", "Seconds to roll after Start.", function(row)
+		return stepper(row, function() return SK.DB.settings.lootTimer or LN.TIMER end, function(n)
+			SK.DB.settings.lootTimer = math.max(LN.TIMER_MIN, math.min(LN.TIMER_MAX, n))
+		end, 5)
+	end)
+	self.rollCard:AddSwitch("Send chat lines", "Off: typed into the chat box for you to press Enter.",
+		function() return SK.DB.settings.lootChatDirect ~= false end,
+		function(v) SK.DB.settings.lootChatDirect = v and true or false end)
+	self.rollCard:Finish()
+	self.rollCard:SetNote("/roll = MS, /roll 99 = OS. Points count on MS rolls. Order: MS + reserve, MS, OS + reserve, OS.")
 	local ll = label(ru, "Add an item to a raid's loot list")
 	ll:SetPoint("TOPLEFT", 0, lootY)
 	self.lootRaidMenu = W.Menu(ru, {
-		width = 200,
+		width = half,
 		items = function()
 			local out = {}
 			for _, raid in ipairs(SK.Data.ShownAttunements()) do out[#out + 1] = { value = raid.key, text = raid.name } end
@@ -524,8 +624,9 @@ function LT:Build(page)
 		set = function(v) LT.lootRaid = v end,
 	})
 	self.lootRaidMenu:SetPoint("TOPLEFT", 0, lootY - W.CARD_LABEL_H)
-	self.lootBox = W.SearchBox(ru, 220, "Item link or ID", function(text) LT.lootText = text end)
-	self.lootBox:SetPoint("LEFT", self.lootRaidMenu, "RIGHT", SP.s, 0)
+	-- v0.17.0: the box goes under the menu (the Rolling card is on the right).
+	self.lootBox = W.SearchBox(ru, half - 70 - SP.s, "Item link or ID", function(text) LT.lootText = text end)
+	self.lootBox:SetPoint("TOPLEFT", self.lootRaidMenu, "BOTTOMLEFT", 0, -SP.s)
 	self.lootAdd = W.Button(ru, "Add", 70, S.control, function() LT:AddLootItem() end)
 	self.lootAdd:SetPoint("LEFT", self.lootBox, "RIGHT", SP.s, 0)
 	self.rulesNote = line(ru)
@@ -681,22 +782,84 @@ function LT:Reservers(night, itemID)
 	return out, picks
 end
 
-function LT:Post()
+-- v0.17.0: chat lines for the officer. lines = { { text, warn } }. Sent
+-- straight away on the button press when allowed (Rules → Send chat
+-- lines); otherwise, or if the game refuses, typed into the chat box one
+-- at a time (the Post results button then reads "Next chat line").
+function LT:Say(lines)
+	local state = Compat.GroupState()
+	local canWarn = Compat.IsLeaderOrAssist()
+	local direct = SK.DB.settings.lootChatDirect ~= false
+	LT.chatQueue = {}
+	for _, l in ipairs(lines) do
+		local kind, slash = LT.ChatKind(state, l[2], canWarn)
+		if not kind then
+			SK:Print("%s", l[1])
+		elseif not (direct and #LT.chatQueue == 0 and Compat.SendChat(l[1], kind)) then
+			LT.chatQueue[#LT.chatQueue + 1] = slash .. l[1]
+		end
+	end
+	self:NextLine()
+end
+
+function LT:NextLine()
+	local q = LT.chatQueue
+	if q and #q > 0 then Compat.OpenChat(table.remove(q, 1)) end
+	if self.page then self:Refresh() end
+end
+
+function LT:StartStop()
 	local night = LT.night
 	if not night or not night.current then return end
+	if LN.TimeLeft(night, Compat.Now()) then
+		LN:Stop(night.e)
+		return self:PostResults()
+	end
+	local secs = math.max(LN.TIMER_MIN, math.min(LN.TIMER_MAX, SK.DB.settings.lootTimer or LN.TIMER))
+	if not LN:Start(night.e, night.current, secs) then return end
+	LT.winner = nil
 	local name = itemName(night.current)
-	Compat.OpenChat("/ra " .. LN.PostText(name, (self:Reservers(night, night.current))))
+	self:Say({ { LN.StartText(name, secs), true }, { LN.PostText(name, (self:Reservers(night, night.current))) } })
+	if LT.ticker then LT.ticker:Cancel() end
+	LT.ticker = SK.NewTicker(1, function()
+		if not (LT.night and LN.TimeLeft(LT.night, Compat.Now())) then LT.ticker:Cancel(); LT.ticker = nil end
+		if self.page and self.page:IsShown() then self:Refresh() end
+	end)
+end
+
+function LT:PostResults()
+	if LT.chatQueue and #LT.chatQueue > 0 then return self:NextLine() end
+	local night = LT.night
+	if not night or not night.current then return end
+	local msgs = LN.ResultMessages(itemName(night.current), LT.rankRows or {}, function(g) return (nameOf(g)) end)
+	local lines = {}
+	for _, m in ipairs(msgs) do lines[#lines + 1] = { m } end
+	self:Say(lines)
 end
 
 function LT:Award()
 	local night = LT.night
 	if not night or not night.current or not LT.winner then return end
-	local e = self:Result(LN:Award(night.e, night.current, LT.winner))
+	local rows, row = LT.rankRows or {}, nil
+	for _, r in ipairs(rows) do if r.guid == LT.winner then row = r end end
+	local how = LN.WinRecord(LT.winner, rows, function(g) return (nameOf(g)) end)
+	local e = self:Result(LN:Award(night.e, night.current, LT.winner, how))
 	if e then
 		local name = itemName(night.current)
-		Compat.OpenChat("/ra " .. LN.AwardText(name, (nameOf(LT.winner)), LT.winnerTotal))
+		self:Say({ { LN.AwardText(name, (nameOf(LT.winner)), row) } })
 		LT.winner = nil
 	end
+end
+
+function LT:CopyLoot()
+	local store = R:Get()
+	if not store then return end
+	local st = R:State() or R.Replay(R.New())
+	local rows = LT.HistoryRows(store, st, Compat.PlayerGUID(), "loot", LT.histQuery, function(g) return (nameOf(g)) end, itemName)
+	SK.DebugWindow:ShowText("Loot history", LT.LootText(rows, function(g) return (nameOf(g)) end, itemName, function(id)
+		local ev = R.Event(id)
+		return ev and Board.EventName(ev) or nil
+	end))
 end
 
 function LT:RemindRaid()
@@ -706,7 +869,10 @@ end
 
 function LT:Reroll()
 	local night = LT.night
-	if night and night.current then night.rolls[night.current] = {} end
+	if night and night.current then
+		night.rolls[night.current] = {}
+		if night.timer and night.timer.i == night.current then night.timer = nil end
+	end
 	LT.winner = nil
 	LT:Refresh()
 end
@@ -754,6 +920,7 @@ function LT.HistoryCell(fs, r, col)
 		return fs:SetText(Theme.DASH)
 	end
 	if k == "why" then
+		if e.k == "w" then return t(LT.WinHow(e) or (e.r or ""), "dim") end
 		local text = e.r
 		if e.k == "m" then text = "To " .. (nameOf(e.g2)) .. (e.r and (": " .. e.r) or "") end
 		if e.k == "p" or e.k == "l" then text = (Board.Raid(e.raid) or {}).name or e.raid end
@@ -878,7 +1045,8 @@ function LT:RefreshHistory(st, me)
 	local filter = SK.DB.settings.lootHistory or "all"
 	for _, c in ipairs(self.histChips) do c:SetActive(c.value == filter) end
 	local store = R:Get()
-	self.histList:SetItems(store and LT.HistoryRows(store, st, me, filter) or {})
+	self.histList:SetItems(store and LT.HistoryRows(store, st, me, filter, LT.histQuery, function(g) return (nameOf(g)) end,
+		itemName) or {})
 	self.histNote:SetText("Every change, kept by everyone. " .. (Board.OfficerView() and "Right-click a change to undo it."
 		or "Only officers and raid leaders can change points."))
 end
@@ -890,8 +1058,8 @@ function LT:RefreshNight(st, now)
 	LT.night = night
 	local store = R:Get()
 	local endMode = LT.endMode and night ~= nil
-	for _, f in ipairs({ self.dropList, self.addBox, self.addBtn, self.check, self.remindBtn, self.curTitle, self.curSub, self.postBtn,
-		self.awardBtn, self.rerollBtn, self.rollList, self.rollNote }) do f:SetShown(night ~= nil and not endMode) end
+	for _, f in ipairs({ self.dropList, self.addBox, self.addBtn, self.check, self.remindBtn, self.curTitle, self.curSub, self.startBtn,
+		self.postBtn, self.awardBtn, self.rerollBtn, self.rollList, self.rollNote }) do f:SetShown(night ~= nil and not endMode) end
 	for _, f in ipairs({ self.endList, self.endSum, self.saveBtn, self.endNote }) do f:SetShown(endMode) end
 	self.lockBtn:SetShown(night ~= nil)
 	self.endBtn:SetShown(night ~= nil)
@@ -963,12 +1131,18 @@ function LT:RefreshNight(st, now)
 		names(missing) .. "\n" .. Theme.Paint("dim", "In the raid, no reserve: ") .. names(noReserve)))
 	-- Current item
 	local cur = night.current
-	self.postBtn:SetDisabled(cur == nil)
+	local left = LN.TimeLeft(night, now)
+	local queued = LT.chatQueue and #LT.chatQueue or 0
+	self.startBtn:SetDisabled(cur == nil)
+	self.startBtn:SetText(left and string.format("Stop (%d s)", math.ceil(left)) or "Start")
+	self.postBtn:SetDisabled(cur == nil and queued == 0)
+	self.postBtn:SetText(queued > 0 and string.format("Next chat line (%d)", queued) or "Post results")
 	self.rerollBtn:SetDisabled(cur == nil)
 	if not cur then
 		self.curTitle:SetText("")
 		self.curSub:SetText("")
 		self.rollList:SetItems({})
+		LT.rankRows = {}
 		self.awardBtn:SetDisabled(true)
 		self.awardBtn:SetText("Award")
 		self.rollNote:SetText("")
@@ -976,22 +1150,30 @@ function LT:RefreshNight(st, now)
 	end
 	local reservers = self:Reservers(night, cur)
 	self.curTitle:SetText(itemText(cur))
-	self.curSub:SetText(string.format("Reserved by %d  ·  reservers first, highest roll + points wins; " ..
-		"equal: more points, then re-roll", #reservers))
-	local rows = R.Rank(cur, night.rolls[cur] or {}, picks, st)
+	self.curSub:SetText(string.format("Reserved by %d  ·  MS + reserve, MS, OS + reserve, OS; highest roll + points " ..
+		"(MS only) wins; equal: more points, then re-roll", #reservers))
+	local rows, ignored = R.Rank(cur, night.rolls[cur] or {}, picks, st)
+	LT.rankRows = rows
 	if rows[1] then rows[1].first = not rows[1].tie end
-	if not LT.winner and rows[1] and not rows[1].tie then LT.winner, LT.winnerTotal = rows[1].guid, rows[1].total end
-	for _, r in ipairs(rows) do if r.guid == LT.winner then LT.winnerTotal = r.total end end
-	self.rollList:SetItems(rows)
-	self.rollList:SetSelected(function(r) return r.guid == LT.winner end)
+	if not LT.winner and rows[1] and not rows[1].tie then LT.winner = rows[1].guid end
+	local shown = {}
+	for _, r in ipairs(rows) do shown[#shown + 1] = r end
+	for _, x in ipairs(ignored) do
+		if x.guid then x.extra = true; shown[#shown + 1] = x end
+	end
+	self.rollList:SetItems(shown)
+	self.rollList:SetSelected(function(r) return not r.extra and r.guid == LT.winner end)
 	self.awardBtn:SetDisabled(LT.winner == nil)
 	self.awardBtn:SetText(LT.winner and ("Award to " .. (nameOf(LT.winner))) or "Award")
 	local waiting = {}
 	local rolled = {}
 	for _, r in ipairs(rows) do rolled[r.guid] = true end
 	for _, r in ipairs(reservers) do if not rolled[r.guid] then waiting[#waiting + 1] = r.name end end
-	self.rollNote:SetText(#waiting > 0 and ("Waiting for: " .. table.concat(waiting, ", ")) or
-		"Only the first 1-100 roll of each player counts.")
+	local t = night.timer
+	local timeUp = t and t.i == cur and t.stopped
+	self.rollNote:SetText((timeUp and Theme.Paint("good", "Time's up: Post results, then Award.  ") or "") ..
+		(#waiting > 0 and ("Waiting for: " .. table.concat(waiting, ", ")) or
+		"/roll = MS, /roll 99 = OS. Points count on MS rolls. A second roll doesn't count."))
 end
 
 function LT:Refresh()
@@ -1015,6 +1197,7 @@ function LT:Refresh()
 	else
 		self.picksCard:Refresh()
 		self.pointsCard:Refresh()
+		self.rollCard:Refresh()
 		self.lootRaidMenu:Refresh()
 	end
 end
@@ -1051,3 +1234,7 @@ Theme.OnWidth(function()
 end)
 
 SK.MainFrame:AddTab("loot", "Loot", LT, { group = "guild", icon = Theme.TEX.loot })
+
+-- v0.17.0: an officer Alt-clicked an item (Core/LootNight.lua AltClick).
+SK:On("LOOTNIGHT_SHOW", function() LT:Show("night") end)
+SK:On("LOOTNIGHT_TIMEUP", function() if LT.page and LT.page:IsShown() then LT:Refresh() end end)

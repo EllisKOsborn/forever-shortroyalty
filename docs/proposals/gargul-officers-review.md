@@ -9,7 +9,11 @@ screenshots from a TBC raid, Gargul 8.1.1), plus this ask from the owner:
 > where the first number is the actual roll and the second number is the
 > bonus points
 
-This document is a **plan only**. Nothing has been built yet. It extends
+**Status (3 Dec):** the owner answered the questions below (1 MS only,
+2 yes, 3 OK, 4 "whatever you suggest": all rolls best first, top 10 then
+"and N more", "+ 0" shown, 5 yes, 6 yes). **Step 1 is built as v0.17.0**
+(not released). Steps 2 and 3 wait for step 1's raid test and the master
+loot test. It extends
 "Replacing Gargul" in `loot-addon-plan.md`. As always we take features
 only, written from scratch, never Gargul's code or art.
 
