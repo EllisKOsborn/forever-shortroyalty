@@ -7,22 +7,24 @@
    index.html comes from here; UI/Theme.lua takes the same values (hex in
    docs/proposals/v0.18-redesign.md). */
 :root {
-  /* Lacquer: near-black with a trace of warmth, never pure black. */
-  --color-paper: oklch(12% 0.004 85);
-  --color-paper-2: oklch(16.5% 0.005 85);   /* raised: menus, the chosen row, fields */
-  --color-paper-3: oklch(21% 0.006 85);     /* hover, pressed */
-  --color-bar: oklch(9.5% 0.004 85);        /* behind the window */
-  --color-rule: oklch(23% 0.006 85);        /* hairlines */
-  --color-rule-2: oklch(34% 0.006 85);      /* control edges */
+  /* Lacquer: near-black with a trace of the crest's plum, never pure black. */
+  --color-paper: oklch(12% 0.008 348);
+  --color-paper-2: oklch(16.5% 0.011 348);  /* raised: menus, the chosen row, fields */
+  --color-paper-3: oklch(21% 0.013 348);    /* hover, pressed */
+  --color-bar: oklch(9.5% 0.006 348);       /* behind the window */
+  --color-rule: oklch(23% 0.011 348);       /* hairlines */
+  --color-rule-2: oklch(34% 0.012 348);     /* control edges */
 
   /* Ink. */
-  --color-ink: oklch(96% 0.004 85);
-  --color-ink-2: oklch(82% 0.006 85);
-  --color-muted: oklch(64% 0.008 85);
-  --color-faint: oklch(45% 0.008 85);
+  --color-ink: oklch(96% 0.004 348);
+  --color-ink-2: oklch(82% 0.008 348);
+  --color-muted: oklch(64% 0.012 348);
+  --color-faint: oklch(46% 0.012 348);
 
-  /* Glass, for the sidebar only: the crest's pink (hue 350) deepened to a
-     royal plum, lit softly from the top left. Gold stays the signal. */
+  /* Glass: one sheet over the whole window, the crest's pink (hue 350)
+     deepened to a royal plum, lit softly from the top left. The sidebar is
+     its brightest part; the page carries the same light, fainter. Gold
+     stays the signal. */
   --glass-top: oklch(25% 0.04 348);
   --glass-mid: oklch(17.5% 0.028 348);
   --glass-bottom: oklch(12.5% 0.016 348);
@@ -34,6 +36,8 @@
   --glass-hover: oklch(97% 0.02 350 / 0.05);
   --glass-chosen: oklch(72% 0.16 350 / 0.16);
   --glass-glow: oklch(72% 0.16 350 / 0.07);
+  --glass-page-top: oklch(16.5% 0.022 348);
+  --glass-page-sheen: oklch(97% 0.02 350 / 0.025);
 
   /* Two signals. Gold: chosen, on, the one main button. Red: needs fixing. */
   --color-accent: oklch(82% 0.135 86);

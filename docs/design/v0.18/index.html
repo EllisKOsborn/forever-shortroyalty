@@ -18,7 +18,10 @@ body { font: 400 var(--text-body)/1.45 var(--font-body); color: var(--color-ink)
 
 /* Sidebar: smoked glass. A vertical gradient, a diagonal sheen across the top,
    a lit edge on the right and along the top; no blur (the game has none). */
-.win { flex-direction: row; }
+.win { flex-direction: row;
+  background:
+    linear-gradient(118deg, var(--glass-page-sheen) 0%, var(--glass-clear) 34%),
+    linear-gradient(180deg, var(--glass-page-top) 0%, var(--color-paper) 62%); }
 .side { flex-shrink: 0; width: var(--side-w); display: flex; flex-direction: column; position: relative; isolation: isolate;
   background: linear-gradient(180deg, var(--glass-top) 0%, var(--glass-mid) 45%, var(--glass-bottom) 100%);
   box-shadow: inset -1px 0 0 var(--glass-edge), inset 0 1px 0 var(--glass-edge); }
