@@ -194,6 +194,10 @@ it doesn't, parts 2 and 4 become "trade helpers" instead.
 | 4. Loot council | For chosen items, officers vote in a small window: each candidate's reserve and points, item level of what they wear now (we already have their gear), attendance %, and past wins. The raid leader confirms. | Addon messages between officers inside the raid between pulls (check in game). | Large |
 | 5. Loot history | Who got what, when, from which boss; search and filter. | Nothing new (the win entries already exist). | Small |
 
+**3 Dec:** the officers described how they use Gargul; review and the
+next steps (MS/OS rolls, "rolls 100 + 20 = 120", roll timer, trade
+helper): `gargul-officers-review.md`.
+
 Gargul's other modes (GDKP gold auctions, TMB/DFT/PRIO3 lists) aren't
 planned unless the guild asks.
 

@@ -32,6 +32,13 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **Gargul review (3 Dec, plan only, waiting on the owner):** officers'
+  "How I use Gargul" doc + owner's ask (raid chat "Name rolls 100 + 20 =
+  120": roll + bonus = total) → `docs/proposals/gargul-officers-review.md`
+  (MS/OS tiers, roll timer, [2] rolls, raiders' roll bar, history + Copy,
+  master loot or trade helper; 6 questions). API check: `SendChatMessage`,
+  `SetLootMethod`, `C_SecureTransfer.AcceptTrade` have restrictions;
+  `RandomRoll`, `InitiateTrade`, `CheckInteractDistance` don't.
 - **v0.14.1 (released 22 Nov on `main`, owner: "push to main"): item names on the Loot page** (owner, 22 Nov,
   screenshot of "item 16900" rows: "WoWhead should have an API we can use,
   if not … somewhere else … reliable and updated frequently"). Cause:
