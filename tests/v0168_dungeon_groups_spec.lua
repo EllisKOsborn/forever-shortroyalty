@@ -141,7 +141,7 @@ describe("v0.16.8 dungeon groups: the Raids page", function()
 		local c = RT.calCells[10]
 		RT:CalendarDay(c.cell, c, 10)
 		local box = RT.dayBox
-		assert.equal("NEW DUNGEON GROUP", box.newLabel:GetText())
+		assert.equal("New dungeon group", box.newLabel:GetText())
 		assert.is_true(box.dkeys[1]:IsShown())
 		assert.is_false(box.keys[1]:IsShown())
 		assert.truthy(box.what:GetText():find("Upper Blackrock Spire (10)", 1, true))

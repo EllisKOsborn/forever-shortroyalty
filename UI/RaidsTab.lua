@@ -283,8 +283,9 @@ end
 -- Building
 ---------------------------------------------------------------------------
 -- v0.16.5 (a guild officer thought the Sign up / Tentative / Can't come
--- buttons were tabs filtering the list): "YOUR ANSWER" above them and
--- "OFFICERS" beside the instance chips, so the two are clearly apart.
+-- buttons were tabs filtering the list): "Your answer" above them and
+-- "Officers" beside the instance chips, so the two are clearly apart
+-- (v0.18.0: sentence case, like every label).
 RT.SIGN_LABEL_H = 18
 RT.SIGN_Y = 44 + SP.xs + RT.SIGN_LABEL_H
 
@@ -353,10 +354,10 @@ function RT:Build(page)
 	end
 
 	self.answerLabel = Theme.Text(d, "label", "dim")
-	self.answerLabel:SetText("YOUR ANSWER")
+	self.answerLabel:SetText("Your answer")
 	self.answerLabel:SetPoint("TOPLEFT", 0, -(RT.SIGN_Y - RT.SIGN_LABEL_H + 2))
 	self.officerLabel = Theme.Text(d, "label", "dim")
-	self.officerLabel:SetText("OFFICERS")
+	self.officerLabel:SetText("Officers")
 	self.officerLabel:SetPoint("RIGHT", self.keyChips[#self.keyChips], "LEFT", -SP.s, 0)
 	self.signButtons = {}
 	local prev
@@ -999,7 +1000,7 @@ function RT:BuildGroups(page, top)
 		box:EnableMouse(true)
 		box.title = Theme.Text(box, "label", "dim")
 		box.title:SetPoint("TOPLEFT", SP.s, -SP.xxs - 1)
-		box.title:SetText(("Group " .. g):upper())
+		box.title:SetText("Group " .. g)
 		box:SetScript("OnMouseUp", function(selfBox, button)
 			if button == "LeftButton" and RT.carry then RT:DropOn(selfBox.drop) end
 		end)
@@ -1227,7 +1228,7 @@ function RT:RefreshGroups(now)
 		local box = self.grpBoxes[g]
 		box:Show()
 		local list = L.groups[g]
-		box.title:SetText(("Group " .. g):upper() .. "  " .. #list .. "/" .. SK.RaidGroups.SIZE)
+		box.title:SetText("Group " .. g .. "  " .. #list .. "/" .. SK.RaidGroups.SIZE)
 		Theme.SetBorderColor(box, (g == mine) and "accent" or "line")
 		for i, b in ipairs(box.slots) do
 			local r = list[i]
@@ -1467,7 +1468,7 @@ function RT:BuildCalendar(page, top)
 	for i, name in ipairs(RT.WEEKDAYS) do
 		local l = Theme.Text(cal, "label", "dim")
 		l:SetPoint("TOPLEFT", (i - 1) * cw + SP.xs, -headY)
-		l:SetText(name:upper())
+		l:SetText(name)
 	end
 	local gridY = headY + W.CARD_LABEL_H
 	local ch = math.floor((S.window[2] - S.pageHead - SP.xs - SP.l - S.subTabs - SP.m - gridY) / 6)
@@ -1613,7 +1614,7 @@ function RT:BuildDay(cal)
 	box.away.tooltip = "Officers and guildmates see it, and raids you'd signed up for on those days are answered Can't come."
 	-- Officers: New raid.
 	box.newLabel = Theme.Text(box, "label", "dim")
-	box.newLabel:SetText("NEW RAID")
+	box.newLabel:SetText("New raid")
 	box.time = W.Menu(box, {
 		width = 90,
 		items = function()
@@ -1779,7 +1780,7 @@ function RT:DrawDay()
 		local keys = RT.FormKeys(officer)
 		local probe = { raid = (keys[1] or Board.TBD), rs = #keys == 1 and nil or table.concat(keys, ",") }
 		local dungeon = Board.IsDungeon(probe)
-		box.newLabel:SetText(officer and "NEW RAID OR DUNGEON GROUP" or "NEW DUNGEON GROUP")
+		box.newLabel:SetText(officer and "New raid or dungeon group" or "New dungeon group")
 		box.create:SetText(dungeon and "Create group" or "Create raid")
 		box.newLabel:ClearAllPoints()
 		box.newLabel:SetPoint("TOPLEFT", SP.m, -(y + SP.m))

@@ -318,7 +318,7 @@ local function line(parent, role, color)
 end
 local function label(parent, text)
 	local fs = Theme.Text(parent, "label", "dim")
-	fs:SetText(text:upper())
+	fs:SetText(text) -- v0.18.0: sentence case
 	return fs
 end
 
