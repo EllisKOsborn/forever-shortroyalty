@@ -9,9 +9,10 @@
 -- characters (and they aren't marked away that day), a box shows the raid
 -- with Sign up / Tentative / Can't come. One press answers for the
 -- character they're on, then the next unanswered raid shows, if any. Shown
--- 90 s after login, then again every REPEAT seconds while something is
--- unanswered; never in combat or inside an instance. Closing it only
--- snoozes it. Raids only, not dungeon groups. No sound.
+-- once per login, 90 s after it (owner, 5 Dec: "Don't make it pop up every
+-- 30 mins, just shortly after logging in once per login"); if they're in
+-- combat or an instance then, as soon as they're out. Never in combat or
+-- inside an instance. Raids only, not dungeon groups. No sound.
 local _, SK = ...
 
 local SR = SK:NewModule("SignupReminder")
@@ -21,10 +22,9 @@ local S, SP, M = Theme.SIZES, Theme.SPACE, Theme.MOTION
 
 SR.FRAME_NAME = "ShortRoyaltySignupReminder"
 SR.AHEAD = 10 * 86400  -- raids starting within this many seconds count
-SR.REPEAT = 1800       -- seconds between reminders while still unanswered
-SR.CHECK_EVERY = 60
+SR.CHECK_EVERY = 60    -- while it hasn't shown yet this login (combat or an instance at login)
 SR.LOGIN_DELAY = 90    -- after the raid board has caught up (RD ~75 s)
-SR.lastShown = nil     -- when the box last appeared (this session)
+SR.shown = false       -- shown once this login: never again until the next
 SR.ready = false       -- set LOGIN_DELAY after login
 
 -- The raid to remind about, or nil. Pure; tested.
@@ -164,17 +164,15 @@ function SR:Check(reason)
 	local say = SR.Now()
 	if not say then return self:HideBox() end
 	if self.box and self.box:IsShown() then return self:ShowBox(say) end -- keep it current
-	if reason == "update" then return end
-	local now = Compat.Now()
-	if reason == "tick" and (not SR.ready or (SR.lastShown and now - SR.lastShown < SR.REPEAT)) then return end
-	SR.lastShown = now
+	if reason == "update" or SR.shown or not SR.ready then return end
+	SR.shown = true
 	self:ShowBox(say)
 	SK:Print("%s. Open Raids (/sr raids) or use the box to answer; Tentative is fine for now.", say.title)
 end
 
 function SR:OnLogin()
 	SK.After(SR.LOGIN_DELAY, function()
-		SR.ready = true -- ticks may show it from now on (e.g. if login was in an instance)
+		SR.ready = true -- a tick shows it if login was in combat or an instance
 		SR:Check("login")
 	end)
 	self.ticker = SK.NewTicker(SR.CHECK_EVERY, function() SR:Check("tick") end)

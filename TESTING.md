@@ -510,4 +510,5 @@ addon read.
     days: about 90 s after login a box "Sign up: <raid>, <day> <time>" with
     Sign up / Tentative / Can't come. Press Tentative: the raid shows them
     as Tentative and the box moves to the next raid or closes. Close it: it
-    comes back after 30 minutes. It never shows in combat or in a dungeon.
+    doesn't come back until the next login. It never shows in combat or in
+    a dungeon.

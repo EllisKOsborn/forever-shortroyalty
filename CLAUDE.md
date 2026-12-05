@@ -51,9 +51,10 @@ bridged to the addon only by copy and paste.
   any of my characters' `SignupOf`, or my away day), box
   `ShortRoyaltySignupReminder` (`SIZES.signupBox` 720 × 56, under the roll
   bar; buttons y/t/n → `Board:SignUp(id, s, MyRole())` then the next raid),
-  `LOGIN_DELAY` 90 s (`SR.ready`), `REPEAT` 1800 s, `CHECK_EVERY` 60,
-  RAIDS_UPDATED keeps a shown box current. No settings switch (officers
-  wanted it on); closing snoozes. Tests `tests/v0181_signup_nudge_spec.lua`;
+  `LOGIN_DELAY` 90 s (`SR.ready`), **once per login** (`SR.shown`; owner:
+  "Don't make it pop up every 30 mins, just shortly after logging in once
+  per login"; a `CHECK_EVERY` 60 tick shows it if login was in combat or an
+  instance), RAIDS_UPDATED keeps a shown box current. No settings switch. Tests `tests/v0181_signup_nudge_spec.lua`;
   picture `signup-reminder.png` (preview `shot=signup`). TESTING 128–129.
   The Raids page's existing way for the officers' question before this:
   Roster → Officers, Sign-ups menu = a raid, search "trial", Signed "–".

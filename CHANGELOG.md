@@ -13,9 +13,9 @@ From the officers (5 Dec):
   rank and haven't answered a raid in the next **10 days**, a box asks you
   with **Sign up**, **Tentative** and **Can't come** buttons ("Not sure yet?
   Tentative is fine for now"). One press answers; the next raid follows.
-  It comes about 90 seconds after login and again every 30 minutes until
-  everything in those 10 days is answered. Closing it only snoozes it.
-  Never in combat or inside an instance, no sound, nothing sent to chat.
+  It comes once per login, about 90 seconds after it (or as soon as you're
+  out of combat or an instance). Never in combat or inside an instance, no
+  sound, nothing sent to chat.
   Everyone needs this version for their own reminder.
 
 ## v0.18.0 (3 Dec 2026): a new look

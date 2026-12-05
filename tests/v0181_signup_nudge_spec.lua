@@ -107,7 +107,7 @@ describe("v0.18.1 sign-up reminder", function()
 		local SR, B = SK.SignupReminder, SK.RaidBoard
 		local a = raid(SK, 1, W.now + 2 * DAY)
 		local b = raid(SK, 2, W.now + 5 * DAY, "hyjal")
-		SR:Check("tick") -- before the login delay: nothing
+		SR:Check("login") -- before the login delay: nothing
 		assert.is_nil(SR.box)
 		SR.ready = true
 		SR:Check("login")
@@ -124,7 +124,7 @@ describe("v0.18.1 sign-up reminder", function()
 		assert.equal(0, #SK.errors)
 	end)
 
-	it("counts an answer on another of my characters, and comes back every 30 minutes", function()
+	it("counts an answer on another of my characters, and shows once per login only", function()
 		local SK, W = setup()
 		H.loadUI(SK)
 		local SR, B = SK.SignupReminder, SK.RaidBoard
@@ -140,8 +140,16 @@ describe("v0.18.1 sign-up reminder", function()
 		SR:HideBox()
 		SR.box:Hide()
 		SR:Check("tick")
-		assert.is_false(SR.box:IsShown()) -- snoozed
-		W.now = W.now + SR.REPEAT + 1
+		assert.is_false(SR.box:IsShown()) -- once per login (owner)
+		W.now = W.now + 3600
+		SR:Check("tick")
+		assert.is_false(SR.box:IsShown())
+		-- In combat at login: it waits, then shows once out of combat.
+		SR.shown = false
+		_G.InCombatLockdown = function() return true end
+		SR:Check("login")
+		assert.is_false(SR.box:IsShown())
+		_G.InCombatLockdown = function() return false end
 		SR:Check("tick")
 		assert.is_true(SR.box:IsShown())
 	end)
