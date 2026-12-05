@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.1 (not released yet): who hasn't answered, sign-up reminders
+## v0.18.1 (5 Dec 2026): who hasn't answered, sign-up reminders
 
 From the officers (5 Dec):
 
