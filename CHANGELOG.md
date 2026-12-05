@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.18.1 (not released yet): who hasn't answered, sign-up reminders
+
+From the officers (5 Dec):
+
+- **Officers see who hasn't answered a raid.** At the end of the raid's
+  list on the Raids page: everyone with a **Raider** or **Trial Raider**
+  rank who hasn't answered it on any of their characters and isn't away
+  that day, Trial ranks first, marked *No answer*. The line under the
+  figures counts them ("4 raiders not answered"). Not for dungeon groups.
+- **Sign-up reminders for raiders.** If you have a Raider or Trial Raider
+  rank and haven't answered a raid in the next **10 days**, a box asks you
+  with **Sign up**, **Tentative** and **Can't come** buttons ("Not sure yet?
+  Tentative is fine for now"). One press answers; the next raid follows.
+  It comes about 90 seconds after login and again every 30 minutes until
+  everything in those 10 days is answered. Closing it only snoozes it.
+  Never in combat or inside an instance, no sound, nothing sent to chat.
+  Everyone needs this version for their own reminder.
+
 ## v0.18.0 (3 Dec 2026): a new look
 
 The owner asked for "a complete redesign from scratch … just design … Apple,

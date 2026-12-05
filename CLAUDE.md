@@ -32,6 +32,31 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.1 (built 5 Dec on the branch, NOT released; officers relayed by
+  the owner: "which people with Trial Raider rank hasn't signed yet to each
+  raid?" and "spam people with Trial Raider and Raider rank until they
+  sign, if they haven't signed 10 or so days before the raid … rather
+  people sign Tentative early"):** `Board.IsRaiderRank(m)` (word
+  "raider(s)", not a lead rank) and pure `Board.NoAnswerRows(_, ev, ctx,
+  rows, skip)` (one row per player via `Absences.Players`, raider rank on any
+  character, no answer on any, not in `rows`/`skip`; status "q" "No
+  answer", `noAnswer`, `rank`, `trial` first; {} for dungeon groups). Raids
+  page: appended after AwayRows for `OfficerView` only; `STATUS_TONE.q`
+  spark; `RT.OutText` adds "N raiders not answered"; click opens the
+  character, no remove/place. `UI/SignupReminder.lua` (`SK.SignupReminder`):
+  pure `SR.Pick(raids, now, raider, inCombat, inInstance)` (first raid not
+  answered, not cancelled, not a dungeon group, start within `AHEAD` 10
+  days; title "Sign up: <short name>, <when>", text with count), `SR.Mine`
+  (me + `SK.DB.account`, raider if any has the rank), `SR.Raids` (answered =
+  any of my characters' `SignupOf`, or my away day), box
+  `ShortRoyaltySignupReminder` (`SIZES.signupBox` 720 × 56, under the roll
+  bar; buttons y/t/n → `Board:SignUp(id, s, MyRole())` then the next raid),
+  `LOGIN_DELAY` 90 s (`SR.ready`), `REPEAT` 1800 s, `CHECK_EVERY` 60,
+  RAIDS_UPDATED keeps a shown box current. No settings switch (officers
+  wanted it on); closing snoozes. Tests `tests/v0181_signup_nudge_spec.lua`;
+  picture `signup-reminder.png` (preview `shot=signup`). TESTING 128–129.
+  The Raids page's existing way for the officers' question before this:
+  Roster → Officers, Sign-ups menu = a raid, search "trial", Signed "–".
 - **v0.18.0 redesign, steps 1 and 2 (released 3 Dec on `main`, owner: "push to main"; owner: "build
   it" after 4 mock-up rounds; owner: "complete redesign from scratch … just
   design … Apple, Ferrari, Lamborghini")**. Mock-up

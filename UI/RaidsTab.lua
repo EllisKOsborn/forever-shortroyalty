@@ -64,7 +64,7 @@ RT.TOTAL_COLUMNS = {
 		align = "RIGHT", sort = pctSort },
 }
 
-local STATUS_TONE = { y = "good", t = "text", n = "faint", a = "bad" }
+local STATUS_TONE = { y = "good", t = "text", n = "faint", a = "bad", q = "spark" }
 -- Short names in the list; the full ones are in the tooltip and the spreadsheet.
 RT.RESULT_SHORT = { full = "On time", late = "Late / part", missed = "Didn't attend", declined = "Can't come" }
 local RESULT_TONE = { full = "good", late = "spark", missed = "bad", maybe = "dim", declined = "faint" }
@@ -436,10 +436,11 @@ function RT:Build(page)
 		onEnter = function(row, r)
 			GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
 			Theme.TipLine(GameTooltip, Theme.ClassText(r.name, r.class))
-			Theme.TipLine(GameTooltip, r.awayOnly and "Away that day (marked away, not signed up)" or
+			Theme.TipLine(GameTooltip, r.noAnswer and ("Hasn't answered yet (" .. (r.rank or "?") .. ")") or
+				r.awayOnly and "Away that day (marked away, not signed up)" or
 				(r.statusName .. (r.place and ("  ·  " .. Board.PLACE_NAME[r.place]) or "") ..
 				(r.byOfficer and "  ·  added by an officer" or "")), r.awayOnly and "bad" or "dim")
-			if RT.Manage() and not r.awayOnly then
+			if RT.Manage() and not r.awayOnly and not r.noAnswer then
 				Theme.TipLine(GameTooltip, "Click: In, then Bench, then undecided. Right-click: their character, or remove them.",
 					"accent", true)
 			else
@@ -622,7 +623,12 @@ function RT.OutText(rows)
 			if r.away then away = away + 1 end
 		end
 	end
-	return out .. " can't come" .. (away > 0 and (" (" .. Theme.Paint("bad", away .. " away") .. ")") or "")
+	local text = out .. " can't come" .. (away > 0 and (" (" .. Theme.Paint("bad", away .. " away") .. ")") or "")
+	-- v0.18.1 (officers): raiders who haven't answered yet.
+	local none = 0
+	for _, r in ipairs(rows) do if r.noAnswer then none = none + 1 end end
+	if none > 0 then text = text .. ", " .. Theme.Paint("spark", none .. " raider" .. (none == 1 and "" or "s") .. " not answered") end
+	return text
 end
 
 -- v0.18.0: the line-up as spec figures. Placed In = "In 18/40" and Bench;
@@ -668,7 +674,7 @@ end
 function RT.RowItems(r)
 	local items = { { text = "Open their character", onClick = function() SK.CharacterTab:ShowCharacter(r.guid) end } }
 	local own = SK.DB.account[r.guid] ~= nil or r.guid == Compat.PlayerGUID()
-	if not r.awayOnly and (own or RT.Manage()) then
+	if not r.awayOnly and not r.noAnswer and (own or RT.Manage()) then
 		items[#items + 1] = { text = "Remove from this raid", onClick = function() RT:RemoveRow(r) end }
 	end
 	return items
@@ -684,7 +690,8 @@ end
 
 function RT:CyclePlace(r)
 	if not RT.selected then return end
-	if r.awayOnly then return SK.CharacterTab:ShowCharacter(r.guid) end -- not signed up: nothing to place
+	-- Not signed up (away, or v0.18.1 no answer): nothing to place.
+	if r.awayOnly or r.noAnswer then return SK.CharacterTab:ShowCharacter(r.guid) end
 	local ok, why = Board:SetPlace(RT.selected, r.guid, RT.NEXT_PLACE[r.place or ""] or "i")
 	if not ok then SK:Print("Couldn't change it: %s.", tostring(why)) end
 	RT:Refresh()
@@ -861,6 +868,11 @@ function RT:RefreshUpcoming(board, now, me)
 	-- v0.16.2: players away that day who didn't answer, after everyone else.
 	local awayRows = Board.AwayRows(board, ev, RT.Ctx(), rows2, Board.OfficerView() and SK.OfficerDir:Get() or nil)
 	for _, r in ipairs(awayRows) do rows2[#rows2 + 1] = r end
+	-- v0.18.1 (officers: "which people with Trial Raider rank haven't signed
+	-- yet"): Raider and Trial Raider ranks with no answer, last.
+	if Board.OfficerView() then
+		for _, r in ipairs(Board.NoAnswerRows(board, ev, RT.Ctx(), rows2)) do rows2[#rows2 + 1] = r end
+	end
 	self.counts:SetStats(RT.LineUpFigures(sum))
 	self.ready:SetText(RT.LineUpCaption(sum, rows2))
 	self.lineup:SetItems(rows2)

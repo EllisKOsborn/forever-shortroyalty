@@ -374,6 +374,7 @@ Theme.SIZES = {
 	flightBoxY = 140,       -- its distance from the top of the screen
 	reminderBox = { 400, 56 }, -- v0.9.1 "Reserve for <raid>" box, just under the flight box
 	rollBar = { 440, 64 },    -- v0.17.0 the raiders' roll window (item, MS / OS / Pass, countdown)
+	signupBox = { 720, 56 },  -- v0.18.1 "Not signed up: <raid>" box with the three answers, under the roll bar
 	rollIcon = 32,            -- the item's icon in it
 	itemIcon = 14,            -- v0.14.1 item icons in Loot page lists (inline |T…|t)
 	titleBar = 52,          -- (v0.5) kept for older callers

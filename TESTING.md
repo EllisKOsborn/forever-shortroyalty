@@ -499,3 +499,15 @@ addon read.
     Long raid names (Hyjal + Onyxia) stop before the ··· button.
 127. [ ] **Loot night:** the chosen winner's total is gold; pick another row
     and the gold moves with it.
+
+## v0.18.1 Who hasn't answered, sign-up reminders
+
+128. [ ] An officer opens a raid on the Raids page: Raider / Trial Raider
+    ranks who haven't answered are at the end of the list as *No answer*
+    (Trial ranks first), and the line under the figures says "N raiders not
+    answered". A member doesn't see them.
+129. [ ] A Raider or Trial Raider who hasn't answered a raid in the next 10
+    days: about 90 s after login a box "Sign up: <raid>, <day> <time>" with
+    Sign up / Tentative / Can't come. Press Tentative: the raid shows them
+    as Tentative and the box moves to the next raid or closes. Close it: it
+    comes back after 30 minutes. It never shows in combat or in a dungeon.

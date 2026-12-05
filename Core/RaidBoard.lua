@@ -637,6 +637,58 @@ function Board.AwayRows(_, ev, ctx, rows, officerDir)
 	return out
 end
 
+-- v0.18.1 (officers, 5 Dec: "which people with Trial Raider rank haven't
+-- signed yet"; and nag "Trial Raider and Raider rank until they sign"):
+-- a raider rank = a rank name with the word "raider(s)" (Raider, Trial
+-- Raider, Core Raider) that isn't an officer rank. Pure.
+function Board.IsRaiderRank(m)
+	if type(m) ~= "table" or m.leftAt or type(m.rank) ~= "string" then return false end
+	local words = " " .. (m.rank:lower():gsub("[%p%c]", " "):gsub("%s+", " ")) .. " "
+	return words:find(" raiders? ") ~= nil and not Board.IsLeadRank(m)
+end
+
+-- One row per player with a raider rank (on any of their characters) who
+-- hasn't answered this raid on any character and isn't away that day
+-- (`skip` = rows already shown, e.g. AwayRows). Raids only, not dungeon
+-- groups. Sorted Trial ranks first, then by name. Pure.
+function Board.NoAnswerRows(_, ev, ctx, rows, skip)
+	local A = SK.Absences
+	local guild = ctx.guild
+	if not (A and guild and ev and ev.at) or Board.IsDungeon(ev) then return {} end
+	local groupOf = A.Players(guild)
+	local done = {}
+	for _, list in ipairs({ rows or {}, skip or {} }) do
+		for _, r in ipairs(list) do
+			local g = groupOf[r.guid]
+			done[g and g.main or r.guid] = true
+		end
+	end
+	local ranked = {}
+	for guid, m in pairs(guild.members or {}) do
+		if Board.IsRaiderRank(m) then
+			local g = groupOf[guid]
+			local key = g and g.main or guid
+			if not done[key] and not ranked[key] then ranked[key] = m end
+		end
+	end
+	local out = {}
+	for key, rm in pairs(ranked) do
+		local mm = guild.members[key] or rm
+		local p = ctx.profile(key)
+		out[#out + 1] = {
+			guid = key, name = mm.name or (p and p.name) or "?", class = mm.class or (p and p.class),
+			level = mm.level or (p and p.level) or 0, status = "q", statusName = "No answer",
+			group = "none", noAnswer = true, rank = rm.rank, trial = rm.rank:lower():find("trial") ~= nil,
+			online = mm.online or false, hasData = p ~= nil,
+		}
+	end
+	table.sort(out, function(a, b)
+		if a.trial ~= b.trial then return a.trial end
+		return a.name:lower() < b.name:lower()
+	end)
+	return out
+end
+
 -- The usual ctx for LineUp: this guild, now, saved profiles.
 function Board.Ctx()
 	local guild = SK.DBM:Guild()

@@ -1135,7 +1135,7 @@ function raids() {
     ${btn("Reserve loot  1/2", "primary", `style="position:absolute;right:0;top:${t0 + 92}px;width:140px;justify-content:center;height:22px"`)}
     <div class="stats mid" style="left:${RX}px;top:${t0 + 122}px">${[["18", "/40", "In"], ["3", "", "Tanks"], ["5", "", "Healers"], ["10", "", "DPS"], ["3", "", "Bench"]]
       .map(([f, x, c]) => `<div><b class="display">${f}</b>${x ? `<em>${x}</em>` : ""}<span>${c}</span></div>`).join("")}</div>
-    <div class="abs dim small" style="left:${RX}px;right:0;top:${t0 + 194}px;line-height:1.4">3 tentative, 4 can't come (<span class="bad">2 away</span>), <span class="bad">3 not attuned</span>, <span class="spark">2 without the amulet in their bags</span>, Item level 52 to 75.</div>` +
+    <div class="abs dim small" style="left:${RX}px;right:0;top:${t0 + 194}px;line-height:1.4">3 tentative, 4 can't come (<span class="bad">2 away</span>)${officer ? ', <span class="spark">4 raiders not answered</span>' : ""}, <span class="bad">3 not attuned</span>, <span class="spark">2 without the amulet in their bags</span>, Item level 52 to 75.</div>` +
     list([{ key: "n", t: "Name", w: 118 }, { key: "s", t: "Status", w: 78 }, { key: "p", t: "Raid", w: 48 }, { key: "r", t: "Role", w: 56 }, { key: "sp", t: "Spec", w: 60 }, { key: "i", t: "ilvl", w: 32, r: 1 }, { key: "a", t: "Attuned", w: 52, r: 1 }], lineup,
       (r, c) => c.key === "n" ? (r.m.online ? dot("good") : "") + nm(r.m) : c.key === "s" ? `<span class="${r.st[1]}">${r.st[0]}</span>`
         : c.key === "p" ? (r.place === "i" ? '<span class="good">In</span>' : r.place === "b" ? '<span class="acc">Bench</span>' : DASH) : c.key === "r" ? `<span class="${r.guess ? "faint" : ""}">${r.role}</span>`
@@ -1420,6 +1420,11 @@ function reminderShot() {
   return `<div class="flightshot remindshot"><div><div class="cap">At login: signed up for a raid this week</div>${box("calm", "Onyxia's Lair, Fri 20:00", "Signed up, nothing reserved yet.")}</div>
     <div><div class="cap">Raid day (from 00:01), or in tonight's raid group</div>${box("", "Raid today: Hyjal Summit, 20:00", "Only 1 of 2 reserved.")}</div></div>`;
 }
+// v0.18.1 sign-up reminder: a raider rank with a raid in the next 10 days not answered.
+function signupShot() {
+  const box = (title, text) => `<div class="flightbox remind calm" style="width:720px"><i class="edge"></i><i class="mask fi"></i><div class="ft"><div style="white-space:nowrap">${title}</div><div class="dim">${text}</div></div>${btn("Sign up", "primary")}${btn("Tentative")}${btn("Can't come")}<div class="close"><i></i></div></div>`;
+  return `<div class="flightshot remindshot"><div><div class="cap">Raider or Trial Raider rank, a raid in the next 10 days not answered (again every 30 minutes)</div>${box("Sign up: Onyxia, Thu 10 Dec 20:00", "2 raids to answer. Not sure yet? Tentative is fine for now.")}</div></div>`;
+}
 // v0.17.0 the raiders' roll window (an officer pressed Start).
 function rollBarShot() {
   const bar = (i, text, left, pct) => `<div class="flightbox rollbar"><i class="edge"></i><i class="ricon q4"></i><div class="ft"><div style="color:#a335ee">${esc(LOOT[i][0])}</div><div class="dim">${text}</div></div>
@@ -1446,6 +1451,7 @@ function render(opts = {}) {
   const stage = $("#stage");
   if (SHOT === "flight") { stage.innerHTML = flightShot(); return; }
   if (SHOT === "reminder") { stage.innerHTML = reminderShot(); return; }
+  if (SHOT === "signup") { stage.innerHTML = signupShot(); return; }
   if (SHOT === "rollbar") { stage.innerHTML = rollBarShot(); return; }
   if (SHOT === "loottip") { stage.innerHTML = `<div style="position:relative;width:800px;height:250px">${lootTipShot()}</div>`; return; }
   if (SHOT === "tooltip") { stage.innerHTML = `<div style="position:relative;width:${T.sizes.windowW}px;height:440px">${tooltipShot()}</div>`; return; }
