@@ -1520,8 +1520,20 @@ Compat.TRADE_TIME_LINE = 36
 
 -- Seconds in "1 hour 52 min" / "1 hr 52 min" / "45 sec" / "2 days"; nil
 -- when there's no number with a unit. Pure.
-function Compat.ParseTradeTime(text)
+-- v0.18.9: the game's time words come as grammar codes ("3 |4hour:hours;
+-- 53 min"); the "4" of "|4" was read as 4 hours and the real 3 skipped
+-- (owner, 7 Dec: the window said 4 h 36 to 4 h 53, the trade time is at
+-- most 4 hours). Codes and colours are turned into plain words first.
+function Compat.PlainText(text)
 	if type(text) ~= "string" then return nil end
+	text = text:gsub("|4([^:;|]*):([^;|]*);", "%2")
+	text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub("|n", " ")
+	return (text:gsub("|", ""))
+end
+
+function Compat.ParseTradeTime(text)
+	text = Compat.PlainText(text)
+	if not text then return nil end
 	local total, found = 0, false
 	for n, unit in text:lower():gmatch("(%d+)%s*(%a+)") do
 		local u = unit:sub(1, 1)

@@ -613,6 +613,7 @@ addon read.
 
 ## v0.18.9 Trade time check
 
-156. [ ] With a tradeable drop in your bags, type `/sr debug`. The line
-     "Trade time, the game's words" shows the tooltip's text and "read as
-     …": the two times match, and match the Trade timers window.
+156. [ ] With a tradeable drop in your bags, open Trade timers and hover the
+     item: the window's time matches the tooltip's (never over 4 h). Then
+     `/sr debug`: the line "Trade time, the game's words" shows the
+     tooltip's text and "read as …" with the same time.

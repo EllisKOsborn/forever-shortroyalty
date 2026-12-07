@@ -193,6 +193,14 @@ end)
 describe("v0.18.8 trade time in /sr debug", function()
 	it("shows the game's own words and what we read", function()
 		local SK = setup()
+		local P = SK.Compat.ParseTradeTime
+		-- The UBRS night: "|4" read as 4 hours, the real hours skipped.
+		assert.equal(3 * 3600 + 53 * 60, P("for the next 3 |4hour:hours; 53 |4min:mins;."))
+		assert.equal(3600 + 36 * 60, P("for the next 1 |4hour:hours; 36 min"))
+		assert.equal(53 * 60, P("for the next 53 |4minute:minutes;"))
+		assert.equal(2 * 3600, P("|cffffffffnext 2 |4hr:hrs;|r"))
+		assert.equal(3600 + 52 * 60, P("1h 52m"))
+		assert.equal("3 hours 53 mins.", SK.Compat.PlainText("3 |4hour:hours; 53 |4min:mins;."))
 		SK.Compat.lastTradeText = "You may trade this item with players that were also eligible to loot this item for the next 3 hours 53 min."
 		local text = table.concat(SK.Commands.ReserveLines(), "\n")
 		assert.truthy(text:find("for the next 3 hours 53 min", 1, true))

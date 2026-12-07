@@ -98,8 +98,13 @@ bridged to the addon only by copy and paste.
   (`shot=trade`). TESTING 151–153. **Seen in game 7 Dec** (owner's
   screenshot, v0.18.x): the window lists 5 items "not handed out" with
   "4 h 36 min" … "4 h 53 min", so the tooltip line (type 36) exists and
-  parses; still unconfirmed that the times match the item tooltip (Forever's
-  trade window looks longer than the original 2 h).
+  parses. But the owner: "its only 4 hours maximum trade time", so 4 h 53
+  was wrong: **v0.18.9 (not released yet)** `Compat.PlainText` turns
+  grammar codes "|4hour:hours;" (the "4" was read as 4 hours, the real
+  hours skipped) and colours into words before `ParseTradeTime`; `/sr
+  debug` "Trade time, the game's words" (`Compat.lastTradeText`). The
+  "|4" cause is my best reading, unconfirmed: check that debug line.
+  TESTING 156.
 - **v0.18.6 (released 7 Dec on `main`, owner: "Push to main"; an officer's screenshot, UBRS 7 Dec: the
   game's master-loot popup, "people got asked to do a regular roll … no
   rolls popped up in the chat"):** Forever **has master loot** (popup

@@ -2,11 +2,15 @@
 
 ## v0.18.9 (not released yet)
 
-- **`/sr debug` shows the trade time in the game's own words** (owner, 7
-  Dec: "isn't it 4 hours and not 5?" about the Trade timers window, which
-  read 4 h 36 min to 4 h 53 min). A new line "Trade time, the game's
-  words" gives the last item tooltip's trade line and what the addon read
-  from it, so a wrong reading shows at once.
+- **Trade timers read 1 hour or more too long** (owner, 7 Dec: the window
+  said 4 h 36 min to 4 h 53 min, but the trade time is at most 4 hours).
+  The game writes its time words as grammar codes ("3 |4hour:hours; 53
+  min"): the addon read the "4" in "|4" as 4 hours and skipped the real
+  hours, so every item showed "4 h" with the right minutes. Codes and
+  colours are now turned into plain words first (`Compat.PlainText`).
+- **`/sr debug` shows the trade time in the game's own words**: a new line
+  "Trade time, the game's words" gives the last tooltip's trade line and
+  what the addon read from it.
 
 ## v0.18.8 (7 Dec 2026): anyone can make named groups on the Calendar, roll window picture, roll window for the loot officer
 
