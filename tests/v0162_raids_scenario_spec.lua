@@ -130,8 +130,8 @@ describe("v0.16.2 raid section walk-through", function()
 		RT:ShowRaid(e.id)
 		RT:SignUp("y")
 		assert.equal("y", B:Get().signups[e.id][MEM].s)
-		-- members can't change raids
-		assert.is_nil((B:Create("ony", W.now + 86400)))
+		-- members can't change raids; v0.18.8: their own Onyxia is an alt run
+		assert.is_true(B:Create("ony", W.now + 86400).g)
 		assert.is_false((B:Cancel(e.id)))
 		assert.equal(0, (B:CancelSeries(e.id)))
 		-- away from the day box

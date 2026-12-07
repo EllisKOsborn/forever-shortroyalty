@@ -704,7 +704,7 @@ function LT:Build(page)
 	local half = math.floor((S.contentW - SP.l) / 2)
 	self.picksCard = W.SettingsCard(ru, half, "Reserves per player")
 	self.picksCard:SetPoint("TOPLEFT")
-	for _, raid in ipairs(Board.Instances()) do
+	for _, raid in ipairs(Board.Instances(true)) do
 		self.picksCard:AddControl(string.format("%s (%d)", raid.name, raid.size or 0), nil, function(row)
 			return stepper(row, function() return R.PicksFor(R:State(), raid.key) end, function(n)
 				n = math.max(1, math.min(R.MAX_PICKS, n))
@@ -750,7 +750,7 @@ function LT:Build(page)
 		width = half,
 		items = function()
 			local out = {}
-			for _, raid in ipairs(Board.Instances()) do out[#out + 1] = { value = raid.key, text = raid.name } end
+			for _, raid in ipairs(Board.Instances(true)) do out[#out + 1] = { value = raid.key, text = raid.name } end
 			return out
 		end,
 		get = function() return LT.lootRaid or "ony" end,
@@ -927,7 +927,7 @@ function LT:BuildForm(pv, pTop)
 			seen[it.item] = true
 			out[#out + 1] = { value = it.item, text = itemName(it.item) .. " (" .. it.points .. ")" }
 		end
-		for _, raid in ipairs(Board.Instances()) do
+		for _, raid in ipairs(Board.Instances(true)) do
 			for _, i in ipairs((R.LootList(st, raid.key))) do
 				if not seen[i] then
 					seen[i] = true

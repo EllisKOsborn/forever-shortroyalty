@@ -337,7 +337,10 @@ function RT:Build(page)
 	-- v0.14.0 officers: which instances this night is (none = to be decided).
 	self.keyChips = {}
 	local kprev
-	local avail = Board.Instances() -- v0.16.8: raids, then dungeons (UBRS)
+	-- v0.16.8: raids, then dungeons (UBRS); v0.18.8: not "Other group" (no
+	-- room on the title line; it's picked when the group is made).
+	local avail = {}
+	for _, r in ipairs(Board.Instances()) do if not r.noLoot then avail[#avail + 1] = r end end
 	for i = #avail, 1, -1 do
 		local r = avail[i]
 		local c = W.Chip(d, r.short or r.name, function()
@@ -562,9 +565,14 @@ function RT:CreateRaid(dayAt)
 	local at = Board.StartAt(Board.DayStart(dayAt or Compat.Now(), 0), form.minutes or 20 * 60)
 	-- v0.16.0: form.weeks > 1 = a weekly series. Returns the first raid,
 	-- or nil and why; and how many were made.
-	local list, why = Board:CreateSeries(RT.FormKeys(Board.OfficerView()), at, form.weeks or 1)
+	-- v0.18.8: the name typed in the day box (optional).
+	local title = RT.dayBox and RT.dayBox.name and RT.dayBox.name:GetText() or nil
+	local list, why = Board:CreateSeries(RT.FormKeys(Board.OfficerView()), at, form.weeks or 1, title)
 	local e = list and list[1]
-	if e then RT.selected = e.id end
+	if e then
+		RT.selected = e.id
+		if RT.dayBox and RT.dayBox.name then RT.dayBox.name:SetText("") end
+	end
 	RT:Refresh()
 	return e, why, list and #list or 0
 end
@@ -584,15 +592,38 @@ function RT.NewRaidForm()
 	return form
 end
 
--- v0.16.8: the keys the day box makes. Officers: what they picked. Everyone
--- else: dungeon keys only, and the first dungeon when none is picked.
+-- v0.16.8: the keys the day box makes. Officers: what they picked (none =
+-- to be decided). Everyone else (v0.18.8: any instance, or Other): what
+-- they picked, and the first dungeon when none is picked.
+-- Members keep their own pick (form.groupKeys): form.keys starts as Onyxia,
+-- an officer's default, and members' saved forms have it.
 function RT.FormKeys(officer)
-	local keys = RT.NewRaidForm().keys
-	if officer then return keys end
-	local out = {}
-	for _, k in ipairs(keys) do if Board.IsDungeonKey(k) then out[#out + 1] = k end end
-	if #out == 0 and SK.Data.DUNGEONS and SK.Data.DUNGEONS[1] then out[1] = SK.Data.DUNGEONS[1].key end
-	return out
+	local form = RT.NewRaidForm()
+	if officer then return form.keys end
+	local keys = type(form.groupKeys) == "table" and Board.ParseKeys(table.concat(form.groupKeys, ",")) or {}
+	if #keys > 0 then return keys end
+	local d = SK.Data.DUNGEONS and SK.Data.DUNGEONS[1]
+	return d and { d.key } or {}
+end
+
+function RT.SetFormKeys(officer, keys)
+	local form = RT.NewRaidForm()
+	if officer then form.keys = keys else form.groupKeys = keys end
+end
+
+-- v0.18.8: what the day box is about to make, in a few words. Pure:
+-- keys = the instances, officer = Board.OfficerView().
+function RT.FormWhat(keys, officer)
+	if #keys == 0 then return "No instance picked: the raid is \"to be decided\". Pick them later on the Raids page." end
+	local probe = { raid = keys[1], rs = #keys ~= 1 and table.concat(keys, ",") or nil }
+	local dungeon = Board.IsDungeon(probe)
+	probe.g = (not officer and not dungeon) or nil
+	local name = Board.EventName(probe) .. " (" .. Board.EventSize(probe) .. ")"
+	if officer and not dungeon then return name end
+	if not Board.HasLoot(probe) then
+		return name .. ": a group, not a guild raid. No attendance or soft reserves. Give it a name."
+	end
+	return name .. ": a group, not a guild raid. No attendance; soft reserves are on."
 end
 
 -- Officers: the night's instances, toggled one at a time. v0.16.8: a
@@ -797,8 +828,8 @@ RT.Ctx = Board.Ctx
 ---------------------------------------------------------------------------
 function RT:Description()
 	if RT.View(Board.OfficerView()) == "calendar" then
-		return Board.OfficerView() and "Click a day to make a raid or a dungeon group on it, or to mark yourself away."
-			or "Click a day to mark yourself away, or to make a dungeon group (UBRS) on it."
+		return Board.OfficerView() and "Click a day to make a raid or a group on it, or to mark yourself away."
+			or "Click a day to mark yourself away, or to make a group on it (an alt run, UBRS, a world tour…)."
 	end
 	if Board.OfficerView() then return "Guild raids, sign-ups and attendance (officer tools on: /sr officer turns them off)" end
 	return "Guild raids made by officers, and dungeon groups anyone can make. Sign up so they know who's coming."
@@ -1018,7 +1049,8 @@ function RT:BuildGroups(page, top)
 	-- v0.14.0: a night with several instances has groups per instance.
 	self.grpKeys = {}
 	local kprev
-	local avail = Board.Instances()
+	local avail = {}
+	for _, r in ipairs(Board.Instances()) do if not r.noLoot then avail[#avail + 1] = r end end -- v0.18.8
 	for i = #avail, 1, -1 do
 		local r = avail[i]
 		local c = W.Chip(gp, r.short or r.name, function()
@@ -1683,8 +1715,8 @@ function RT:BuildDay(cal)
 	local prev = box.time
 	for _, r in ipairs(SK.Data.ShownAttunements()) do
 		local c = W.Chip(box, r.short or r.name, function()
-			local form = RT.NewRaidForm()
-			form.keys = RT.ToggleKey(form.keys, r.key)
+			local officer = Board.OfficerView()
+			RT.SetFormKeys(officer, RT.ToggleKey(RT.FormKeys(officer), r.key))
 			RT:DrawDay()
 		end)
 		c.value = r.key
@@ -1693,19 +1725,24 @@ function RT:BuildDay(cal)
 		box.keys[#box.keys + 1] = c
 		prev = c
 	end
-	-- v0.16.8: dungeon groups (UBRS). Anyone can make one; placed in DrawDay.
+	-- v0.16.8: dungeon groups (UBRS); v0.18.8: Other (a world tour, a quest
+	-- run…). Anyone can make one; placed in DrawDay.
 	box.dkeys = {}
 	for _, r in ipairs(SK.Data.DUNGEONS or {}) do
 		local c = W.Chip(box, r.short or r.name, function()
-			local form = RT.NewRaidForm()
-			form.keys = RT.ToggleKey(RT.FormKeys(Board.OfficerView()), r.key)
+			local officer = Board.OfficerView()
+			RT.SetFormKeys(officer, RT.ToggleKey(RT.FormKeys(officer), r.key))
 			RT:DrawDay()
 		end)
 		c.value = r.key
-		c.tooltip = r.name .. " (" .. (r.size or "?") .. "): a dungeon group. Anyone can make one; it doesn't count " ..
-			"for attendance and has no soft reserves."
+		c.tooltip = r.noLoot and (r.name .. ": any other group, e.g. a dungeon world tour or a quest run. Give it a " ..
+			"name. No attendance or soft reserves.") or (r.name .. " (" .. (r.size or "?") .. "): a dungeon group. " ..
+			"Anyone can make one; it doesn't count for attendance. Soft reserves are on.")
 		box.dkeys[#box.dkeys + 1] = c
 	end
+	-- v0.18.8: the event's own name (optional), e.g. "Alt Ony".
+	box.name = W.SearchBox(box, RT.DAY_W - 2 * SP.m, "Name (optional), e.g. Alt Ony", function() end)
+	box.name:SetMaxLetters(Board.TITLE_MAX)
 	-- v0.16.0: repeat weekly.
 	box.repeatMenu = W.Menu(box, {
 		width = 170,
@@ -1721,7 +1758,7 @@ function RT:BuildDay(cal)
 	box.create = W.Button(box, "Create raid", nil, S.control, function()
 		local e, why, n = RT:CreateRaid(RT.dayCell and RT.dayCell.at)
 		if e and n > 1 then
-			RT.dayResult = Theme.Paint("good", "Made " .. n .. (Board.IsDungeon(e) and " groups: " or " raids: ")) ..
+			RT.dayResult = Theme.Paint("good", "Made " .. n .. (Board.IsGroup(e) and " groups: " or " raids: ")) ..
 				Board.EventName(e, true) .. ", " ..
 				date("%As %H:%M", e.at) .. ", until " .. date("%d %b", Board.WeeklyStarts(e.at, n)[n])
 		elseif e then
@@ -1821,17 +1858,20 @@ function RT:DrawDay()
 	-- The start time counts, not the day (v0.15.1: the last day was offered,
 	-- then refused).
 	local startAt = Board.StartAt(Board.DayStart(cell.at, 0), RT.NewRaidForm().minutes or 20 * 60)
-	-- v0.16.8: everyone can make a dungeon group; raids stay with officers.
+	-- v0.16.8: everyone can make a dungeon group; v0.18.8: any instance (a
+	-- member's raid-instance event is a group: an alt run), or Other.
 	local canMake = startAt <= now + Board.AHEAD
-	for _, f in ipairs({ box.newLabel, box.time, box.repeatMenu, box.create, box.what, box.result }) do f:SetShown(canMake) end
-	for _, c in ipairs(box.keys) do c:SetShown(canMake and officer) end
+	for _, f in ipairs({ box.newLabel, box.time, box.repeatMenu, box.create, box.what, box.result, box.name }) do
+		f:SetShown(canMake)
+	end
+	for _, c in ipairs(box.keys) do c:SetShown(canMake) end
 	for _, c in ipairs(box.dkeys) do c:SetShown(canMake) end
 	if canMake then
 		local keys = RT.FormKeys(officer)
 		local probe = { raid = (keys[1] or Board.TBD), rs = #keys == 1 and nil or table.concat(keys, ",") }
-		local dungeon = Board.IsDungeon(probe)
-		box.newLabel:SetText(officer and "New raid or dungeon group" or "New dungeon group")
-		box.create:SetText(dungeon and "Create group" or "Create raid")
+		local group = Board.IsDungeon(probe) or not officer
+		box.newLabel:SetText(officer and "New raid or group" or "New group")
+		box.create:SetText(group and "Create group" or "Create raid")
 		box.newLabel:ClearAllPoints()
 		box.newLabel:SetPoint("TOPLEFT", SP.m, -(y + SP.m))
 		y = y + SP.m + W.CARD_LABEL_H
@@ -1843,25 +1883,28 @@ function RT:DrawDay()
 		for _, c in ipairs(box.keys) do c:SetActive(on[c.value] == true) end
 		for _, c in ipairs(box.dkeys) do c:SetActive(on[c.value] == true) end
 		y = y + S.control + SP.xs
+		-- Dungeon chips (UBRS, Other) on their own row (v0.18.8: beside
+		-- Repeat they ran out of the box).
+		local dprev
+		for _, c in ipairs(box.dkeys) do
+			c:ClearAllPoints()
+			if dprev then c:SetPoint("LEFT", dprev, "RIGHT", SP.xxs, 0) else c:SetPoint("TOPLEFT", SP.m, -y) end
+			dprev = c
+		end
+		if dprev then y = y + S.controlSmall + 2 + SP.xs end
 		box.repeatMenu:ClearAllPoints()
 		box.repeatMenu:SetPoint("TOPLEFT", SP.m, -y)
 		box.repeatMenu:Refresh()
-		-- Dungeon chips: after the time for members; beside Repeat for
-		-- officers (the time row holds the raids).
-		local dprev = officer and box.repeatMenu or box.time
-		for _, c in ipairs(box.dkeys) do
-			c:ClearAllPoints()
-			c:SetPoint("LEFT", dprev, "RIGHT", (dprev == box.time or dprev == box.repeatMenu) and SP.s or SP.xxs, 0)
-			dprev = c
-		end
+		y = y + S.control + SP.xs
+		box.name:ClearAllPoints()
+		box.name:SetPoint("TOPLEFT", SP.m, -y)
 		y = y + S.control + SP.xs
 		box.what:ClearAllPoints()
 		box.what:SetPoint("TOPLEFT", SP.m, -y)
 		box.what:SetPoint("RIGHT", -SP.m, 0)
-		box.what:SetText(#keys == 0 and "No instance picked: the raid is \"to be decided\". Pick them later on the Raids page."
-			or (Board.EventName(probe) .. " (" .. Board.EventSize(probe) .. ")" ..
-				(dungeon and ": a dungeon group, no attendance or reserves." or "")))
-		y = y + 28
+		box.what:SetWidth(RT.DAY_W - 2 * SP.m)
+		box.what:SetText(RT.FormWhat(keys, officer))
+		y = y + math.max(28, W.TextHeight(box.what, RT.DAY_W - 2 * SP.m))
 		box.create:ClearAllPoints()
 		box.create:SetPoint("TOPLEFT", SP.m, -y)
 		y = y + S.control

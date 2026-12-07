@@ -731,7 +731,7 @@ function R:PublishBundled()
 	local g = me()
 	if not g or not canLead(g) or Compat.InCombat() then return 0 end
 	local keys = {}
-	for _, r in ipairs(SK.RaidBoard.Instances()) do keys[#keys + 1] = r.key end
+	for _, r in ipairs(SK.RaidBoard.Instances(true)) do keys[#keys + 1] = r.key end
 	local n = 0
 	for _, x in ipairs(R.ToPublish(self:Get(), SK.Data.LOOT, keys)) do
 		if not self:Add({ k = "l", raid = x.raid, i = x.i, r = R.AUTO_REASON }) then break end

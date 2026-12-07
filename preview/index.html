@@ -1070,15 +1070,19 @@ function raids() {
       dayBox = `<div class="abs" style="left:${bx}px;top:${by}px;width:300px;background:var(--raised);border:1px solid var(--accent);padding:8px 12px 12px;box-shadow:0 6px 18px rgba(0,0,0,.6);z-index:5">
         <div style="display:flex"><span>Thursday 17 December</span><span class="faint" style="margin-left:auto">×</span></div>
         <div style="margin-top:8px;display:flex;gap:4px"><span class="menu" style="width:170px">${btn("Until Mon 21 Dec").replace("</span>", '<i class="arrow"></i></span>')}</span>${btn("I'm away")}</div>
-        ${officer ? `<div class="dim" style="font-size:12px;margin-top:12px">New raid or dungeon group</div>
+        ${officer ? `<div class="dim" style="font-size:12px;margin-top:12px">New raid or group</div>
         <div style="display:flex;gap:2px;align-items:center;margin-top:4px"><span class="menu" style="width:90px;margin-right:6px">${btn("20:00").replace("</span>", '<i class="arrow"></i></span>')}</span><span class="chip">Barrow</span><span class="chip on">Hyjal</span><span class="chip on">Onyxia</span></div>
-        <div style="margin-top:6px;display:flex;align-items:center"><span class="menu" style="width:170px;margin-right:6px">${btn("Weekly, 8 raids").replace("</span>", '<i class="arrow"></i></span>')}</span><span class="chip">UBRS</span></div>
+        <div style="display:flex;gap:2px;margin-top:6px"><span class="chip">UBRS</span><span class="chip">Other</span></div>
+        <div style="margin-top:6px"><span class="menu" style="width:170px">${btn("Weekly, 8 raids").replace("</span>", '<i class="arrow"></i></span>')}</span></div>
+        <div class="search" style="margin-top:6px;padding:0 8px;line-height:calc(var(--sz-control) - 2px);font-size:13px"><span class="dim">Name (optional), e.g. Alt Ony</span></div>
         <div class="small dim" style="margin-top:6px">Hyjal Summit + Onyxia's Lair (40)</div>
         <div style="margin-top:8px">${btn("Create raid", "primary")}</div>`
-        : `<div class="dim" style="font-size:12px;margin-top:12px">New dungeon group</div>
-        <div style="display:flex;gap:2px;align-items:center;margin-top:4px"><span class="menu" style="width:90px;margin-right:6px">${btn("19:00").replace("</span>", '<i class="arrow"></i></span>')}</span><span class="chip on">UBRS</span></div>
+        : `<div class="dim" style="font-size:12px;margin-top:12px">New group</div>
+        <div style="display:flex;gap:2px;align-items:center;margin-top:4px"><span class="menu" style="width:90px;margin-right:6px">${btn("19:00").replace("</span>", '<i class="arrow"></i></span>')}</span><span class="chip">Barrow</span><span class="chip">Hyjal</span><span class="chip on">Onyxia</span></div>
+        <div style="display:flex;gap:2px;margin-top:6px"><span class="chip">UBRS</span><span class="chip">Other</span></div>
         <div style="margin-top:6px"><span class="menu" style="width:170px">${btn("Just this day").replace("</span>", '<i class="arrow"></i></span>')}</span></div>
-        <div class="small dim" style="margin-top:6px">Upper Blackrock Spire (10): a dungeon group, no attendance or reserves.</div>
+        <div class="search" style="margin-top:6px;padding:0 8px;line-height:calc(var(--sz-control) - 2px);font-size:13px">Alt Ony</div>
+        <div class="small dim" style="margin-top:6px">Onyxia's Lair (40): a group, not a guild raid. No attendance or soft reserves. Give it a name.</div>
         <div style="margin-top:8px">${btn("Create group", "primary")}</div>`}</div>`;
     }
     return head + dayBox + `${btn("<", "", `style="position:absolute;left:0;top:${t0}px;width:32px;padding:0;justify-content:center"`)}${btn(">", "", `style="position:absolute;left:36px;top:${t0}px;width:32px;padding:0;justify-content:center"`)}
@@ -1377,7 +1381,7 @@ function windowHTML() {
   const members = G.members.length, players = members - G.members.reduce((a, m) => a + (m.alts ? 1 : 0), 0);
   if (S.screen === "loot" && S.officer === "1") DESC.loot = "Reserves, bonus points and loot nights (officer tools on: /sr officer turns them off)";
   if (S.screen === "raids" && S.officer === "1") DESC.raids = "Guild raids, sign-ups and attendance (officer tools on: /sr officer turns them off)";
-  if (S.screen === "raids" && S.raidsView === "calendar") DESC.raids = S.officer === "1" ? "Click a day to make a raid or a dungeon group on it, or to mark yourself away." : "Click a day to mark yourself away, or to make a dungeon group (UBRS) on it.";
+  if (S.screen === "raids" && S.raidsView === "calendar") DESC.raids = S.officer === "1" ? "Click a day to make a raid or a group on it, or to mark yourself away." : "Click a day to mark yourself away, or to make a group on it (an alt run, UBRS, a world tour…).";
   const desc = S.screen === "overview" ? (G.name ? `${esc(G.name)}  ·  ${plural(members, "member")}  ·  ${plural(players, "player")}  ·  ${online} online` : "No guild  ·  join a guild to see guildmates here") : DESC[S.screen];
   const title = TABS.find((t) => t[0] === S.screen)[1];
   HF = null;

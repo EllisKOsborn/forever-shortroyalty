@@ -99,10 +99,13 @@ end
 
 -- The raids shown (first wave: Barrow Deeps, Hyjal Summit, Onyxia's Lair),
 -- then (v0.16.8) the dungeons (UBRS).
-function Board.Instances()
+-- v0.18.8: loot = true leaves out instances with no loot (Other group).
+function Board.Instances(loot)
 	local out = {}
 	for _, r in ipairs(SK.Data.ShownAttunements()) do out[#out + 1] = r end
-	for _, r in ipairs(SK.Data.DUNGEONS or {}) do out[#out + 1] = r end
+	for _, r in ipairs(SK.Data.DUNGEONS or {}) do
+		if not (loot and r.noLoot) then out[#out + 1] = r end
+	end
 	return out
 end
 
@@ -130,9 +133,37 @@ function Board.IsDungeon(ev)
 	return true
 end
 
+-- v0.18.8: a group event = made by a member (not an officer): a dungeon
+-- group (v0.16.8) or, since v0.18.8, any instance (`g` = true: an alt run
+-- of a raid). Group events never count for attendance, the Raider check,
+-- the "no answer" rows or the sign-up reminder. Pure.
+function Board.IsGroup(ev)
+	return type(ev) == "table" and (ev.g == true or Board.IsDungeon(ev))
+end
+
+-- v0.18.8: can this event have soft reserves and a Loot night? Instances
+-- decided, not a member's alt run (`g`), and at least one with loot (not
+-- only "Other group"). Pure.
+function Board.HasLoot(ev)
+	if type(ev) ~= "table" or ev.g then return false end
+	for _, r in ipairs(Board.Raids(ev)) do if not r.noLoot then return true end end
+	return false
+end
+
 -- "raid" or "dungeon group", for messages.
 function Board.Kind(ev)
-	return Board.IsDungeon(ev) and "dungeon group" or "raid"
+	if Board.IsDungeon(ev) then return "dungeon group" end
+	return Board.IsGroup(ev) and "group" or "raid"
+end
+
+-- v0.18.8: an event's own name (≤ TITLE_MAX characters), typed by its
+-- maker: letters, digits, spaces and simple punctuation. Pure.
+Board.TITLE_MAX = 40
+function Board.CleanTitle(s)
+	if type(s) ~= "string" then return nil end
+	s = s:gsub("[%c|]", " "):gsub("[^%w%s%-'&,.:!?()+/#]", ""):gsub("%s+", " "):match("^%s*(.-)%s*$")
+	if #s > Board.TITLE_MAX then s = s:sub(1, Board.TITLE_MAX):match("^(.-)%s*$") end
+	return s ~= "" and s or nil
 end
 
 ---------------------------------------------------------------------------
@@ -175,6 +206,7 @@ end
 -- "Onyxia's Lair + Hyjal Summit", short "Onyxia + Hyjal", or "Raid (to be
 -- decided)" / "TBD".
 function Board.EventName(ev, short)
+	if type(ev) == "table" and type(ev.tt) == "string" and ev.tt ~= "" then return ev.tt end -- v0.18.8
 	local names = {}
 	for _, r in ipairs(Board.Raids(ev)) do names[#names + 1] = short and (r.short or r.name) or r.name end
 	if #names == 0 then return short and "TBD" or "Raid (to be decided)" end
@@ -226,6 +258,8 @@ function Board.ValidEvent(e, now)
 	if e.x ~= nil and e.x ~= true then return false, "bad cancel" end
 	if e.eb ~= nil and not str(e.eb, 64) then return false, "bad editor" end
 	if e.sr ~= nil and not str(e.sr, 80) then return false, "bad series" end
+	if e.g ~= nil and e.g ~= true then return false, "bad group flag" end
+	if e.tt ~= nil and (not str(e.tt, Board.TITLE_MAX) or e.tt:find("[%c|]")) then return false, "bad name" end
 	return true
 end
 
@@ -305,7 +339,7 @@ function Board.MayManage(board, id, who, isLead, isMember)
 	if type(who) ~= "string" then return false end
 	if isLead(who) then return true end
 	local ev = board.events[id]
-	return ev ~= nil and ev.by == who and Board.IsDungeon(ev) and (not isMember or isMember(who) == true)
+	return ev ~= nil and ev.by == who and Board.IsGroup(ev) and (not isMember or isMember(who) == true)
 end
 
 -- isLead(guid) -> bool; isMember(guid) -> bool (v0.16.8, optional).
@@ -319,7 +353,7 @@ function Board.MergeEvent(board, e, now, isLead, isMember)
 	if lead then
 		if e.eb and not isLead(e.eb) then return false, "not an officer or raid leader" end
 	else
-		if not Board.IsDungeon(e) then return false, "not an officer or raid leader" end
+		if not Board.IsGroup(e) then return false, "not an officer or raid leader" end
 		if isMember and not isMember(e.by) then return false, "not a member" end
 		if e.eb and e.eb ~= e.by and not isLead(e.eb) then return false, "not the group's maker" end
 	end
@@ -333,7 +367,7 @@ function Board.MergeEvent(board, e, now, isLead, isMember)
 		end
 	end
 	board.events[e.id] = { id = e.id, by = e.by, c = e.c, raid = e.raid, rs = e.rs, at = e.at, u = e.u, x = e.x, eb = e.eb,
-		sr = e.sr }
+		sr = e.sr, g = e.g, tt = e.tt }
 	return true
 end
 
@@ -429,8 +463,9 @@ function Board.ReserveRaids(board, now)
 	local out = {}
 	for _, e in ipairs(Board.Upcoming(board, now)) do
 		-- v0.18.3: dungeon groups too (owner, 7 Dec: test reserves in a UBRS
-		-- run; v0.16.8 left them out, "not now").
-		if #Board.Keys(e) > 0 then out[#out + 1] = e end
+		-- run; v0.16.8 left them out, "not now"). v0.18.8: not members' alt
+		-- runs, not "Other group" alone.
+		if Board.HasLoot(e) then out[#out + 1] = e end
 	end
 	return out
 end
@@ -655,7 +690,7 @@ end
 function Board.NoAnswerRows(_, ev, ctx, rows, skip)
 	local A = SK.Absences
 	local guild = ctx.guild
-	if not (A and guild and ev and ev.at) or Board.IsDungeon(ev) then return {} end
+	if not (A and guild and ev and ev.at) or Board.IsGroup(ev) then return {} end
 	local groupOf = A.Players(guild)
 	local done = {}
 	for _, list in ipairs({ rows or {}, skip or {} }) do
@@ -927,7 +962,7 @@ end
 function Board.ManageView(ev)
 	if Board.OfficerView() then return true end
 	local guid = me()
-	return ev ~= nil and guid ~= nil and ev.by == guid and Board.IsDungeon(ev) and Board.CanManage(ev.id, guid)
+	return ev ~= nil and guid ~= nil and ev.by == guid and Board.IsGroup(ev) and Board.CanManage(ev.id, guid)
 end
 
 local function changed(keys)
@@ -938,19 +973,22 @@ end
 -- keys = a raid key, or a list of keys (v0.14.0; empty = to be decided).
 -- sr = v0.16.0 series id, or true for "this raid starts a series".
 -- Returns the new event, or nil and why.
-function Board:Create(keys, at, sr)
+function Board:Create(keys, at, sr, title)
 	local board, guid, now = self:Get(), me(), Compat.Now()
 	if not board or not guid then return nil, "no guild" end
 	if type(keys) == "string" then keys = { keys } end
 	keys = type(keys) == "table" and Board.ParseKeys(table.concat(keys, ",")) or nil
 	if not keys then return nil, "pick a raid" end
 	local lead = Board.CanLead(guid)
+	local group
 	if not lead then
-		-- v0.16.8: anyone can make a dungeon group (UBRS); raids stay with officers.
-		local probe = { raid = keys[1] or Board.TBD, rs = #keys ~= 1 and table.concat(keys, ",") or nil }
-		if not Board.IsDungeon(probe) then return nil, "only officers and raid leaders can make raids (you can make a dungeon group)" end
+		-- v0.16.8: anyone can make a dungeon group; v0.18.8: any instance (an
+		-- alt run, `g`) or "Other group". Officers' raids are the ones that count.
+		if #keys == 0 then return nil, "pick an instance (or Other)" end
+		local probe = { raid = keys[1], rs = #keys ~= 1 and table.concat(keys, ",") or nil }
+		group = not Board.IsDungeon(probe) or nil
 		if Board.LiveBy(board, guid, now) >= Board.MAX_MEMBER_GROUPS then
-			return nil, "you already have " .. Board.MAX_MEMBER_GROUPS .. " dungeon groups coming up"
+			return nil, "you already have " .. Board.MAX_MEMBER_GROUPS .. " groups coming up"
 		end
 	end
 	if at < now - 3600 then return nil, "that time has passed" end
@@ -959,7 +997,7 @@ function Board:Create(keys, at, sr)
 		Board.Prune(board, now)
 	end
 	local raid, rs = Board.RaidFields(keys)
-	local e = { by = guid, c = now, raid = raid, rs = rs, at = at, u = now }
+	local e = { by = guid, c = now, raid = raid, rs = rs, at = at, u = now, g = group, tt = Board.CleanTitle(title) }
 	e.id = guid .. ":" .. string.format("%d", now)
 	while board.events[e.id] do
 		e.c = e.c + 1
@@ -975,12 +1013,12 @@ end
 -- v0.16.0: a weekly series (owner: "the ability to create recurring raids
 -- would be very useful"): the same time and instances, `weeks` raids from
 -- firstAt. Returns the raids made, or nil and why (nothing is made then).
-function Board:CreateSeries(keys, firstAt, weeks)
+function Board:CreateSeries(keys, firstAt, weeks, title)
 	local board, now = self:Get(), Compat.Now()
 	if not board then return nil, "no guild" end
 	weeks = math.max(1, math.min(Board.MAX_WEEKS, math.floor(tonumber(weeks) or 1)))
 	if weeks == 1 then
-		local e, why = self:Create(keys, firstAt)
+		local e, why = self:Create(keys, firstAt, nil, title)
 		return e and { e } or nil, why
 	end
 	local starts = Board.WeeklyStarts(firstAt, weeks)
@@ -996,7 +1034,7 @@ function Board:CreateSeries(keys, firstAt, weeks)
 	end
 	local out = {}
 	for i, at in ipairs(starts) do
-		local e, why = self:Create(keys, at, i == 1 and true or out[1].sr)
+		local e, why = self:Create(keys, at, i == 1 and true or out[1].sr, title)
 		if not e then return (#out > 0) and out or nil, why end
 		out[#out + 1] = e
 	end
@@ -1037,13 +1075,14 @@ function Board:SetRaids(id, keys)
 	if not Board.CanManage(id, guid) then return false, "only officers and raid leaders can change raids" end
 	keys = type(keys) == "table" and Board.ParseKeys(table.concat(keys, ",")) or nil
 	if not keys then return false, "bad raids" end
-	-- v0.16.8: a member's dungeon group stays a dungeon group.
+	-- v0.18.8: a member's event stays a group event: instances always
+	-- picked, and `g` when they aren't all dungeons.
 	local probe = { raid = keys[1] or Board.TBD, rs = #keys ~= 1 and table.concat(keys, ",") or nil }
-	if not Board.CanLead(e.by) and not Board.IsDungeon(probe) then
-		return false, "a member's dungeon group can only hold dungeons"
-	end
+	local member = not Board.CanLead(e.by)
+	if member and #keys == 0 then return false, "a group needs an instance (or Other)" end
 	local before = { id = e.id, raid = e.raid, rs = e.rs }
 	e.raid, e.rs = Board.RaidFields(keys)
+	if member then e.g = not Board.IsDungeon(probe) or nil end
 	e.eb, e.u = guid, math.max(now, e.u + 1)
 	local out = { "E:" .. id }
 	for _, k in ipairs(SK.RaidGroups.Rehome(board, before, e, guid, now)) do out[#out + 1] = k end

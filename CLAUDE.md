@@ -32,6 +32,28 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.8 (not released yet; owner, 7 Dec: "non-officers should be able
+  to create events in the addon calendar for e.g. alt runs or world tours
+  for dungeons"):** DUNGEONS entry `other` ("Other group", `noLoot`,
+  `dungeon`); events carry `g` (true = a member's group in a raid
+  instance; set by `Board:Create`/`SetRaids` for non-leads) and `tt` (name,
+  `Board.CleanTitle`, ≤ `TITLE_MAX` 40, shown by `EventName`; RB carries
+  both). `Board.IsGroup(ev)` (g or IsDungeon) replaces IsDungeon for
+  MayManage/MergeEvent/ManageView/NoAnswerRows/Attendance/SignupReminder/
+  RosterTab; `Board.HasLoot(ev)` (not g, some instance without noLoot) for
+  ReserveRaids and `LN.Tonight`; `Board.Instances(true)` leaves out Other
+  (Loot page, PublishBundled). A member must pick an instance ("pick an
+  instance (or Other)"). Day box: raid chips for everyone, dungeon chips on
+  their own row, `box.name` (SearchBox), `RT.FormWhat`, members' picks in
+  `settings.newRaid.groupKeys` (`RT.FormKeys/SetFormKeys`; form.keys stays
+  the officers'). Older clients reject member raid-instance and `other`
+  events (no strikes). Also from UBRS: RollBar icon (ItemLook's icon is
+  already a file ID or full path; no `ICON_PATH` prefix) and
+  `RO:Announce/Close` fire ROLLBAR_SHOW/STOP locally (Sync drops our own
+  echo, so the officer pressing Start never got the window). Tests
+  `tests/v0188_member_events_spec.lua`. TESTING 154–155. The v0.18.7
+  release had not run yet when this was written: both main workflows hit
+  `startup_failure` on GitHub's side (7 Dec 19:13 UTC).
 - **v0.18.7 (released 7 Dec on `main`, owner: "Once done push to main"; UBRS 7 Dec, master loot on: "They alt
   click the item and nothing happens"):** `LN:AltClick(itemID, fromHook)`
   was silent unless OfficerView and `LN.Tonight` (BEFORE 3 h / AFTER 8 h).

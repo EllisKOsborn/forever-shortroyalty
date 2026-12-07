@@ -80,6 +80,14 @@ function RO:Announce(raidID, itemID, seconds)
 	if not Board.OfficerView() then return false, "officer tools off" end
 	RO.lastN = RO.NextN(RO.lastN, Compat.Now())
 	RO.current = { e = raidID, i = itemID, d = seconds, n = RO.lastN }
+	-- v0.18.8 (owner, UBRS 7 Dec: "the Loot Master was the only one that
+	-- didn't get the pop-up"): Sync drops our own echo, so the officer who
+	-- presses Start gets their roll window here.
+	local me = Compat.PlayerGUID()
+	if me then
+		RO.lastFrom[me] = RO.lastN
+		SK:Fire("ROLLBAR_SHOW", { from = me, e = raidID, i = itemID, d = seconds, n = RO.lastN, at = Compat.Now() })
+	end
 	return send({ t = "LR", e = raidID, i = itemID, d = seconds, n = RO.lastN })
 end
 
@@ -88,6 +96,8 @@ function RO:Close()
 	local c = RO.current
 	RO.current = nil
 	if not c or not Board.OfficerView() then return false end
+	local me = Compat.PlayerGUID()
+	if me then SK:Fire("ROLLBAR_STOP", me, c.n) end
 	return send({ t = "LR", e = c.e, i = c.i, d = c.d, n = c.n, x = true })
 end
 

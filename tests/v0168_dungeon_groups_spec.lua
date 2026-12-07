@@ -38,16 +38,15 @@ describe("v0.16.8 dungeon groups: the rules", function()
 		assert.same({ "ony" }, RT.ToggleKey({ "ubrs" }, "ony"))
 	end)
 
-	it("lets a member make a dungeon group, not a raid, at most 3 coming up", function()
+	it("lets a member make a group (v0.18.8: any instance), never to be decided, at most 3 coming up", function()
 		local SK, W = setup()
 		local B = SK.RaidBoard
-		assert.is_nil((B:Create({ "ony" }, W.now + 3600)))
 		local _, why = B:Create({}, W.now + 3600)
-		assert.truthy(why:find("dungeon group", 1, true))
+		assert.truthy(why:find("pick an instance", 1, true))
 		for i = 1, 3 do assert.truthy(B:Create({ "ubrs" }, W.now + i * 3600)) end
-		local e, why2 = B:Create("ubrs", W.now + 5 * 3600)
+		local e, why2 = B:Create("ony", W.now + 5 * 3600)
 		assert.is_nil(e)
-		assert.truthy(why2:find("3 dungeon groups", 1, true))
+		assert.truthy(why2:find("3 groups", 1, true))
 		-- A weekly series counts too.
 		local SK2, W2 = setup()
 		local list, why3 = SK2.RaidBoard:CreateSeries({ "ubrs" }, W2.now + 3600, 4)
@@ -63,10 +62,15 @@ describe("v0.16.8 dungeon groups: the rules", function()
 		assert.is_true(B:SetPlace(e.id, CAT, "i"))
 		assert.is_true((RG:Move(e.id, CAT, { kind = "group", n = 1 })))
 		assert.truthy((RA:AddBlock(e.id, "Rend")))
-		-- It stays a dungeon group: no raid instances, even from an officer.
-		local ok, why = B:SetRaids(e.id, { "ony" })
+		-- v0.18.8: it stays a member's group: never to be decided; a raid
+		-- instance makes it an alt run (g), back to dungeons clears that.
+		local ok, why = B:SetRaids(e.id, {})
 		assert.is_false(ok)
-		assert.truthy(why:find("only hold dungeons", 1, true))
+		assert.truthy(why:find("needs an instance", 1, true))
+		assert.is_true(B:SetRaids(e.id, { "ony" }))
+		assert.is_true(e.g)
+		assert.is_true(B:SetRaids(e.id, { "ubrs" }))
+		assert.is_nil(e.g)
 		-- Someone else's group: no.
 		local isLead = function(g) return B.CanLead(g) end
 		local isMember = function(g) return SK.Identity:IsMember(g) end
@@ -140,9 +144,9 @@ describe("v0.16.8 dungeon groups: the Raids page", function()
 		local c = RT.calCells[10]
 		RT:CalendarDay(c.cell, c, 10)
 		local box = RT.dayBox
-		assert.equal("New dungeon group", box.newLabel:GetText())
+		assert.equal("New group", box.newLabel:GetText())
 		assert.is_true(box.dkeys[1]:IsShown())
-		assert.is_false(box.keys[1]:IsShown())
+		assert.is_true(box.keys[1]:IsShown()) -- v0.18.8: alt runs too
 		assert.truthy(box.what:GetText():find("Upper Blackrock Spire (10)", 1, true))
 		box.create:GetScript("OnClick")(box.create)
 		assert.truthy(RT.dayResult:find("Made", 1, true))

@@ -118,7 +118,9 @@ function Bar:ShowBar(info)
 	info.ends = info.at + info.d
 	self.info = info
 	local look = R.ItemLook(info.i)
-	f.icon:SetTexture(look.icon and (R.ICON_PATH .. look.icon) or Theme.TEX.loot)
+	-- v0.18.8 (owner's screenshot: no item picture): ItemLook's icon is the
+	-- game's file ID or a full path already; adding ICON_PATH broke both.
+	f.icon:SetTexture(look.icon or Theme.TEX.loot)
 	f.title:SetText(SK.LootTab.ItemText(info.i, true))
 	local me = Compat.PlayerGUID()
 	local count = 0

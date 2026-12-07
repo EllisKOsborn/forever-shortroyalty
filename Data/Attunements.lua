@@ -48,6 +48,11 @@ SK.Data.RAIDS_OPEN_AT = 1796774400
 SK.Data.DUNGEONS = {
 	{ key = "ubrs", name = "Upper Blackrock Spire", short = "UBRS", size = 10, status = "none", dungeon = true, quests = {},
 	  note = "Dungeon group (10 players). The addon doesn't check the key." },
+	-- v0.18.8 (owner: "non-officers should be able to create events … for
+	-- e.g. alt runs or world tours for dungeons"): anything else, named by
+	-- its maker (event `tt`). No instance, so no loot list and no reserves.
+	{ key = "other", name = "Other group", short = "Other", size = 5, status = "none", dungeon = true, noLoot = true,
+	  quests = {}, note = "Any other group: a dungeon world tour, a quest run, … Name it when you make it." },
 }
 
 -- Entries shown in the UI (the first raid wave), in display order.

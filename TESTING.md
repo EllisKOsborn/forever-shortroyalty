@@ -604,3 +604,9 @@ addon read.
     trade, or a BoE given to you by master loot): the window lists it with
     who it's for and the time left, matching the item's tooltip; clicking
     the row opens the trade; × hides it until new loot.
+154. [ ] As a member (no officer rank): click a day on the Calendar, pick
+    Ony (or Other), type a name like "Alt Ony", Create group. Guildmates
+    with v0.18.8 see it under that name and can sign up; it isn't in the
+    Loot page's raid menu and gets no reserve or sign-up reminders.
+155. [ ] Loot night: press Start. The roll window shows the item's picture,
+    and it opens for you (the officer) as well as everyone else.

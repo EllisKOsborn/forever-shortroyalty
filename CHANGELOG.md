@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.18.8 (not released yet)
+
+- **Anyone can make a group on the Calendar** (owner, 7 Dec: "non-officers
+  should be able to create events in the addon calendar for e.g. alt runs
+  or world tours for dungeons"). The day box now offers every instance to
+  members as well as a new **Other** choice, plus an optional **name** (up to 40
+  characters), shown instead of the instance name. A member's event in a
+  raid instance is a group (an alt run), not a guild raid: it doesn't count
+  for attendance, the Raider check or sign-up reminders, and has no soft
+  reserves or Loot night. Other groups have none of these either.
+  Members' UBRS groups keep reserves, as before. Still 3 coming up per member.
+  Older versions don't show these groups.
+- **Roll window: the item's picture** (UBRS screenshot, 7 Dec: "The item
+  should also appear on this pop-up"). The picture was blank because the icon
+  folder was added in front of an icon the game had already given.
+- **Roll window for the loot officer too** (UBRS, 7 Dec: "the Loot Master
+  was the only one that didn't get the pop-up"). The addon ignores its own
+  messages, so whoever pressed Start never got the window. It now opens for
+  them directly.
+
 ## v0.18.7 (7 Dec 2026): Start always shows, chat in one press, Disenchant any time, trade timers, loot to your bags
 
 - **Alt-click explains itself** (UBRS, 7 Dec, master loot on: "They alt

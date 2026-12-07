@@ -42,7 +42,8 @@ LN.NOTE = "/roll for MS or /roll 99 for OS"
 function LN.Tonight(board, now)
 	local best, bestD
 	for _, e in pairs(board and board.events or {}) do
-		if not e.x and e.at - LN.BEFORE <= now and now <= e.at + LN.AFTER then
+		-- v0.18.8: never a member's alt run or an "Other group".
+		if not e.x and SK.RaidBoard.HasLoot(e) and e.at - LN.BEFORE <= now and now <= e.at + LN.AFTER then
 			local d = math.abs(now - e.at)
 			if not bestD or d < bestD or (d == bestD and e.id < best.id) then best, bestD = e, d end
 		end

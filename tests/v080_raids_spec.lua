@@ -68,9 +68,10 @@ describe("v0.8.0 raid board", function()
 		assert.is_true(B.ValidEvent(e, W.now))
 		assert.equal(1, #B.Upcoming(B:Get(), W.now))
 		local SK2, W2 = setup({ rank = "Member", rankIndex = 4 })
-		local none, why = SK2.RaidBoard:Create("ony", W2.now + 3600)
-		assert.is_nil(none)
-		assert.truthy(why:find("officers", 1, true))
+		-- v0.18.8: a member's Onyxia is a group event (an alt run), not a raid.
+		local alt = assert(SK2.RaidBoard:Create("ony", W2.now + 3600))
+		assert.is_true(alt.g)
+		assert.equal("group", SK2.RaidBoard.Kind(alt))
 		assert.is_nil(select(1, B:Create("nope", W.now + 3600)))
 		assert.is_nil(select(1, B:Create("ony", W.now - 7200))) -- already passed
 	end)
