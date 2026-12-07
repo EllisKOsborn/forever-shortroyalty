@@ -512,3 +512,7 @@ addon read.
     as Tentative and the box moves to the next raid or closes. Close it: it
     doesn't come back until the next login. It never shows in combat or in
     a dungeon.
+130. [ ] (v0.18.2) Sign up for a Barrow Deeps or Hyjal Summit raid while
+    its loot list is empty: no reserve reminder at login or on raid day.
+    After the officer loots the first boss and you're out of the instance,
+    the item shows on the Loot page and the reminder comes back next login.

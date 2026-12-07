@@ -217,7 +217,7 @@ reserve the same trinket for months and nobody new can take it from you.
 - **Items by name** (v0.14.1), with their icon and quality colour, in name order, also while the game doesn't hold an item yet (Forever adds raid loot when the raid opens): the loot list carries each item's name, icon and slot. Hover an item for the game's own tooltip, or for its slot and a note that details may still change.
 - **Item tooltips** on a raid night: "Reserve+: Reserved by 3: Cat 120, Bob 30, Dan" (in your bags, the loot window, AtlasLoot…).
 - **Roll window** (v0.17.0): when the loot officer starts a roll-out, a small bar shows the item, whether you reserved it (and your points), **MS**, **OS** and **Pass**, with a countdown. Players without the addon /roll as usual. Settings → "Roll window in raids" turns it off.
-- **Reminders** (v0.9.1), with a **Reserve** button: a calm one at login when you're signed up for a raid this week without your reserves, and an orange one on raid day (from 00:01, and when you join tonight's raid group) that comes back every 30 minutes. Both stop once you've reserved or an officer locks reserves. Reserve before going in: sharing pauses inside instances.
+- **Reminders** (v0.9.1), with a **Reserve** button: a calm one at login when you're signed up for a raid this week without your reserves, and an orange one on raid day (from 00:01, and when you join tonight's raid group) that comes back every 30 minutes. Both stop once you've reserved or an officer locks reserves, and neither shows while a raid has no loot list yet (v0.18.2, a new raid's first week). Reserve before going in: sharing pauses inside instances.
 
 <p align="center"><img src="docs/images/loot-reminder.png" alt="Reserve reminder boxes" width="80%"></p>
 

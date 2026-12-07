@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.18.2 (not released yet): no reserve reminders before the loot is known
+
+- **No "Nothing reserved yet" box for a raid whose loot isn't known.**
+  Barrow Deeps and Hyjal Summit have no loot list yet (their drops aren't
+  known yet). Until the first item is on the list, the login and
+  raid-day reserve reminders stay quiet for those raids. They come back
+  once an officer loots the first boss (drops are learned) or adds an item
+  on Loot → Rules.
+
 ## v0.18.1 (5 Dec 2026): who hasn't answered, sign-up reminders
 
 From the officers (5 Dec):

@@ -463,11 +463,11 @@ end)
 
 describe("v0.9.1 reserve reminders", function()
 	-- A raid at 20:00 local time, `days` from W.now's day.
-	local function raidAt(SK, W, days, signed)
+	local function raidAt(SK, W, days, signed, key)
 		local at = SK.RaidBoard.StartAt(SK.RaidBoard.DayStart(W.now, days), 20 * 60)
 		local board = SK.RaidBoard:Get()
 		local c = W.now + days
-		local e = { id = BOB .. ":" .. string.format("%d", c), by = BOB, c = c, raid = "ony", at = at, u = c }
+		local e = { id = BOB .. ":" .. string.format("%d", c), by = BOB, c = c, raid = key or "ony", at = at, u = c }
 		assert(SK.RaidBoard.MergeEvent(board, e, W.now, function() return true end))
 		if signed then board.signups[e.id] = { [ME] = { s = signed, u = W.now } } end
 		return e
@@ -500,6 +500,10 @@ describe("v0.9.1 reserve reminders", function()
 		assert.is_nil(Rem.Pick({ r(today, true, { SHARD }) }, now, false, nil, false))
 		assert.is_nil(Rem.Pick({ r(today, true, {}, 1, true) }, now, false, nil, false))
 		assert.is_nil(Rem.Pick({ r(today, true) }, now, false, nil, true))
+		-- v0.18.2: no loot list yet (a new raid's first week) = nothing to reserve, no box.
+		local empty = r(today, true); empty.empty = true
+		assert.is_nil(Rem.Pick({ empty }, now, false, nil, false))
+		assert.is_nil(Rem.Pick({ empty }, now, true, "t", false))
 		assert.is_nil(Rem.Pick({ r({ id = "x", raid = "ony", at = now + 9 * 86400 }, true) }, now, false, nil, false))
 		-- Raid day starts at 00:01 that day, not the evening before.
 		local lateEve = SK.RaidBoard.DayStart(today.at, 0) - 3600 -- 23:00 the day before
@@ -518,6 +522,26 @@ describe("v0.9.1 reserve reminders", function()
 		assert.equal(ev.id, Rem.raidID)
 		assert.is_true(SK.Reserves:SetMyPicks(ev.id, { SHARD }))
 		assert.is_false(Rem.box:IsShown())
+		assert.equal(0, #SK.errors)
+	end)
+
+	it("v0.18.2: no box for a raid whose loot isn't known yet", function()
+		local SK, W = setup()
+		H.loadUI(SK)
+		SK.DB.settings.reduceMotion = true
+		local ev = raidAt(SK, W, 2, "y", "hyjal") -- no loot list in Data/Loot.lua yet
+		local Rem = SK.ReserveReminder
+		local raids = Rem.Raids(W.now, ME)
+		assert.equal(1, #raids)
+		assert.is_true(raids[1].empty)
+		Rem:Check("login")
+		assert.is_falsy(Rem.box and Rem.box:IsShown())
+		-- The first drop an officer loots (or adds) puts it on the list: the box comes back.
+		local R = SK.Reserves
+		R.journal = { hyjal = { SHARD } }
+		assert.is_false(Rem.Raids(W.now, ME)[1].empty)
+		R.journal = {}
+		assert.equal(ev.id, Rem.Raids(W.now, ME)[1].ev.id)
 		assert.equal(0, #SK.errors)
 	end)
 

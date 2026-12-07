@@ -32,6 +32,15 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.2 (not released, on the branch, 7 Dec; owner: Thursday's raids open
+  with no known drops, "How do we do this without knowing the items?"):**
+  `Rem.Raids` rows carry `empty` (`#R.EventLoot(st, ev) == 0`) and
+  `Rem.Pick` skips them, so no reserve reminder nags for Barrow/Hyjal
+  (Data/Loot.lua `todo`) until a drop is learned (LOOT_OPENED, kind l) or
+  added. Answer given: week 1 = plain MS/OS rolls (roll window works without
+  reserves); every looted drop joins the list (shared on GUILD once out of
+  the instance); reserves from week 2. Raid-night guide (Claude Docs):
+  https://claude.ai/artifact/6jL9wACyGgofGU6YaVtxTy . TESTING 130.
 - **v0.18.1 (released 5 Dec on `main`, owner: "Push to main"; officers relayed by
   the owner: "which people with Trial Raider rank hasn't signed yet to each
   raid?" and "spam people with Trial Raider and Raider rank until they

@@ -36,7 +36,8 @@ function Rem.Pick(raids, now, inRaid, tonightID, inCombat)
 	local login
 	for _, r in ipairs(raids) do
 		local ev, have = r.ev, #(r.mine or {})
-		if not r.locked and have < r.limit and not ev.x then
+		-- v0.18.2: nothing to nag about while the raid has no loot list yet.
+		if not r.locked and not r.empty and have < r.limit and not ev.x then
 			local name = #Board.Keys(ev) > 0 and Board.EventName(ev) or "the raid"
 			local short = have == 0 and "Nothing reserved yet." or string.format("Only %d of %d reserved.", have, r.limit)
 			local raidDay = now >= Board.DayStart(ev.at) + 60 and now <= ev.at + LN.AFTER
@@ -64,7 +65,8 @@ function Rem.Raids(now, me)
 		local su = Board.SignupOf(board, ev.id, me)
 		local lock = store.locks[ev.id]
 		out[#out + 1] = { ev = ev, signed = su ~= nil and (su.s == "y" or su.s == "t"), mine = R:MyPicks(ev.id),
-			limit = R.EventPicks(st, ev), locked = lock ~= nil and not lock.x }
+			limit = R.EventPicks(st, ev), locked = lock ~= nil and not lock.x,
+			empty = #R.EventLoot(st, ev) == 0 }
 	end
 	return out
 end
