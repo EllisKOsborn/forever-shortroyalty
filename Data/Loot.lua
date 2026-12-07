@@ -110,6 +110,9 @@ SK.Data.LOOT = {
 			22336, -- Draconian Aegis of the Legion (not in Forever's data yet)
 			22335, -- Lord Valthalak's Staff of Command (not in Forever's data yet)
 			22302, -- Ironweave Cowl (not in Forever's data yet)
+			22342, -- Leggings of Torment (not in Forever's data yet)
+			22343, -- Handguards of Savagery (not in Forever's data yet)
+			22337, -- Shroud of Domination (not in Forever's data yet)
 			22340, -- Pendant of Celerity (not in Forever's data yet)
 			22339, -- Rune Band of Wizardry (not in Forever's data yet)
 			12592, -- Blackblade of Shahram (not in Forever's data yet)
@@ -220,6 +223,9 @@ SK.Data.LOOT_ITEMS = {
 	[22336] = { name = "Draconian Aegis of the Legion", q = 3, icon = "inv_shield_02", slot = "Off Hand", type = "Shield" },
 	[22335] = { name = "Lord Valthalak's Staff of Command", q = 3, icon = "inv_staff_07", slot = "Two-Hand", type = "Staff" },
 	[22302] = { name = "Ironweave Cowl", q = 3, icon = "inv_helmet_30", slot = "Head", type = "Cloth" },
+	[22342] = { name = "Leggings of Torment", q = 3, icon = "inv_pants_09", slot = "Legs", type = "Cloth" },
+	[22343] = { name = "Handguards of Savagery", q = 3, icon = "inv_gauntlets_11", slot = "Hands", type = "Mail" },
+	[22337] = { name = "Shroud of Domination", q = 3, icon = "inv_misc_cape_19", slot = "Back" },
 	[22340] = { name = "Pendant of Celerity", q = 3, icon = "inv_jewelry_necklace_04", slot = "Neck" },
 	[22339] = { name = "Rune Band of Wizardry", q = 3, icon = "inv_jewelry_ring_35", slot = "Finger" },
 	[12592] = { name = "Blackblade of Shahram", q = 4, icon = "inv_sword_29", slot = "Two-Hand", type = "Sword" },

@@ -546,3 +546,5 @@ addon read.
     the items: only matching items show and the first one is chosen.
     "neck" or "dagger" finds items by slot or type. **Reserve this**
     reserves the chosen one. Clear the box (the x): the whole list is back.
+138. [ ] Loot → Reserves for a UBRS group: search "torment": Leggings of
+    Torment shows (also Handguards of Savagery, Shroud of Domination).

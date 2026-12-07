@@ -136,6 +136,27 @@ function itemIDs(titles) {
   return out;
 }
 
+// v0.18.4 (owner, 7 Dec: "I'm not seeing Leggings of Torment"): an item
+// page's links can be wrong. On 7 Dec the wiki pages for Leggings of
+// Torment, Handguards of Savagery and Shroud of Domination all linked to
+// 22336 (Draconian Aegis of the Legion), so they were taken as duplicates
+// and dropped. The page's own tooltip box names its item ID: when none of
+// the links agree with it, the tooltip's ID wins. Pages with a tooltip ID
+// but no links get it too.
+function checkIDs(ids, tips, titles) {
+  const out = {};
+  for (const t of titles) {
+    const tipIDs = [...new Set((tips[t] || []).map((x) => x.itemid).filter((n) => Number.isInteger(n) && n > 0))];
+    const got = ids[t];
+    if (!tipIDs.length) { if (got) out[t] = got; continue; }
+    if (!got || !got.ids.some((n) => tipIDs.includes(n))) {
+      if (got) console.log(`  ${t}: links say ${got.ids.join("/")}, its tooltip says ${tipIDs.join("/")}; using the tooltip`);
+      out[t] = { ids: tipIDs, forever: got && tipIDs.includes(got.forever) ? got.forever : null };
+    } else out[t] = got;
+  }
+  return out;
+}
+
 // What each item looks like: title -> [{ itemid, name, quality, icon, slot,
 // type }], from the {{#data:Itemtip ...}} boxes on its wiki page (one per
 // version of the item). Only plain facts are kept, cleaned for Lua.
@@ -280,13 +301,13 @@ function main() {
       continue;
     }
     const titles = itemTitles(page.text);
-    const ids = itemIDs(titles);
+    const ids = checkIDs(itemIDs(titles), itemPages(titles), titles);
     const tips = itemPages(titles.filter((t) => ids[t]));
     const items = [];
     const names = {};
     const looks = {};
     for (const t of titles) for (const id of (ids[t] ? pickIDs(ids[t].ids, ids[t].forever, forever.names) : [])) {
-      if (items.includes(id)) continue;
+      if (items.includes(id)) { if (names[id] !== undefined && !t.startsWith(String(names[id]))) console.log(`  ${t}: same ID ${id} as ${names[id]}; check the wiki`); continue; }
       const look = lookOf(id, t, tips, forever);
       if (raid.minQ !== undefined && !(look.q >= raid.minQ)) continue; // links mode: no quest items or junk
       items.push(id); looks[id] = look; names[id] = look.name;
@@ -367,4 +388,6 @@ function render(result, build) {
   return L.join("\n") + "\n";
 }
 
-main();
+if (require.main === module) main();
+
+module.exports = { checkIDs, itemTitles, itemTips, pickIDs };

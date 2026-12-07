@@ -40,6 +40,12 @@ bridged to the addon only by copy and paste.
   `RefreshReserves` keeps `LT.item` among the shown rows (else the first),
   empty text "No items match your search." when the list has items. Tests
   `tests/v0184_reserve_search_spec.lua`; picture `loot.png`. TESTING 137.
+  Also (owner: "I'm not seeing Leggings of Torment"): `tools/loot.js`
+  `checkIDs` = the item page's `{{#data:Itemtip}}` itemid wins when no
+  wowhead link agrees (the wiki's Leggings of Torment / Handguards of
+  Savagery / Shroud of Domination pages all link 22336), logs it, and
+  warns when two titles share an ID; `main()` only runs as a script;
+  tests `tools/loot.test.js` (ci bot job). UBRS 83 items.
 - **v0.18.3 (released 7 Dec on `main`, owner: "push to main then."; owner, 7 Dec: "Is this SR functionality etc setup for UBRS?
   We're going to test it tonight in that run"):** dungeon groups now get
   soft reserves and Loot night (reverses v0.16.8's "no reserves for now";

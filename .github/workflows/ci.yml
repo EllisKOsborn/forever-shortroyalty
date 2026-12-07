@@ -38,7 +38,7 @@ jobs:
         working-directory: discord-bot
         run: npm test
       - name: Loot-list release tool tests (v0.18.3)
-        run: node --test tools/loot-release.test.js
+        run: node --test tools/loot-release.test.js tools/loot.test.js
 
   # A test build you can download from the Actions tab (not published anywhere).
   test-build:

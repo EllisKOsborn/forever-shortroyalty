@@ -8,6 +8,13 @@
   name ("felst"), a slot or type ("neck", "dagger", "one-hand"), or an item
   ID. Several words must all match. The chosen item is always one of those
   shown, so **Reserve this** never picks something hidden by the search.
+- **UBRS list: three missing items added** (owner: "I'm not seeing Leggings
+  of Torment"). Lord Valthalak's **Leggings of Torment**, **Handguards of
+  Savagery** and **Shroud of Domination** were missing: their wiki pages
+  link to the wrong item (Draconian Aegis of the Legion's), so the list
+  tool took them as duplicates. It now trusts each page's own tooltip ID
+  when the links disagree. UBRS now has 83 items: everything in the
+  wiki's loot table for every boss.
 
 ## v0.18.3 (7 Dec 2026): soft reserves for UBRS groups, loot lists that update themselves
 
