@@ -539,3 +539,10 @@ addon read.
     doesn't fill with "Loot list" lines.
 135. [ ] Do the item names in the UBRS list match what drops? Items that
     drop but weren't listed show up after the run (learned).
+
+## v0.18.4 Search when reserving
+
+137. [ ] Loot → Reserves: type part of an item name in the search box above
+    the items: only matching items show and the first one is chosen.
+    "neck" or "dagger" finds items by slot or type. **Reserve this**
+    reserves the chosen one. Clear the box (the x): the whole list is back.

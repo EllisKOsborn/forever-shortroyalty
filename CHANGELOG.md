@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.18.4 (not released yet)
+
+- **Search the loot list when reserving** (owner: "a way to search for
+  items specifically when reserving, rather than scrolling through the
+  list"). Loot → Reserves has a search box above the items: type part of a
+  name ("felst"), a slot or type ("neck", "dagger", "one-hand"), or an item
+  ID. Several words must all match. The chosen item is always one of those
+  shown, so **Reserve this** never picks something hidden by the search.
+
 ## v0.18.3 (7 Dec 2026): soft reserves for UBRS groups, loot lists that update themselves
 
 For a test run in Upper Blackrock Spire (owner, 7 Dec):

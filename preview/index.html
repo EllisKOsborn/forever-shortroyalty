@@ -1177,10 +1177,10 @@ function loot() {
     return head +
       menu("Onyxia's Lair, Today 20:00", `left:0;top:${t0}px;width:260px`) +
       `<div class="abs" style="left:0;top:${t0 + 34}px">Your reserve (1 of 1): ${itm(2)}  <span class="dim small">·  you can change it until an officer locks reserves</span></div>
-      <div class="abs dim" style="left:0;top:${t0 + 54}px;font-size:12px">Onyxia's Lair loot</div>` +
+      <div class="abs" style="left:0;top:${t0 + 74}px;width:${LW}px">${box("", "Search items: name, slot or ID")}</div>` +
       list([{ key: "n", t: "Item", w: 190 }, { key: "p", t: "Points", w: 74, r: 1 }, { key: "b", t: "Reserved", w: 60, r: 1 }], items,
         (it, c) => c.key === "n" ? (it.i === 2 ? '<span class="acc">• </span>' : "") + itm(it.i) : c.key === "p" ? pts(it.mine) : it.by || DASH,
-        { click: true, sel: (it) => it.i === 2, style: `left:0;top:${t0 + 74}px;bottom:44px;width:${LW}px` }) +
+        { click: true, sel: (it) => it.i === 2, style: `left:0;top:${t0 + 74 + T.sizes.control + T.space.s}px;bottom:44px;width:${LW}px` }) +
       `<div class="abs" style="left:0;bottom:0;display:flex;gap:8px;align-items:center">${btn("Reserve this", "primary disabled")}${btn("Clear mine")}<span class="dim small">To change, clear yours first.</span></div>` +
       `<div class="abs dim" style="left:${RX}px;top:${t0 + 54}px;font-size:12px">Who reserved what  <span class="faint">·  1 RESERVE EACH  ·  15 OF 22</span></div>` +
       list([{ key: "n", t: "Name", w: 120 }, { key: "i", t: "Reserve", w: 190 }, { key: "p", t: "Points", w: 64, r: 1 }], who,

@@ -32,6 +32,14 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.4 (not released; owner, 7 Dec: "There should be a way to search
+  for items specifically when reserving"):** Loot → Reserves `LT.resSearch`
+  (W.SearchBox, LEFT_W wide, at the old list top; `itemList` moved down by
+  `S.control + SP.s`) → `LT.resQuery`; pure `LT.MatchItem(id, query,
+  lookFn)` (every word in name + `R.SlotText` + ID, plain find).
+  `RefreshReserves` keeps `LT.item` among the shown rows (else the first),
+  empty text "No items match your search." when the list has items. Tests
+  `tests/v0184_reserve_search_spec.lua`; picture `loot.png`. TESTING 137.
 - **v0.18.3 (released 7 Dec on `main`, owner: "push to main then."; owner, 7 Dec: "Is this SR functionality etc setup for UBRS?
   We're going to test it tonight in that run"):** dungeon groups now get
   soft reserves and Loot night (reverses v0.16.8's "no reserves for now";

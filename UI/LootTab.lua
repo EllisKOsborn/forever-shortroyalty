@@ -155,6 +155,18 @@ end
 -- History rows, newest first. filter = "all" | "mine" | "hand" | "loot"
 -- (v0.17.0: wins only, not undone). query (v0.17.0) = part of a player's
 -- or an item's name; nameFn(guid), itemFn(itemID) give the names.
+-- v0.18.4: does a loot item match the Reserves search? Every word typed
+-- must be found in its name, slot and type ("Head, Cloth") or item ID.
+function LT.MatchItem(id, query, lookFn)
+	if type(query) ~= "string" or not query:find("%S") then return true end
+	local look = lookFn and lookFn(id) or {}
+	local hay = table.concat({ tostring(look.name or ""), tostring(R.SlotText(look) or ""), tostring(id) }, " "):lower()
+	for word in query:lower():gmatch("%S+") do
+		if not hay:find(word, 1, true) then return false end
+	end
+	return true
+end
+
 function LT.HistoryRows(store, st, me, filter, query, nameFn, itemFn)
 	local rows = {}
 	local list = R.Ordered(store)
@@ -377,11 +389,18 @@ function LT:Build(page)
 	self.mineLine:SetPoint("RIGHT")
 	self.mineLine:SetHeight(18)
 	local listTop = -(S.control + SP.s + 18 + SP.m)
+	-- v0.18.4 (owner: "a way to search for items specifically when
+	-- reserving, rather than scrolling through the list").
+	self.resSearch = W.SearchBox(rv, LT.LEFT_W, "Search items: name, slot or ID", function(text)
+		LT.resQuery = text
+		LT:Refresh()
+	end)
+	self.resSearch:SetPoint("TOPLEFT", 0, listTop)
 	self.itemList = W.List(rv, {
 		columns = LT.ITEM_COLUMNS, setCell = setCell, onEnter = rowTip,
 		onClick = function(r) LT.item = r.item; LT:Refresh() end,
 	})
-	self.itemList:SetPoint("TOPLEFT", 0, listTop)
+	self.itemList:SetPoint("TOPLEFT", 0, listTop - S.control - SP.s)
 	self.itemList:SetPoint("BOTTOMLEFT", 0, S.control + SP.m)
 	self.itemList:SetWidth(LT.LEFT_W)
 	self.itemList:SetEmptyText("No loot list for this raid yet. Officers add items, and drops are learned.")
@@ -1224,13 +1243,22 @@ function LT:RefreshReserves(st, me, now)
 		#mine > 0 and LT.PicksText(mine) or Theme.Paint("spark", "none yet"),
 		Theme.Paint("dim", locked and "  ·  locked by an officer" or "  ·  you can change it until an officer locks reserves")))
 	local rows = {}
-	for _, i in ipairs((R.EventLoot(st, ev))) do
-		local count = 0
-		for _, r in ipairs(R.ReservedBy(picks, i)) do count = count + r.count end
-		rows[#rows + 1] = { item = i, mine = me and R.PointsOf(st, me, i) or 0, count = count }
+	local loot = R.EventLoot(st, ev)
+	for _, i in ipairs(loot) do
+		if LT.MatchItem(i, LT.resQuery, R.ItemLook) then
+			local count = 0
+			for _, r in ipairs(R.ReservedBy(picks, i)) do count = count + r.count end
+			rows[#rows + 1] = { item = i, mine = me and R.PointsOf(st, me, i) or 0, count = count }
+		end
 	end
 	table.sort(rows, byName)
-	if not LT.item then LT.item = rows[1] and rows[1].item end
+	-- The chosen item is always one you can see (search or another raid
+	-- can hide it), so "Reserve this" never reserves something off screen.
+	local shown = false
+	for _, r in ipairs(rows) do if r.item == LT.item then shown = true end end
+	if not shown then LT.item = rows[1] and rows[1].item end
+	self.itemList:SetEmptyText(#loot > 0 and "No items match your search."
+		or "No loot list for this raid yet. Officers add items, and drops are learned.")
 	self.itemList:SetItems(rows)
 	self.itemList:SetSelected(function(r) return r.item == LT.item end)
 	local whoRows = {}
