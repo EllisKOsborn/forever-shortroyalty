@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.8 (not released yet)
+## v0.18.8 (7 Dec 2026): anyone can make named groups on the Calendar, roll window picture, roll window for the loot officer
 
 - **Anyone can make a group on the Calendar** (owner, 7 Dec: "non-officers
   should be able to create events in the addon calendar for e.g. alt runs
