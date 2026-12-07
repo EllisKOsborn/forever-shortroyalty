@@ -332,7 +332,8 @@ describe("v0.18.3 an officer's addon shares its bundled loot lists", function()
 		-- What goes out passes the checks of a game that receives it.
 		local sent = H.captureSends(SK)
 		W.advance(10)
-		SK.Sync:Flush()
+		-- 25 entries per LE, 4 messages per flush: flush until all are out.
+		for _ = 1, 10 do SK.Sync:Flush() end
 		local entries = {}
 		for _, s in ipairs(sent) do if s.msg.t == "LE" then for _, e in ipairs(s.msg.l) do entries[#entries + 1] = e end end end
 		assert.equal(n, #entries)
