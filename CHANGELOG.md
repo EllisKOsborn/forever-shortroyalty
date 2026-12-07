@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.2 (not released yet): no reserve reminders before the loot is known
+## v0.18.2 (7 Dec 2026): no reserve reminders before the loot is known
 
 - **No "Nothing reserved yet" box for a raid whose loot isn't known.**
   Barrow Deeps and Hyjal Summit have no loot list yet (their drops aren't
