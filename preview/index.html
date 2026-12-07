@@ -1323,8 +1323,8 @@ function loot() {
   return head + top +
     list([{ key: "i", t: "Dropped", w: 190 }, { key: "r", t: "Reserved", w: 70, r: 1 }], drops,
       (d, c) => c.key === "i" ? itm(d[0]) + (d[2] ? ' <span class="good">•</span>' : "") : d[1] || DASH,
-      { click: true, sel: (d) => d === drops[0], style: `left:0;top:${t0 + 36}px;bottom:${100 + 28 + 24}px;width:${LW}px` }) +
-    `<div class="search" style="position:absolute;left:0;bottom:${100 + 16}px;width:${LW - 78}px"><input placeholder="Item link or ID"></div>${btn("Add", "", `style="position:absolute;left:${LW - 70}px;bottom:${100 + 16}px;width:70px"`)}` +
+      { click: true, sel: (d) => d === drops[0], style: `left:0;top:${t0 + 36}px;bottom:${134 + 28 + 24}px;width:${LW}px` }) +
+    `<div class="search" style="position:absolute;left:0;bottom:${134 + 16}px;width:${LW - 78}px"><input placeholder="Item link or ID"></div>${btn("Add", "", `style="position:absolute;left:${LW - 70}px;bottom:${134 + 16}px;width:70px"`)}` +
     `<div class="abs" style="left:${RX}px;top:${t0 + 38}px;font-size:15px">${itm(0)}</div><div class="abs" style="right:0;top:${t0 + 36}px">${btn("Disenchant", "quiet small")}</div>
     <div class="abs dim small ell" style="left:${RX}px;right:0;top:${t0 + 60}px">Reserved by 4</div>
     <div class="abs" style="left:${RX}px;top:${t0 + 82}px;display:flex;gap:8px">${btn("Stop (4 s)", "primary")}${btn("Post results")}${btn("Award to Fizzwick")}${btn("Re-roll")}</div>` +
@@ -1340,8 +1340,8 @@ function loot() {
       },
       { sel: (r) => r === rolls[0], style: `left:${RX}px;right:0;top:${t0 + 124}px;bottom:24px` }) +
     `<div class="abs dim small" style="left:${RX}px;bottom:0;line-height:1.5">Everyone who reserved it has rolled. /roll = MS, /roll 99 = OS. Points count on MS rolls.</div>` +
-    `<div class="abs small" style="left:0;bottom:0;width:${LW}px;line-height:1.3;height:100px"><div style="display:flex;justify-content:space-between;align-items:center"><span class="dim" style="font-size:12px">Raid check</span>${btn("Remind in raid chat", "quiet small")}</div>
-      <div class="spark">Reserved, not in the raid:</div><div>${nm(M[8])}</div><div class="dim">In the raid, no reserve:</div><div>${nm(M[13])}, ${nm(M[2])}</div></div>`;
+    `<div class="abs small" style="left:0;bottom:0;width:${LW}px;line-height:1.3;height:134px"><div style="display:flex;justify-content:space-between;align-items:center"><span class="dim" style="font-size:12px">Raid check</span>${btn("Remind in raid chat", "quiet small")}</div>
+      <div class="spark">Reserved, not in the raid:</div><div>${nm(M[8])}</div><div class="dim">In the raid, no reserve:</div><div>${nm(M[13])}, ${nm(M[2])}</div><div class="spark">No roll pop-up (old or no addon):</div><div>${nm(M[5])}</div></div>`;
 }
 
 // ---------------------------------------------------------------- window

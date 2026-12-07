@@ -54,6 +54,12 @@ bridged to the addon only by copy and paste.
   master-loots to me, `entry.bag = true` ("In your bags: trade"), then
   the trade helper. Loot rules unchanged. Tests in
   `v0170_handout_spec.lua` / `v0186_loot_menu_spec.lua`. TESTING 148–149.
+  Owner: "Only some people are getting the pop up to roll": pure
+  `LT.NoRollWindow(members, versionOf, me)` (no version known, or older
+  than `LT.ROLL_WINDOW_FROM` 0.17.0; version = `m.addon` or profile
+  `addon`), third raid check list "No roll pop-up (old or no addon)",
+  `LT.CHECK_H` 134. LR is sent once at Start: someone who joins, reloads
+  or is on a loading screen then misses it. TESTING 150.
 - **v0.18.6 (released 7 Dec on `main`, owner: "Push to main"; an officer's screenshot, UBRS 7 Dec: the
   game's master-loot popup, "people got asked to do a regular roll … no
   rolls popped up in the chat"):** Forever **has master loot** (popup

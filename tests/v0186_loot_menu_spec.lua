@@ -265,3 +265,38 @@ describe("v0.18.7 Loot night words fit", function()
 		assert.equal(0, #SK.errors)
 	end)
 end)
+
+-- v0.18.7 (owner: "Only some people are getting the pop up to roll, not
+-- everyone"): Loot night lists who can't get it.
+describe("v0.18.7 who gets no roll pop-up", function()
+	it("pure: no addon seen, or older than v0.17.0; me and dev builds are fine", function()
+		local SK = setup()
+		local LT = SK.LootTab
+		local v = { A = "0.18.6", B = "0.16.8", D = "dev", E = "v0.17.0" }
+		local out = LT.NoRollWindow({ { guid = "ME" }, { guid = "A" }, { guid = "B", name = "Bee" }, { guid = "C" }, { guid = "D" },
+			{ guid = "E" } }, function(g) return v[g] end, "ME")
+		assert.equal(2, #out)
+		assert.same({ "B", "has 0.16.8" }, { out[1].guid, out[1].why })
+		assert.same({ "C", "no addon seen" }, { out[2].guid, out[2].why })
+	end)
+
+	it("the raid check names them; hover says why", function()
+		local SK, W = setup()
+		local LT, LN = SK.LootTab, SK.LootNight
+		SK.DB.officer[ME] = true
+		raidTonight(SK, W)
+		W.raid = { { name = "Pip", guid = ME }, { name = "Bob Stout", guid = BOB }, { name = "Cat Nip", guid = CAT } }
+		SK.Identity:Member(BOB).addon = "0.18.6"
+		SK.Identity:Member(CAT).addon = "0.16.8"
+		LT:Show("night")
+		LN:AddItem(LN.Tonight(SK.RaidBoard:Get(), W.now).id, DEATHBRINGER)
+		LT:Refresh()
+		local text = LT.check:GetText()
+		assert.truthy(text:find("No roll pop-up", 1, true))
+		text = text:sub((text:find("No roll pop-up", 1, true)))
+		assert.truthy(text:find("Cat Nip", 1, true), text .. " / " .. tostring(LT.checkFull[3][2][1]))
+		assert.is_falsy(text:find("Bob Stout", 1, true))
+		assert.same({ "Cat Nip (has 0.16.8)" }, LT.checkFull[3][2])
+		assert.equal(0, #SK.errors)
+	end)
+end)

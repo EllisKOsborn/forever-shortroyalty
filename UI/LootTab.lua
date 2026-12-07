@@ -22,7 +22,8 @@ LT.NIGHT_LEFT_W = 270
 LT.NIGHT_RIGHT_W = S.contentW - LT.NIGHT_LEFT_W - SP.xl
 LT.FORM_W = 280
 -- v0.18.7: Loot night's raid check under the drops: heading row + names.
-LT.CHECK_H = 100             -- heading row + 4 lines, each list's names on one line
+LT.CHECK_H = 134             -- heading row + 6 lines, each list's names on one line
+LT.ROLL_WINDOW_FROM = "0.17.0" -- the first version with the raiders' roll pop-up
 LT.CHECK_HEAD = 24
 
 local function nameOf(guid)
@@ -125,6 +126,23 @@ function LT.GiveRows(night)
 	end
 	for _, e in ipairs(done) do owed[#owed + 1] = e end
 	return owed
+end
+
+-- v0.18.7 (owner: "Only some people are getting the pop up to roll, not
+-- everyone"): who in the group can't get it. The pop-up needs Short Royalty
+-- v0.17.0 or newer; everyone else only sees the raid warning and /rolls
+-- by hand (those rolls still count). members = LN.GroupMembers(),
+-- versionOf(guid) = the version we know of, or nil. Pure.
+function LT.NoRollWindow(members, versionOf, me)
+	local out = {}
+	for _, m in ipairs(members or {}) do
+		if m.guid ~= me then
+			local v = versionOf(m.guid)
+			local old = v and v ~= "dev" and SK.Sync.versionNewer(LT.ROLL_WINDOW_FROM, v)
+			if not v or old then out[#out + 1] = { guid = m.guid, name = m.name, why = old and ("has " .. v) or "no addon seen" } end
+		end
+	end
+	return out
 end
 
 -- v0.18.7: "Ann, Bob, +3": the most names that fit in `room` pixels
@@ -1499,9 +1517,23 @@ function LT:RefreshNight(st, now)
 	end
 	local missText, missAll = names(missing)
 	local noText, noAll = names(noReserve)
-	LT.checkFull = { { "Reserved, not in the raid", missAll }, { "In the raid, no reserve", noAll } }
+	local noWin = LT.NoRollWindow(LN.GroupMembers(), function(g)
+		local m = SK.Identity:Member(g)
+		local guild = SK.DBM:Guild()
+		local p = guild and guild.profiles[g]
+		return (m and m.addon) or (p and p.addon) or nil
+	end, Compat.PlayerGUID())
+	local winNames, winAll = {}, {}
+	for _, x in ipairs(noWin) do
+		winNames[#winNames + 1] = x.guid
+		winAll[#winAll + 1] = (nameOf(x.guid) or x.name or "?") .. " (" .. x.why .. ")"
+	end
+	local winText = names(winNames)
+	LT.checkFull = { { "Reserved, not in the raid", missAll }, { "In the raid, no reserve", noAll },
+		{ "No roll pop-up: needs Short Royalty " .. LT.ROLL_WINDOW_FROM .. " or newer (they /roll by hand)", winAll } }
 	self.check:SetText(Theme.Paint(#missing > 0 and "spark" or "dim", "Reserved, not in the raid:") .. "\n" ..
-		missText .. "\n" .. Theme.Paint("dim", "In the raid, no reserve:") .. "\n" .. noText)
+		missText .. "\n" .. Theme.Paint("dim", "In the raid, no reserve:") .. "\n" .. noText .. "\n" ..
+		Theme.Paint(#noWin > 0 and "spark" or "dim", "No roll pop-up (old or no addon):") .. "\n" .. winText)
 	-- Current item
 	local cur = night.current
 	local left = LN.TimeLeft(night, now)

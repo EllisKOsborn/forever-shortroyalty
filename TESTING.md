@@ -591,3 +591,7 @@ addon read.
     Hand out shows "In your bags: trade", Give opens a trade with the
     winner and puts it in. A bind-on-pickup item goes straight to the
     winner.
+150. [ ] Loot night: "No roll pop-up (old or no addon)" names exactly the
+    raiders who didn't get the pop-up after Start. Someone who got none
+    while on v0.17.0+: their `/sr debug` "Roll window" line (refused /
+    last reason).

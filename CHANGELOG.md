@@ -36,6 +36,11 @@
   in. Bind on pickup, quest and account items, and any item the game
   can't tell us yet, go straight to the winner as before. Loot rules
   (round robin, disenchanter, Me) are unchanged.
+- **Who gets no roll pop-up** (owner: "Only some people are getting the
+  pop up to roll, not everyone"). The pop-up needs Short Royalty v0.17.0
+  or newer; anyone else only sees the raid warning, and their /roll still
+  counts. Loot night's raid check now lists them: "No roll pop-up (old or
+  no addon)", with their version on hover.
 
 ## v0.18.6 (7 Dec 2026): roll with Short Royalty from the master-loot popup
 
