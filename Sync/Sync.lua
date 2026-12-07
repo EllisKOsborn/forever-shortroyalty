@@ -34,9 +34,12 @@ Sync.CHANNELS = { GUILD = true, WHISPER = true } -- profiles and everything else
 -- v0.17.0: the one exception. The officer's roll window message (LR,
 -- Sync/RollSync.lua) goes to the raid (or party) and is handled at once,
 -- inside instances too: a roll-out is only worth anything right now.
+-- v0.18.3 (owner, 7 Dec: "Reserve should work inside the dungeon too"):
+-- a player's own reserve (LP, one piece, Sync/ReserveSync.lua) goes the
+-- same way, so the officer in the group has it inside the instance.
 -- No other message type is accepted on these channels.
 Sync.GROUP_CHANNELS = { RAID = true, PARTY = true }
-Sync.GROUP_TYPES = { LR = true }
+Sync.GROUP_TYPES = { LR = true, LP = true }
 Sync.PIECE_RATE_MAX = 1500     -- raw pieces per sender per window (a full backfill is ~1000)
 -- Whispers to players who have logged off (v0.8.2). Each one made the game
 -- print "No player named X is currently playing." in the chat.

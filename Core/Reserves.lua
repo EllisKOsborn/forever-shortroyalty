@@ -700,6 +700,45 @@ function R:Undo(id, why)
 end
 function R:AddLoot(raidKey, itemID) return self:Add({ k = "l", raid = raidKey, i = itemID }) end
 
+-- v0.18.3 (owner, 7 Dec: the raid's drops must be in the addon on raid
+-- night, before any release): item IDs from pasted text. Links
+-- ("item:123"), web addresses ("item=123") or, if there are none, plain
+-- numbers of 3 to 7 digits. Each ID once, in order, at most MAX_PASTE. Pure.
+R.MAX_PASTE = 150 -- each one is a History entry dated a second apart (MAX_FUTURE 300)
+function R.ParseItemIDs(text)
+	local out, seen = {}, {}
+	if type(text) ~= "string" then return out end
+	local function add(v)
+		local id = tonumber(v)
+		if item(id) and not seen[id] and #out < R.MAX_PASTE then seen[id] = true; out[#out + 1] = id end
+	end
+	for v in text:gmatch("[Ii]tem[=:](%d+)") do add(v) end
+	if #out == 0 then
+		for v in text:gmatch("%f[%d](%d%d%d%d?%d?%d?%d?)%f[%D]") do add(v) end
+	end
+	return out
+end
+
+-- Officers: adds every new item in a pasted list to a raid's loot list.
+-- Returns added, already (counts), or nil and why.
+function R:AddLootList(raidKey, text)
+	local ids = R.ParseItemIDs(text)
+	if #ids == 0 then return nil, "no item IDs in that text" end
+	local have = {}
+	for _, i in ipairs((R.LootList(self:State(), raidKey))) do have[i] = true end
+	local added, already = 0, 0
+	for _, id in ipairs(ids) do
+		if have[id] then
+			already = already + 1
+		else
+			local e, why = self:AddLoot(raidKey, id)
+			if not e then return (added > 0 and added or nil), why end
+			added = added + 1
+		end
+	end
+	return added, already
+end
+
 local function raidExists(id)
 	local board = SK.RaidBoard:Get()
 	return board ~= nil and board.events[id] ~= nil

@@ -1269,7 +1269,8 @@ function loot() {
       + `<div class="abs dim" style="left:0;top:${r0 + 214}px;font-size:12px">Add an item to a raid's loot list</div>`
       + menu("Barrow Deeps", `left:0;top:${r0 + 234}px;width:${Wd}px`)
       + `<div class="search" style="position:absolute;left:0;top:${r0 + 270}px;width:${Wd - 78}px"><input placeholder="Item link or ID"></div>${btn("Add", "", `style="position:absolute;left:${Wd - 70}px;top:${r0 + 270}px;width:70px"`)}`
-      + `<div class="abs dim small" style="left:0;right:0;bottom:0;line-height:1.5">Every change here goes in the History with your name, and everyone's addon uses it once it reaches them. Shift-click an item (from your bags or AtlasLoot) into the box to paste its link. To take an item off a list, right-click its "Loot list" line in the History.</div>`;
+      + btn("Paste a list", "", `style="position:absolute;left:0;top:${r0 + 314}px;width:140px"`)
+      + `<div class="abs dim small" style="left:0;right:0;bottom:0;line-height:1.5">Every change here goes in the History with your name, and everyone's addon uses it once it reaches them. Shift-click an item (from your bags or AtlasLoot) into the box to paste its link, or Paste a list of item addresses or IDs. To take an item off a list, right-click its "Loot list" line in the History.</div>`;
   }
 
   // Loot night (officer)

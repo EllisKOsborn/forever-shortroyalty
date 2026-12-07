@@ -173,3 +173,130 @@ describe("v0.18.3 UBRS: the officer's loot night", function()
 		assert.is_true(night.seen[CAT])
 	end)
 end)
+
+describe("v0.18.3 reserving inside the instance", function()
+	local SK, W, R, id
+	before_each(function()
+		SK, W = setup({ rank = "Member", rankIndex = 4 })
+		R = SK.Reserves
+		id = ubrsTonight(SK, W)
+	end)
+
+	it("my reserve goes to the raid at once, even while sharing is paused", function()
+		W.raid = { { name = "Pip", guid = ME }, { name = "Bob Stout", guid = BOB } }
+		W.instance = "party"
+		assert.truthy(SK.Sync:IsPaused())
+		local sent = H.captureSends(SK)
+		assert.is_true(R:SetMyPicks(id, { FELSTRIKER }))
+		assert.equal(1, #sent)
+		assert.equal("RAID", sent[1].dist)
+		assert.equal("LP", sent[1].msg.t)
+		assert.same({ FELSTRIKER }, sent[1].msg.q[1].i)
+		assert.is_nil(sent[1].msg.k)
+	end)
+
+	it("never in combat; it goes once combat is over", function()
+		W.raid = { { name = "Pip", guid = ME }, { name = "Bob Stout", guid = BOB } }
+		W.combat = true
+		local sent = H.captureSends(SK)
+		assert.is_true(R:SetMyPicks(id, { FELSTRIKER }))
+		local function groupSends()
+			local n = 0
+			for _, s in ipairs(sent) do if s.dist == "RAID" then n = n + 1 end end
+			return n
+		end
+		assert.equal(0, groupSends())
+		W.combat = false
+		W.advance(6)
+		assert.equal(1, groupSends())
+	end)
+
+	it("fits in one message with real-length IDs and the most reserves", function()
+		local g = "Player-6937-001743F0"
+		local msg = { t = "LP", p = SK.PROTOCOL, s = g, v = "0.18.3",
+			q = { { e = g .. ":1796680800", g = g, i = { 12590, 13141, 22225, 18102, 12709, 16672, 16730, 13098 }, u = 1796680900 } } }
+		local wires = SK.Frames.Split(SK.Codec.Encode(msg))
+		assert.equal(1, #wires)
+		assert.is_true(#wires[1] <= SK.Sync.GROUP_MAX)
+	end)
+
+	it("the officer in the group takes it from the raid channel (from its owner only)", function()
+		local SK2, W2 = setup()
+		W2.now = W.now
+		ubrsTonight(SK2, W2)
+		W2.raid = { { name = "Pip", guid = ME }, { name = "Dan Dee", guid = DAN } }
+		W2.instance = "party"
+		local function from(guid, sender, pick)
+			SK2.Sync:OnCommReceived(SK2.PREFIX, H.peerMessage(SK2, "LP", { q = { pick } }, guid), "RAID", sender)
+		end
+		from(DAN, "Dan Dee", { e = id, g = DAN, i = { TOOTH }, u = W.now })
+		assert.same({ TOOTH }, SK2.Reserves:Get().picks[id][DAN].i)
+		from(DAN, "Dan Dee", { e = id, g = CAT, i = { TOOTH }, u = W.now }) -- not Dan's to set
+		assert.is_nil(SK2.Reserves:Get().picks[id][CAT])
+		-- Other kinds of message are still refused on the raid channel.
+		SK2.Sync:OnCommReceived(SK2.PREFIX, H.peerMessage(SK2, "LE", { l = {} }, DAN), "RAID", "Dan Dee")
+		assert.equal("not allowed on RAID", SK2.Sync.lastReject)
+	end)
+
+	it("sends my reserve again when the group changes (the officer joined late)", function()
+		assert.is_true(R:SetMyPicks(id, { FELSTRIKER })) -- made before joining a group
+		local sent = H.captureSends(SK)
+		W.raid = { { name = "Pip", guid = ME }, { name = "Bob Stout", guid = BOB } }
+		W.fire("GROUP_ROSTER_UPDATE")
+		W.advance(9)
+		local n = 0
+		for _, s in ipairs(sent) do if s.dist == "RAID" and s.msg.t == "LP" then n = n + 1 end end
+		assert.equal(1, n)
+		W.fire("GROUP_ROSTER_UPDATE")
+		W.advance(9)
+		n = 0
+		for _, s in ipairs(sent) do if s.dist == "RAID" and s.msg.t == "LP" then n = n + 1 end end
+		assert.equal(1, n) -- not again within 30 s
+	end)
+end)
+
+describe("v0.18.3 pasting a loot list", function()
+	it("finds item IDs in addresses, links or plain numbers", function()
+		local SK = setup()
+		local P = SK.Reserves.ParseItemIDs
+		assert.same({ 12590, 13141 }, P("https://www.wowhead.com/forever/item=12590/felstriker\n" ..
+			"https://www.wowhead.com/forever/item=13141/tooth-of-gnarr https://www.wowhead.com/forever/item=12590"))
+		assert.same({ 17068 }, P("|cffa335ee|Hitem:17068::::::::60:::::|h[Deathbringer]|h|r and 2026"))
+		assert.same({ 12590, 13141 }, P("12590, 13141\n12590"))
+		assert.same({}, P("no numbers 12 here"))
+		assert.same({}, P(nil))
+		local many = {}
+		for i = 1, 200 do many[#many + 1] = tostring(20000 + i) end
+		assert.equal(SK.Reserves.MAX_PASTE, #P(table.concat(many, " ")))
+	end)
+
+	it("an officer pastes Barrow Deeps' list; it goes in the History for everyone", function()
+		local SK, W = setup()
+		local R = SK.Reserves
+		H.loadUI(SK)
+		SK.DB.settings.lootView = "rules"
+		SK.MainFrame:Open("loot")
+		local LT = SK.LootTab
+		LT.lootRaid = "barrow"
+		LT:PasteLootList()
+		assert.truthy(SK.DebugWindow.asking)
+		local line = LT.DoPasteLoot("barrow", "item=290010 item=290011\nitem=290012")
+		assert.truthy(line:find("Added 3 items", 1, true))
+		assert.same({ 290010, 290011, 290012 }, (R.LootList(R:State(), "barrow")))
+		line = LT.DoPasteLoot("barrow", "290011 290013")
+		assert.truthy(line:find("Added 1 item (1 already on the list)", 1, true))
+		local sent = H.captureSends(SK)
+		W.advance(10)
+		SK.Sync:Flush()
+		local le = 0
+		for _, s in ipairs(sent) do if s.msg.t == "LE" then le = le + #s.msg.l end end
+		assert.equal(4, le)
+	end)
+
+	it("members can't", function()
+		local SK = setup({ rank = "Member", rankIndex = 4 })
+		local added, why = SK.Reserves:AddLootList("barrow", "item=290010")
+		assert.is_nil(added)
+		assert.truthy(why:find("only officers", 1, true))
+	end)
+end)

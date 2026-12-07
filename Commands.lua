@@ -525,6 +525,7 @@ function Commands.ReserveLines()
 	add("Sync: sent %d LE / %d LP / %d LQ, received %d / %d / %d, accepted %d, rejected %d, last reject: %s",
 		rs.sentLE, rs.sentLP, rs.sentLQ, rs.gotLE, rs.gotLP, rs.gotLQ, rs.accepted, rs.rejected,
 		tostring(SK.ReserveSync.lastReject))
+	add("Reserves in the group (v0.18.3): sent %d, received %d", rs.groupLP or 0, rs.gotGroupLP or 0)
 	return L
 end
 

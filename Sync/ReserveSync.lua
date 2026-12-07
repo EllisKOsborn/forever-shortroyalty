@@ -12,6 +12,10 @@
 --              sender, version).
 --              A reserve is accepted from that player, or from an officer
 --              (who may pass on anyone's); a lock only from an officer.
+--   LP  RAID / PARTY  (v0.18.3) a player's own reserve { q = { pick } }, at
+--              once (inside instances too, never in combat or chat lockdown),
+--              and again when the group changes, so the officer in the group
+--              has it in the dungeon or raid. Same checks as on GUILD.
 --   LQ  GUILD  "what I hold", once per session after login:
 --              { w = { [week] = fingerprint } for the history,
 --                r = { [raid id] = fingerprint } for reserves and locks }.
@@ -41,7 +45,11 @@ RV.WEEK = 7 * 86400
 
 RV.heard = {}              -- "E:"..id / "P:"..raid.."|"..guid / "K:"..raid -> true or u
 RV.pending = { e = {}, p = {}, k = {} }
-RV.stats = { sentLE = 0, sentLP = 0, sentLQ = 0, gotLE = 0, gotLP = 0, gotLQ = 0, accepted = 0, rejected = 0 }
+RV.stats = { sentLE = 0, sentLP = 0, sentLQ = 0, gotLE = 0, gotLP = 0, gotLQ = 0, accepted = 0, rejected = 0,
+	groupLP = 0, gotGroupLP = 0 }
+RV.GROUP_RETRY = 5         -- v0.18.3: seconds between tries while in combat or chat lockdown
+RV.GROUP_TRIES = 36        -- ... for up to 3 minutes
+RV.REGROUP_GAP = 30        -- seconds between re-sends of my reserve when the group changes
 RV.lastReject = nil
 RV.digestAt = nil
 
@@ -108,6 +116,48 @@ end
 function RV:QueuePick(raidID, guid, delay)
 	self.pending.p[raidID .. "|" .. guid] = true
 	schedule(self, delay)
+	-- v0.18.3: a change made here also goes to the group straight away.
+	if delay == nil and Compat.GroupState() ~= "none" then self:SendPickToGroup(raidID, guid) end
+end
+
+-- v0.18.3: one reserve to the raid or party now (one piece, inside
+-- instances too). In combat or chat lockdown it tries again every
+-- GROUP_RETRY seconds for a while. Returns true, or false and why.
+function RV:SendPickToGroup(raidID, guid, tries)
+	local store = R:Get()
+	local p = store and store.picks[raidID] and store.picks[raidID][guid]
+	if not p then return false, "no reserve" end
+	local state = Compat.GroupState()
+	local dist = (state == "raid" and "RAID") or (state == "party" and "PARTY") or nil
+	if not dist then return false, "not in a group" end
+	if Compat.InCombat() or Compat.InChatLockdown() then
+		tries = (tries or 0) + 1
+		if tries <= RV.GROUP_TRIES then
+			SK.After(RV.GROUP_RETRY, function() self:SendPickToGroup(raidID, guid, tries) end)
+		end
+		return false, "later"
+	end
+	local ok, why = SK.Sync:SendGroup(dist, { t = "LP", q = { { e = raidID, g = guid, i = p.i, u = p.u } } })
+	if ok then self.stats.groupLP = self.stats.groupLP + 1 end
+	return ok, why
+end
+
+-- v0.18.3: the group changed (the officer may have just joined): my
+-- reserves for tonight go to the group again (at most every REGROUP_GAP).
+function RV:ResendToGroup()
+	if Compat.GroupState() == "none" then return end
+	local now = Compat.Now()
+	if self.lastRegroup and now - self.lastRegroup < RV.REGROUP_GAP then return end
+	local ev = SK.LootNight.Tonight(Board:Get(), now)
+	local store = R:Get()
+	if not ev or not store or not store.picks[ev.id] then return end
+	local sent = false
+	for g in pairs(SK.DB.account or {}) do
+		if g == Compat.PlayerGUID() and store.picks[ev.id][g] then
+			sent = self:SendPickToGroup(ev.id, g) or sent
+		end
+	end
+	if sent then self.lastRegroup = now end
 end
 
 function RV:QueueLock(raidID, delay)
@@ -328,7 +378,12 @@ SK.Sync.handlers.LE = function(_, msg, from, dist)
 	if dist == "GUILD" then RV:HandleLE(msg, from) end
 end
 SK.Sync.handlers.LP = function(_, msg, from, dist)
-	if dist == "GUILD" then RV:HandleLP(msg, from) end
+	if dist == "GUILD" then
+		RV:HandleLP(msg, from)
+	elseif dist == "RAID" or dist == "PARTY" then -- v0.18.3: reserves only, from the group
+		RV.stats.gotGroupLP = RV.stats.gotGroupLP + 1
+		RV:HandleLP({ q = msg.q }, from)
+	end
 end
 SK.Sync.handlers.LQ = function(_, msg, from, dist)
 	if dist == "GUILD" then RV:HandleLQ(msg, from) end
@@ -337,3 +392,7 @@ end
 function RV:OnLogin()
 	SK.After(RV.DIGEST_DELAY + math.random() * 20, function() self:SendDigest() end)
 end
+
+SK:RegisterEvent("GROUP_ROSTER_UPDATE", function()
+	SK:Debounce("reservegroup", 8, function() RV:ResendToGroup() end)
+end)

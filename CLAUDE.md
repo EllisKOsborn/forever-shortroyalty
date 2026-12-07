@@ -47,8 +47,22 @@ bridged to the addon only by copy and paste.
   the Loot table's [[links]], `minQ` 2): 80 items, 10 in Forever's data
   (build 1.60.1.71309; dungeon loot is held back like raid loot).
   Onyxia's loot page wasn't found on that run (kept its 20 items).
+  **Reserves inside instances (owner, same day: "Reserve should work inside
+  the dungeon too"):** `Sync.GROUP_TYPES` now `{ LR, LP }`; `RV.QueuePick`
+  with no delay also calls `RV:SendPickToGroup` (one piece, `{q = {pick}}`
+  only, retries every 5 s up to 3 min in combat/lockdown),
+  `RV:ResendToGroup` on GROUP_ROSTER_UPDATE (8 s debounce, ≥ 30 s apart,
+  tonight's pick of the logged-in character); the LP handler takes RAID/
+  PARTY (q only), stats `groupLP/gotGroupLP` in `/sr debug`.
+  **Paste a loot list (owner: drops known Wednesday on Wowhead, raid
+  Thursday):** `R.ParseItemIDs` (item= / item: / bare 3–7 digit numbers,
+  ≤ `R.MAX_PASTE` 150), `R:AddLootList(key, text)`, Rules button
+  `lootPaste` → `LT:PasteLootList` / `LT.DoPasteLoot` (DebugWindow
+  AskText). Kind l entries reach everyone via LE, no release needed. We
+  still never fetch Wowhead ourselves: an officer pastes addresses they
+  opened, or I build the list from the wiki (tools/loot.js) for them.
   Tests `tests/v0183_ubrs_reserves_spec.lua`; picture `loot-rules.png`.
-  TESTING 131–133.
+  TESTING 131–135.
 - **v0.18.2 (released 7 Dec on `main`, owner: "push to main"; owner: Thursday's raids open
   with no known drops, "How do we do this without knowing the items?"):**
   `Rem.Raids` rows carry `empty` (`#R.EventLoot(st, ev) == 0`) and
@@ -1332,7 +1346,9 @@ bridged to the addon only by copy and paste.
   as AceComm single-part; receiving stays on AceComm). **One exception
   (v0.17.0, owner-approved plan):** the LR roll-window message on RAID/PARTY
   (`Sync.GROUP_TYPES`), sent and handled inside instances, never in combat
-  or chat lockdown. Don't add other types to it without asking.
+  or chat lockdown; since v0.18.3 also LP with a player's own reserve
+  (owner asked for reserves inside the dungeon). Don't add other types to
+  it without asking.
 - **Security** (`docs/SECURITY-REVIEW.md`, 3 Nov): everything received is
   untrusted. New profile fields need a check in `Merge.FIELDS`; never run,
   link or chat received text unchecked; keep `tests/security_spec.lua` green.

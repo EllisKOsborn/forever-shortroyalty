@@ -672,11 +672,15 @@ function LT:Build(page)
 	self.lootBox:SetPoint("TOPLEFT", self.lootRaidMenu, "BOTTOMLEFT", 0, -SP.s)
 	self.lootAdd = W.Button(ru, "Add", 70, S.control, function() LT:AddLootItem() end)
 	self.lootAdd:SetPoint("LEFT", self.lootBox, "RIGHT", SP.s, 0)
+	-- v0.18.3: a whole list at once (web addresses, links or item IDs).
+	self.lootPaste = W.Button(ru, "Paste a list", 140, S.control, function() LT:PasteLootList() end)
+	self.lootPaste:SetPoint("TOPLEFT", self.lootBox, "BOTTOMLEFT", 0, -SP.s)
 	self.rulesNote = line(ru)
 	self.rulesNote:SetPoint("BOTTOMLEFT")
 	self.rulesNote:SetPoint("RIGHT")
 	self.rulesNote:SetText("Every change here goes in the History with your name, and everyone's addon uses it once " ..
-		"it reaches them. Shift-click an item (from your bags or AtlasLoot) into the box to paste its link. " ..
+		"it reaches them. Shift-click an item (from your bags or AtlasLoot) into the box to paste its link, or " ..
+		"Paste a list of item addresses or IDs. " ..
 		"To take an item off a list, right-click its \"Loot list\" line in the History.")
 
 	SK:On("RESERVES_UPDATED", function() if page:IsShown() then LT:Refresh() end end)
@@ -913,6 +917,28 @@ function LT:AddLootItem()
 	local id = LT.ParseItem(LT.lootText)
 	if not id then return self:Result(nil, "paste an item link or type an item ID") end
 	if self:Result(R:AddLoot(LT.lootRaid or "ony", id)) then self.lootBox:SetText("") end
+end
+
+-- v0.18.3: officers paste a raid's whole loot list (Wowhead or wiki item
+-- addresses, item links, or IDs); every addon gets it from the History.
+function LT:PasteLootList()
+	local key = LT.lootRaid or "ony"
+	local raid = Board.Raid(key)
+	SK.DebugWindow:AskText("Paste a loot list: " .. (raid and raid.name or key),
+		"Paste item addresses (www.wowhead.com/forever/item=12345/...), item links or item IDs, any number " ..
+			"per line, then press Add. They go on the loot list for everyone (no update needed).",
+		"Add", function(text) return LT.DoPasteLoot(key, text) end)
+end
+
+-- The line shown under the paste box.
+function LT.DoPasteLoot(key, text)
+	local added, already = R:AddLootList(key, text)
+	if not added then return Theme.Paint("bad", already or "nothing added") end
+	LT:Refresh()
+	local said = string.format("Added %d item%s", added, added == 1 and "" or "s")
+	if type(already) == "number" and already > 0 then said = said .. string.format(" (%d already on the list)", already) end
+	if type(already) == "string" then said = said .. ": stopped (" .. already .. ")" end
+	return Theme.Paint("good", said .. ".")
 end
 
 -- The current item's reservers with their points, for chat and the screen.

@@ -526,5 +526,12 @@ addon read.
     UBRS group; Lock, loot a boss (drops listed), Start, everyone /rolls,
     the rolls are listed with points, Award, End of night, Save the bonus.
     Does the roll window show for the others?
-133. [ ] Do the item names in the UBRS list match what drops? Items that
+133. [ ] Inside the instance, change your reserve: the officer (also in
+    the dungeon) sees it on Loot night at once. `/sr debug` → "Reserves in
+    the group: sent 1". An officer who joins the group late still gets it
+    within about 10 seconds.
+134. [ ] Officer: Loot → Rules → pick a raid → **Paste a list**, paste a
+    few Wowhead item addresses → "Added N items". A guildmate sees them on
+    their Loot page within a minute (outside instances).
+135. [ ] Do the item names in the UBRS list match what drops? Items that
     drop but weren't listed show up after the run (learned).

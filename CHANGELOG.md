@@ -15,6 +15,16 @@ For a test run in Upper Blackrock Spire (owner, 7 Dec):
   original game's Upper Blackrock Spire, until Forever has its own list.
   Forever's own item data doesn't hold them yet, so names and icons come
   from the list. Items that really drop are learned, as for raids.
+- **Reserve inside the instance.** A reserve you make or change goes
+  straight to your raid or party (not only to the guild, which pauses in
+  instances), and again when the group changes, so the officer running
+  Loot night has it even if they join late. Never in combat: it goes
+  right after. Only your own reserve travels this way.
+- **Paste a loot list** (Loot → Rules, officers): paste item addresses
+  (`wowhead.com/forever/item=12345/...`), item links or item IDs, many at
+  once, and they go on the chosen raid's loot list. Everyone's addon gets
+  it through the History: no new version needed. For a new raid whose
+  drops come out the day before.
 - **Loot night in a party.** Loot night also reads rolls and drops in a
   five-player party (it used to need a raid group), and the lock and raid
   check count the party as the group.

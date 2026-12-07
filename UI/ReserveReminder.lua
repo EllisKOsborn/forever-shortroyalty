@@ -11,8 +11,9 @@
 -- show in combat, and have a Reserve button that opens the Loot page (plus
 -- one chat line). Sign-ups and reserves are per character.
 --
--- Sharing pauses inside instances, so a reserve made inside the raid only
--- reaches officers after you leave: the earlier reminders are the point.
+-- Sharing pauses inside instances; since v0.18.3 a reserve made inside
+-- still reaches the officer through the raid or party channel, but the
+-- earlier reminders are the point.
 local _, SK = ...
 
 local Rem = SK:NewModule("ReserveReminder")
