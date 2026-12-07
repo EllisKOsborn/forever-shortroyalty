@@ -44,6 +44,10 @@ const RAIDS = {
   barrow: { name: "Barrow Deeps", pages: ["Barrow Deeps loot", "Barrow Deeps loot (Forever)", "Barrow Deeps (instance)"], search: "Barrow Deeps loot" },
   hyjal: { name: "Hyjal Summit", pages: ["Hyjal Summit loot (Forever)", "Hyjal Summit (Forever) loot", "Hyjal Summit (instance)"], search: "Hyjal Summit Forever loot" },
   ony: { name: "Onyxia's Lair", pages: ["Onyxia's Lair loot (Forever)", "Onyxia's Lair loot (Classic)"] },
+  // v0.18.3: dungeon groups (owner, 7 Dec: test reserves in a UBRS run). No
+  // loot page: the instance page's Loot table of [[links]] (links: true),
+  // uncommon and better only (minQ 2).
+  ubrs: { name: "Upper Blackrock Spire", pages: ["Upper Blackrock Spire loot (Forever)", "Upper Blackrock Spire (Forever)", "Upper Blackrock Spire (Classic)"], links: true, minQ: 2 },
 };
 
 // Links that are never items.
@@ -264,7 +268,7 @@ function main() {
   const result = {};
   for (const [key, raid] of Object.entries(RAIDS)) {
     let page = null;
-    for (const t of raid.pages) { page = wikitext(t); if (page && /\{\{\s*loot\s*\|/i.test(page.text)) break; page = null; }
+    for (const t of raid.pages) { page = wikitext(t); if (page && (/\{\{\s*loot\s*\|/i.test(page.text) || (raid.links && /==\s*Loot\s*==/i.test(page.text)))) break; page = null; }
     if (!page && raid.search) {
       const t = searchTitle(raid.search);
       const p = t && wikitext(t);
@@ -282,7 +286,10 @@ function main() {
     const names = {};
     const looks = {};
     for (const t of titles) for (const id of (ids[t] ? pickIDs(ids[t].ids, ids[t].forever, forever.names) : [])) {
-      if (!items.includes(id)) { items.push(id); looks[id] = lookOf(id, t, tips, forever); names[id] = looks[id].name; }
+      if (items.includes(id)) continue;
+      const look = lookOf(id, t, tips, forever);
+      if (raid.minQ !== undefined && !(look.q >= raid.minQ)) continue; // links mode: no quest items or junk
+      items.push(id); looks[id] = look; names[id] = look.name;
     }
     let inData = 0;
     const inForever = {};

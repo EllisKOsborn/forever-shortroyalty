@@ -32,6 +32,23 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.3 (not released; owner, 7 Dec: "Is this SR functionality etc setup for UBRS?
+  We're going to test it tonight in that run"):** dungeon groups now get
+  soft reserves and Loot night (reverses v0.16.8's "no reserves for now";
+  attendance, Raider check, sign-up reminder, No answer rows still leave
+  them out). `Board.ReserveRaids` and `LN.Tonight` no longer skip
+  `IsDungeon`; RaidsTab `canReserve` likewise; LootTab Rules picks card,
+  loot-list menu, item menus and `R:ReadJournal` use `Board.Instances()`
+  (raids + UBRS). `LN.Active` = officer and `GroupState() ~= "none"` (a
+  party too); `LN.GroupMembers()` (raid, else you + party names via
+  `Identity:ResolveSender`; was `LT.GroupMembers`) for rolls, `NoteRaid`,
+  the lock's in-group set and the raid check. `tools/loot.js` RAIDS
+  `ubrs` (instance page "Upper Blackrock Spire (Classic)", `links: true` =
+  the Loot table's [[links]], `minQ` 2): 80 items, 10 in Forever's data
+  (build 1.60.1.71309; dungeon loot is held back like raid loot).
+  Onyxia's loot page wasn't found on that run (kept its 20 items).
+  Tests `tests/v0183_ubrs_reserves_spec.lua`; picture `loot-rules.png`.
+  TESTING 131–133.
 - **v0.18.2 (released 7 Dec on `main`, owner: "push to main"; owner: Thursday's raids open
   with no known drops, "How do we do this without knowing the items?"):**
   `Rem.Raids` rows carry `empty` (`#R.EventLoot(st, ev) == 0`) and

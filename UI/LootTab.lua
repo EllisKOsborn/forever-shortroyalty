@@ -614,7 +614,7 @@ function LT:Build(page)
 	local half = math.floor((S.contentW - SP.l) / 2)
 	self.picksCard = W.SettingsCard(ru, half, "Reserves per player")
 	self.picksCard:SetPoint("TOPLEFT")
-	for _, raid in ipairs(SK.Data.ShownAttunements()) do
+	for _, raid in ipairs(Board.Instances()) do
 		self.picksCard:AddControl(string.format("%s (%d)", raid.name, raid.size or 0), nil, function(row)
 			return stepper(row, function() return R.PicksFor(R:State(), raid.key) end, function(n)
 				n = math.max(1, math.min(R.MAX_PICKS, n))
@@ -660,7 +660,7 @@ function LT:Build(page)
 		width = half,
 		items = function()
 			local out = {}
-			for _, raid in ipairs(SK.Data.ShownAttunements()) do out[#out + 1] = { value = raid.key, text = raid.name } end
+			for _, raid in ipairs(Board.Instances()) do out[#out + 1] = { value = raid.key, text = raid.name } end
 			return out
 		end,
 		get = function() return LT.lootRaid or "ony" end,
@@ -832,7 +832,7 @@ function LT:BuildForm(pv, pTop)
 			seen[it.item] = true
 			out[#out + 1] = { value = it.item, text = itemName(it.item) .. " (" .. it.points .. ")" }
 		end
-		for _, raid in ipairs(SK.Data.ShownAttunements()) do
+		for _, raid in ipairs(Board.Instances()) do
 			for _, i in ipairs((R.LootList(st, raid.key))) do
 				if not seen[i] then
 					seen[i] = true
@@ -898,7 +898,7 @@ function LT:ToggleLock()
 	if not LT.night then return end
 	local lock = R:Get().locks[LT.night.e]
 	local inRaid = {}
-	for _, m in ipairs(Compat.RaidMembers()) do if m.guid then inRaid[m.guid] = true end end
+	for _, m in ipairs(LN.GroupMembers()) do if m.guid then inRaid[m.guid] = true end end
 	self:Result(R:Lock(LT.night.e, lock and not lock.x, function(g) return inRaid[g] == true end, Compat.MemberOnline))
 end
 
@@ -1023,20 +1023,8 @@ function LT:Disenchant()
 end
 
 -- Who's in the group: { { guid, name } } (raid, else party and you).
-function LT.GroupMembers()
-	local out = {}
-	for _, m in ipairs(Compat.RaidMembers()) do
-		if m.guid then out[#out + 1] = { guid = m.guid, name = m.name } end
-	end
-	if #out > 0 then return out end
-	local me = Compat.PlayerGUID()
-	out[1] = { guid = me, name = (nameOf(me)) }
-	for _, n in ipairs(Compat.PartyNames()) do
-		local g = SK.Identity:ResolveSender(n)
-		if g then out[#out + 1] = { guid = g, name = n } end
-	end
-	return out
-end
+-- v0.18.3: moved to LootNight (Loot night uses it too).
+function LT.GroupMembers() return LN.GroupMembers() end
 
 function LT:DisenchanterItems()
 	local guild = SK.DBM:Guild()
@@ -1369,7 +1357,7 @@ function LT:RefreshNight(st, now)
 	self.dropList:SetSelected(function(r) return r.item == night.current end)
 	-- Raid check
 	local inRaid = {}
-	for _, m in ipairs(Compat.RaidMembers()) do if m.guid then inRaid[m.guid] = true end end
+	for _, m in ipairs(LN.GroupMembers()) do if m.guid then inRaid[m.guid] = true end end
 	local missing, noReserve = R.RaidCheck(picks, inRaid)
 	LT.noReserve = {}
 	for _, g in ipairs(noReserve) do LT.noReserve[#LT.noReserve + 1] = (nameOf(g)) end

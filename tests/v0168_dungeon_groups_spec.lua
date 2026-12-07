@@ -114,7 +114,7 @@ describe("v0.16.8 dungeon groups: the rules", function()
 		assert.is_false((RG.MergeSlot(board, { e = id, g = DAN, n = 2, m = "", u = W.now + 1, by = EVE }, W.now, isMember, isLead)))
 	end)
 
-	it("leaves dungeon groups out of attendance, reserves and loot nights", function()
+	it("leaves dungeon groups out of attendance (v0.18.3: not out of reserves and loot nights)", function()
 		local SK, W = setup({ rank = "Officer", rankIndex = 1 })
 		local B = SK.RaidBoard
 		local d = B:Create({ "ubrs" }, W.now + 30) -- the nearer one
@@ -124,9 +124,8 @@ describe("v0.16.8 dungeon groups: the rules", function()
 		assert.same({ r.id }, ids)
 		ids = {}
 		for _, e in ipairs(B.ReserveRaids(B:Get(), W.now)) do ids[#ids + 1] = e.id end
-		assert.same({ r.id }, ids)
-		assert.equal(r.id, SK.LootNight.Tonight(B:Get(), W.now).id)
-		assert.truthy(d)
+		assert.same({ d.id, r.id }, ids)
+		assert.equal(d.id, SK.LootNight.Tonight(B:Get(), W.now).id)
 	end)
 end)
 
@@ -155,7 +154,7 @@ describe("v0.16.8 dungeon groups: the Raids page", function()
 		assert.is_true(RT.Manage())
 		assert.equal("UPPER BLACKROCK SPIRE (10)", RT.title:GetText())
 		assert.is_false(RT.keyChips[1]:IsShown()) -- instance chips stay with officers
-		assert.is_false(RT.reserveBtn:IsShown())
+		assert.is_false(RT.reserveBtn:IsShown()) -- not signed up yet
 		local items = RT:DetailOptions()
 		assert.equal("Cancel this dungeon group", items[#items].text)
 		B:SignUp(e.id, "y", "TANK")

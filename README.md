@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/EllisKOsborn/forever-shortroyalty/actions/workflows/ci.yml"><img alt="Tests" src="https://github.com/EllisKOsborn/forever-shortroyalty/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <img alt="WoW Forever 1.60.1" src="https://img.shields.io/badge/WoW%20Forever-1.60.1%20%C2%B7%2016001-FFC000?labelColor=000000">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.18.2%20alpha-EBBD51?labelColor=000000">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.18.3%20alpha-EBBD51?labelColor=000000">
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-FF6A1A?labelColor=000000">
 </p>
 
@@ -154,7 +154,7 @@ people who were offline get them when they log in. `/sr raids` opens the page.
 
 <p align="center"><img src="docs/images/signup-reminder.png" alt="Sign-up reminder: Sign up: Onyxia, Thu 10 Dec 20:00, with Sign up, Tentative and Can't come" width="100%"></p>
 
-- **Dungeon groups** (v0.16.8): anyone can make an **Upper Blackrock Spire** group (10 players) from the Calendar: click a day, pick the time, **Create group**. It works like a raid (sign-ups, In/Bench, two groups of five, Auto-fill, Invite & arrange, assignments), and its maker runs it as an officer would; officers can change or cancel any of them. Each member can have 3 coming up at once. Dungeon groups don't count for attendance or the Raider check and have no soft reserves. Officers see a **UBRS** chip beside Repeat in the day box and next to a raid's title; a night is raids or a dungeon group, never both. Members on older versions don't see dungeon groups until they update.
+- **Dungeon groups** (v0.16.8): anyone can make an **Upper Blackrock Spire** group (10 players) from the Calendar: click a day, pick the time, **Create group**. It works like a raid (sign-ups, In/Bench, two groups of five, Auto-fill, Invite & arrange, assignments), and its maker runs it as an officer would; officers can change or cancel any of them. Each member can have 3 coming up at once. Dungeon groups don't count for attendance or the Raider check; since v0.18.3 they have soft reserves and Loot night like a raid (UBRS has its own reserves per player on Loot → Rules). Officers see a **UBRS** chip beside Repeat in the day box and next to a raid's title; a night is raids or a dungeon group, never both. Members on older versions don't see dungeon groups until they update.
 
 <p align="center"><img src="docs/images/raids-calendar-dungeon.png" alt="The Calendar's day box for a member: New dungeon group, UBRS, Create group" width="100%"></p>
 
@@ -234,8 +234,8 @@ reserve the same trinket for months and nobody new can take it from you.
 
 **Loot lists fill themselves in**, from three places:
 1. **The game's Encounter Journal**, if Forever turns it on for its raids: every player's addon reads the loot from it. `/sr debug` says whether it's on.
-2. **warcraft.wiki.gg**: `tools/loot.js` reads each raid's loot page, finds the item IDs and checks them against Forever's own item data. It also saves each item's name, quality, icon and slot from the item's wiki tooltip (Forever's own name and quality win once its data has the item). A daily GitHub job reruns it and saves any change, so a new loot page is picked up by itself and ships with the next release. Onyxia's list comes from the original game for now; Barrow Deeps and Hyjal Summit have no loot page yet.
-3. **Drops:** the officer's addon adds every rare or better item it sees in a loot window, for everyone.
+2. **warcraft.wiki.gg**: `tools/loot.js` reads each raid's loot page, finds the item IDs and checks them against Forever's own item data. It also saves each item's name, quality, icon and slot from the item's wiki tooltip (Forever's own name and quality win once its data has the item). A daily GitHub job reruns it and saves any change, so a new loot page is picked up by itself and ships with the next release. Onyxia's list comes from the original game for now, and so does Upper Blackrock Spire's (v0.18.3, from the instance page's loot table); Barrow Deeps and Hyjal Summit have no loot page yet.
+3. **Drops:** the officer's addon adds every rare or better item it sees in a loot window, for everyone (in a raid group or, since v0.18.3, a party).
 
 <p align="center"><img src="docs/images/loot-night-handout.png" alt="Hand out: disenchanter, loot rules, items still to hand out" width="100%"></p>
 

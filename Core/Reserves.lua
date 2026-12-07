@@ -778,7 +778,7 @@ end
 function R:ReadJournal()
 	if Compat.InCombat() then return end
 	local names = {}
-	for _, raid in ipairs(SK.Data.ShownAttunements()) do names[raid.key] = raid.name end
+	for _, raid in ipairs(SK.RaidBoard.Instances()) do names[raid.key] = raid.name end
 	local found, seen = Compat.JournalRaidLoot(names)
 	R.journalSeen = seen
 	for key, list in pairs(found) do

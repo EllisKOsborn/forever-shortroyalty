@@ -428,8 +428,9 @@ end
 function Board.ReserveRaids(board, now)
 	local out = {}
 	for _, e in ipairs(Board.Upcoming(board, now)) do
-		-- v0.16.8: no soft reserves for dungeon groups (owner: "not now").
-		if #Board.Keys(e) > 0 and not Board.IsDungeon(e) then out[#out + 1] = e end
+		-- v0.18.3: dungeon groups too (owner, 7 Dec: test reserves in a UBRS
+		-- run; v0.16.8 left them out, "not now").
+		if #Board.Keys(e) > 0 then out[#out + 1] = e end
 	end
 	return out
 end

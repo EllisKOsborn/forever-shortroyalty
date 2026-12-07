@@ -1,0 +1,175 @@
+-- v0.18.3: soft reserves and Loot night for dungeon groups (owner, 7 Dec:
+-- "We're going to test it tonight in that run", UBRS). v0.16.8 left
+-- dungeon groups out of reserves ("not now"); attendance and the Raider
+-- check still leave them out.
+local H = require("tests.helpers.load")
+
+local ME
+local BOB, CAT, DAN = "Player-1-B", "Player-1-C", "Player-1-D"
+local FELSTRIKER, TOOTH, NEW_ITEM = 12590, 13141, 290002
+
+local function setup(myRank)
+	local SK, W = H.load()
+	ME = W.player.guid
+	W.now = os.time({ year = 2026, month = 12, day = 7, hour = 19 })
+	W.member("Pip", ME, myRank or { rank = "Officer", rankIndex = 1 })
+	W.member("Bob Stout", BOB, { rank = "Raid Leader", rankIndex = 2 })
+	W.member("Cat Nip", CAT, { rank = "Member", rankIndex = 4 })
+	W.member("Dan Dee", DAN, { rank = "Member", rankIndex = 4 })
+	SK.Identity:ReadRoster()
+	SK.Profile:BuildSelf()
+	return SK, W
+end
+
+-- A UBRS group tonight made by a member (Cat), as if it arrived over sync.
+local function ubrsTonight(SK, W)
+	local board = SK.RaidBoard:Get()
+	local e = { id = CAT .. ":" .. W.now, by = CAT, c = W.now, raid = "ubrs", rs = "ubrs", at = W.now + 1800, u = W.now }
+	assert(SK.RaidBoard.MergeEvent(board, e, W.now, function() return false end, function() return true end))
+	return e.id
+end
+
+-- A 5-player party (not a raid group): you plus party1..4.
+local function party(names)
+	_G.GetNumGroupMembers = function() return #names + 1 end
+	_G.UnitName = function(u)
+		if u == "player" then return "Pip" end
+		local i = tonumber(tostring(u):match("^party(%d+)$"))
+		local full = i and names[i]
+		if full then return full:match("^(%S+)"), full:match("^%S+ (.+)$") end
+	end
+end
+
+describe("v0.18.3 UBRS: the loot list", function()
+	it("has the bundled UBRS list (the original game's until Forever has its own)", function()
+		local SK = setup()
+		local R = SK.Reserves
+		assert.equal("classic", SK.Data.LOOT.ubrs.status)
+		local list = R.LootList(R:State(), "ubrs")
+		assert.is_true(#list >= 40)
+		local has = {}
+		for _, i in ipairs(list) do has[i] = true end
+		assert.is_true(has[FELSTRIKER])
+		assert.is_true(has[TOOTH])
+		assert.equal("Felstriker", R.ItemLook(FELSTRIKER).name)
+	end)
+end)
+
+describe("v0.18.3 UBRS: reserves", function()
+	local SK, W, R, B, id
+	before_each(function()
+		SK, W = setup({ rank = "Member", rankIndex = 4 })
+		R, B = SK.Reserves, SK.RaidBoard
+		id = ubrsTonight(SK, W)
+	end)
+
+	it("a dungeon group is one you can reserve for", function()
+		local ids = {}
+		for _, e in ipairs(B.ReserveRaids(B:Get(), W.now)) do ids[#ids + 1] = e.id end
+		assert.same({ id }, ids)
+		assert.is_true(#R.EventLoot(R:State(), B:Get().events[id]) >= 40)
+		assert.equal(1, R.EventPicks(R:State(), B:Get().events[id]))
+	end)
+
+	it("a member reserves; it goes out on the guild channel; another game takes it", function()
+		local sent = H.captureSends(SK)
+		assert.is_true(R:SetMyPicks(id, { FELSTRIKER }))
+		W.advance(5)
+		SK.Sync:Flush()
+		local lp
+		for _, s in ipairs(sent) do if s.msg.t == "LP" then lp = s.msg end end
+		assert.truthy(lp)
+		assert.equal(id, lp.q[1].e)
+		-- Dan's reserve for the same group arrives here.
+		SK.Sync:OnCommReceived(SK.PREFIX, H.peerMessage(SK, "LP", { q = { { e = id, g = DAN, i = { TOOTH }, u = W.now } } }, DAN),
+			"GUILD", "Dan Dee")
+		assert.same({ TOOTH }, R:Get().picks[id][DAN].i)
+	end)
+
+	it("the reserve reminder covers a UBRS group I signed up for", function()
+		H.loadUI(SK)
+		assert.is_true((B:SignUp(id, "y", "DPS")))
+		local raids = SK.ReserveReminder.Raids(W.now, ME)
+		assert.equal(1, #raids)
+		assert.is_false(raids[1].empty)
+		local say = SK.ReserveReminder.Pick(raids, W.now, false, nil, false)
+		assert.truthy(say)
+	end)
+
+	it("the Raids page shows Reserve loot once signed up", function()
+		H.loadUI(SK)
+		local RT = SK.RaidsTab
+		SK.MainFrame:Open("raids")
+		RT:ShowRaid(id)
+		RT:Refresh()
+		assert.is_false(RT.reserveBtn:IsShown())
+		assert.is_true((B:SignUp(id, "y", "TANK")))
+		RT:Refresh()
+		assert.is_true(RT.reserveBtn:IsShown())
+	end)
+end)
+
+describe("v0.18.3 UBRS: the officer's loot night", function()
+	local SK, W, R, LN, id
+	before_each(function()
+		SK, W = setup()
+		R, LN = SK.Reserves, SK.LootNight
+		SK.DB.officer[ME] = true
+		id = ubrsTonight(SK, W)
+	end)
+
+	it("is tonight's night; the Rules page lists UBRS's reserves per player", function()
+		assert.equal(id, LN.Tonight(SK.RaidBoard:Get(), W.now).id)
+		H.loadUI(SK)
+		SK.DB.settings.lootView = "rules"
+		SK.MainFrame:Open("loot")
+		local found = false
+		for _, it in ipairs(SK.LootTab.picksCard.items) do
+			if it.label == "Upper Blackrock Spire (10)" then found = true end
+		end
+		assert.is_true(found)
+		assert.is_truthy(R:SetPicks("ubrs", 2))
+		assert.equal(2, R.EventPicks(R:State(), SK.RaidBoard:Get().events[id]))
+	end)
+
+	local function runNight()
+		local store = R:Get()
+		local ctx = { now = W.now, raidExists = R.RaidExists, canWrite = function() return true end }
+		assert(R.MergePick(store, { e = id, g = CAT, i = { FELSTRIKER }, u = W.now }, ctx))
+		assert(R.MergePick(store, { e = id, g = BOB, i = { FELSTRIKER }, u = W.now }, ctx))
+		W.loot = { { itemID = FELSTRIKER, quality = 4 }, { itemID = NEW_ITEM, quality = 3 } }
+		W.fire("LOOT_OPENED")
+		local night = LN:Night(id)
+		assert.truthy(night)
+		assert.equal(2, #night.drops)
+		assert.is_truthy(R:State().loot.ubrs[NEW_ITEM]) -- learned under UBRS
+		LN:Select(id, FELSTRIKER)
+		W.fire("CHAT_MSG_SYSTEM", "Cat Nip rolls 20 (1-100)")
+		W.fire("CHAT_MSG_SYSTEM", "Bob Stout rolls 90 (1-100)")
+		assert.equal(2, #night.rolls[FELSTRIKER])
+		assert.equal(CAT, night.rolls[FELSTRIKER][1].guid)
+		local rows = R.Rank(FELSTRIKER, night.rolls[FELSTRIKER], R.PicksOf(store, id), R:State())
+		assert.equal(BOB, rows[1].guid)
+		assert.is_truthy(LN:Award(id, FELSTRIKER, BOB))
+		assert.is_truthy(LN:SaveNight(id))
+		assert.equal(10, R.PointsOf(R:State(), CAT, FELSTRIKER))
+	end
+
+	it("works in a raid group: drops, rolls, award, bonus", function()
+		W.raid = { { name = "Pip", guid = ME }, { name = "Bob Stout", guid = BOB }, { name = "Cat Nip", guid = CAT } }
+		runNight()
+	end)
+
+	it("works in a 5-player party too (not converted to a raid)", function()
+		party({ "Bob Stout", "Cat Nip" })
+		assert.equal("party", SK.Compat.GroupState())
+		assert.is_true(LN.Active())
+		local members = LN.GroupMembers()
+		assert.equal(3, #members)
+		assert.equal(ME, members[1].guid)
+		runNight()
+		-- The lock's bench check sees the party as in the group.
+		local night = LN:Night(id)
+		assert.is_true(night.seen[CAT])
+	end)
+end)

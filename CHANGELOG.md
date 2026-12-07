@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.18.3 (not released yet): soft reserves for UBRS groups
+
+For a test run in Upper Blackrock Spire (owner, 7 Dec):
+
+- **Dungeon groups get soft reserves and Loot night.** A UBRS group now
+  works like a raid on the Loot page: reserve items (**Reserve loot** on
+  the Raids page once you've signed up), the reserve reminders, and for
+  officers Loot night (lock, drops, Start, rolls, Award, hand out, End of
+  night). Officers set how many reserves UBRS allows on Loot → Rules.
+  Points for UBRS items are their own (an item only drops in one place).
+  Dungeon groups still don't count for attendance or the Raider check.
+- **UBRS loot list.** About 80 items (uncommon and better) from the
+  original game's Upper Blackrock Spire, until Forever has its own list.
+  Forever's own item data doesn't hold them yet, so names and icons come
+  from the list. Items that really drop are learned, as for raids.
+- **Loot night in a party.** Loot night also reads rolls and drops in a
+  five-player party (it used to need a raid group), and the lock and raid
+  check count the party as the group.
+- Everyone in the run should update: older versions don't show reserves
+  for a dungeon group, and the officer needs this version for Loot night.
+
 ## v0.18.2 (7 Dec 2026): no reserve reminders before the loot is known
 
 - **No "Nothing reserved yet" box for a raid whose loot isn't known.**

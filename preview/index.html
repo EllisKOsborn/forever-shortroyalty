@@ -1257,7 +1257,7 @@ function loot() {
     const Wd = Math.floor((T.sizes.contentW - T.space.l) / 2), x2 = Wd + T.space.l, r0 = t0 + 6;
     return head
       + setCard("Reserves per player", [{ name: "Barrow Deeps (10)", ctl: step(1) }, { name: "Hyjal Summit (20)", ctl: step(2) },
-        { name: "Onyxia's Lair (40)", ctl: step(1) }], `left:0;top:${r0}px;width:${Wd}px`,
+        { name: "Onyxia's Lair (40)", ctl: step(1) }, { name: "Upper Blackrock Spire (10)", ctl: step(1) }], `left:0;top:${r0}px;width:${Wd}px`,
         "Set it before people reserve. Two reserves may go on the same item: double points, one roll.")
       + setCard("Points", [{ name: "Bonus per night", desc: "For each reserve someone didn't get.", ctl: step(10) },
         { name: "Bench", desc: "Gets the bonus if online when reserves are locked.", ctl: '<span class="dim">Yes</span>' },

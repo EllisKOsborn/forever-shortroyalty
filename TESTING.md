@@ -516,3 +516,15 @@ addon read.
     its loot list is empty: no reserve reminder at login or on raid day.
     After the officer loots the first boss and you're out of the instance,
     the item shows on the Loot page and the reminder comes back next login.
+
+## v0.18.3 Soft reserves for UBRS groups
+
+131. [ ] Make (or open) a UBRS group, sign up: **Reserve loot** shows on the
+    Raids page; reserve an item on the Loot page before going in. A
+    guildmate sees your reserve (Loot → Reserves) within a minute.
+132. [ ] Officer in the run (raid group **or** party): Loot night shows the
+    UBRS group; Lock, loot a boss (drops listed), Start, everyone /rolls,
+    the rolls are listed with points, Award, End of night, Save the bonus.
+    Does the roll window show for the others?
+133. [ ] Do the item names in the UBRS list match what drops? Items that
+    drop but weren't listed show up after the run (learned).

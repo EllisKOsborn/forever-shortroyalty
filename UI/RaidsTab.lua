@@ -854,7 +854,7 @@ function RT:RefreshUpcoming(board, now, me)
 	end
 	self.role:Refresh()
 	-- Reserve loot: signed up or tentative, and the instances are decided.
-	local canReserve = mine ~= nil and (mine.s == "y" or mine.s == "t") and #keys > 0 and not ev.x and not Board.IsDungeon(ev)
+	local canReserve = mine ~= nil and (mine.s == "y" or mine.s == "t") and #keys > 0 and not ev.x
 	self.reserveBtn:SetShown(canReserve)
 	if canReserve then
 		local R = SK.Reserves

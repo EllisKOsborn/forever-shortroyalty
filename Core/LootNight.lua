@@ -38,11 +38,11 @@ LN.NOTE = "/roll for MS or /roll 99 for OS"
 -- Pure helpers
 ---------------------------------------------------------------------------
 -- Tonight's raid: not cancelled, starting within BEFORE..AFTER of now; the
--- one closest to its start wins.
+-- one closest to its start wins. v0.18.3: a dungeon group counts too.
 function LN.Tonight(board, now)
 	local best, bestD
 	for _, e in pairs(board and board.events or {}) do
-		if not e.x and not SK.RaidBoard.IsDungeon(e) and e.at - LN.BEFORE <= now and now <= e.at + LN.AFTER then
+		if not e.x and e.at - LN.BEFORE <= now and now <= e.at + LN.AFTER then
 			local d = math.abs(now - e.at)
 			if not bestD or d < bestD or (d == bestD and e.id < best.id) then best, bestD = e, d end
 		end
@@ -273,8 +273,29 @@ function LN:Night(raidID, create)
 	return n
 end
 
+-- v0.18.3: any group, not just a raid group (a UBRS run may be a party).
 function LN.Active()
-	return Board.OfficerView() and Compat.InRaidGroup()
+	return Board.OfficerView() and Compat.GroupState() ~= "none"
+end
+
+-- v0.18.3: who's in the group: { { guid, name } } (raid, else you and the
+-- party: party names are matched to guild members by name).
+function LN.GroupMembers()
+	local out = {}
+	for _, m in ipairs(Compat.RaidMembers()) do
+		if m.guid then out[#out + 1] = { guid = m.guid, name = m.name } end
+	end
+	if #out > 0 then return out end
+	local me = Compat.PlayerGUID()
+	if me then
+		local m = SK.Identity:Member(me)
+		out[1] = { guid = me, name = m and m.name or Compat.PlayerFullName() }
+	end
+	for _, n in ipairs(Compat.PartyNames()) do
+		local g = SK.Identity:ResolveSender(n)
+		if g then out[#out + 1] = { guid = g, name = n } end
+	end
+	return out
 end
 
 -- The raid running now (for the officer), and its night.
@@ -286,7 +307,7 @@ end
 
 -- Everyone in the raid group counts as "seen" tonight.
 function LN:NoteRaid(night)
-	for _, m in ipairs(Compat.RaidMembers()) do
+	for _, m in ipairs(LN.GroupMembers()) do
 		if m.guid then night.seen[m.guid] = true end
 	end
 end
@@ -301,7 +322,7 @@ function LN:OnRoll(msg)
 	if not name then return end
 	local _, night = self:Current(false)
 	if not night or not night.current then return end
-	local guid = LN.MatchName(name, Compat.RaidMembers())
+	local guid = LN.MatchName(name, LN.GroupMembers())
 	if LN.AddRoll(night, guid, name, roll, lo, hi, Compat.Now()) then self:Changed() end
 end
 
