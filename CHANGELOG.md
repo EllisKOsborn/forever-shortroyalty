@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.6 (not released yet): roll with Short Royalty from the master-loot popup
+## v0.18.6 (7 Dec 2026): roll with Short Royalty from the master-loot popup
 
 - **"Roll with Short Royalty" in the game's master-loot popup** (an
   officer on the UBRS run, 7 Dec: "I got this popup and then people got
