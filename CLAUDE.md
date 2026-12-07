@@ -95,8 +95,11 @@ bridged to the addon only by copy and paste.
   OfficerView + `settings.tradeTimers`; × = `TT.dismissed` until the
   item set changes; row click = `HO:Give`. Tests
   `tests/v0187_trade_timers_spec.lua`; picture `loot-trade-timers.png`
-  (`shot=trade`). TESTING 151–153. Unverified: whether Forever's tooltip
-  has line type 36 and its wording ("1 hour 52 min" assumed).
+  (`shot=trade`). TESTING 151–153. **Seen in game 7 Dec** (owner's
+  screenshot, v0.18.x): the window lists 5 items "not handed out" with
+  "4 h 36 min" … "4 h 53 min", so the tooltip line (type 36) exists and
+  parses; still unconfirmed that the times match the item tooltip (Forever's
+  trade window looks longer than the original 2 h).
 - **v0.18.6 (released 7 Dec on `main`, owner: "Push to main"; an officer's screenshot, UBRS 7 Dec: the
   game's master-loot popup, "people got asked to do a regular roll … no
   rolls popped up in the chat"):** Forever **has master loot** (popup
