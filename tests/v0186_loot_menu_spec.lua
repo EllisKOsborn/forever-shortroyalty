@@ -1,0 +1,126 @@
+-- v0.18.6 (an officer, 7 Dec, UBRS: clicked an item in the loot window,
+-- got the game's "Master Looter / Assign Loot / Request Roll" popup, chose
+-- Request Roll: everyone got the game's Need/Greed roll and nothing came
+-- through Short Royalty). The popup now has "Roll with Short Royalty".
+local H = require("tests.helpers.load")
+
+local ME
+local BOB, CAT = "Player-1-B", "Player-1-C"
+local DEATHBRINGER = 17068
+local LINK = "|cffa335ee|Hitem:" .. DEATHBRINGER .. "::::::::60:::::|h[Deathbringer]|h|r"
+
+local function setup(rank)
+	local SK, W = H.load()
+	ME = W.player.guid
+	W.member("Pip", ME, rank or { rank = "Officer", rankIndex = 1 })
+	W.member("Bob Stout", BOB, { rank = "Raid Leader", rankIndex = 2 })
+	W.member("Cat Nip", CAT, { rank = "Member", rankIndex = 4 })
+	SK.Identity:ReadRoster()
+	SK.Profile:BuildSelf()
+	H.loadUI(SK)
+	SK.DB.settings.reduceMotion = true
+	return SK, W
+end
+
+local function raidTonight(SK, W)
+	local board = SK.RaidBoard:Get()
+	local e = { id = BOB .. ":" .. W.now, by = BOB, c = W.now, raid = "ony", at = W.now + 1800, u = W.now }
+	assert(SK.RaidBoard.MergeEvent(board, e, W.now, function() return true end))
+	return e.id
+end
+
+-- The game's menu, as far as we use it: Menu.ModifyMenu(tag, fn) and a
+-- root description with CreateDivider / CreateButton.
+local function fakeMenu()
+	local m = { callbacks = {} }
+	_G.Menu = { ModifyMenu = function(tag, fn) m.callbacks[tag] = fn; return {} end }
+	function m.open(link)
+		_G.LootFrame = { selectedItemLink = link, selectedSlot = 2 }
+		local root = { items = {} }
+		function root:CreateDivider() self.items[#self.items + 1] = { divider = true } end
+		function root:CreateButton(text, onClick)
+			local b = { text = text, onClick = onClick, enabled = true }
+			function b:SetEnabled(v) self.enabled = v end
+			function b:SetTooltip(fn) self.tip = fn end
+			self.items[#self.items + 1] = b
+			return b
+		end
+		m.callbacks.MENU_GROUP_LOOT(nil, root)
+		return root.items
+	end
+	return m
+end
+
+describe("v0.18.6 the game's master-loot popup", function()
+	after_each(function()
+		_G.Menu, _G.LootFrame, _G.C_ChatInfo.SendChatMessage, _G.UnitIsGroupLeader = nil, nil, nil, nil
+	end)
+
+	it("pure: which entry to show", function()
+		local SK = setup()
+		local LN = SK.LootNight
+		assert.is_nil(LN.MenuEntry(false, { id = "x" }, false))
+		local e = LN.MenuEntry(true, nil, false)
+		assert.is_true(e.disabled)
+		assert.equal("No raid or group tonight", e.title)
+		assert.is_true(LN.MenuEntry(true, { id = "x" }, true).disabled)
+		e = LN.MenuEntry(true, { id = "x" }, false)
+		assert.is_nil(e.disabled)
+		assert.equal("Roll with Short Royalty", e.text)
+		assert.truthy(e.tip:find("Request Roll", 1, true))
+	end)
+
+	it("the entry starts the roll on Loot night: raid chat, the raiders' window, the window opens", function()
+		local SK, W = setup()
+		local m = fakeMenu()
+		local id = raidTonight(SK, W)
+		local sent = {}
+		_G.C_ChatInfo.SendChatMessage = function(text, kind) sent[#sent + 1] = { kind, text } end
+		_G.UnitIsGroupLeader = function(u) return u == "player" end
+		W.raid = { { name = "Pip", guid = ME }, { name = "Cat Nip", guid = CAT } }
+		SK.LootNight:OnLogin()
+		assert.is_true(SK.Compat.lootMenuHooked)
+		-- Officer rank without /sr officer: the entry still shows and turns the tools on.
+		assert.is_nil(SK.DB.officer[ME])
+		local items = m.open(LINK)
+		assert.is_true(items[1].divider)
+		local b = items[2]
+		assert.equal("Roll with Short Royalty", b.text)
+		assert.is_true(b.enabled)
+		assert.is_falsy(SK.MainFrame.frame and SK.MainFrame.frame:IsShown())
+		b.onClick()
+		assert.is_true(SK.DB.officer[ME])
+		local night = SK.LootNight:Night(id)
+		assert.equal(DEATHBRINGER, night.current)
+		assert.is_truthy(SK.LootNight.TimeLeft(night, W.now))
+		assert.truthy(sent[1] and sent[1][2]:find("^Roll for Deathbringer"))
+		assert.is_true(SK.MainFrame.frame:IsShown())
+		assert.equal("loot", SK.MainFrame.current)
+		assert.equal("night", SK.DB.settings.lootView)
+		-- While it runs, the entry is greyed out (a second item would stop it).
+		items = m.open(LINK)
+		assert.is_false(items[2].enabled)
+		assert.equal(0, #SK.errors)
+	end)
+
+	it("no raid tonight: greyed out with the reason; members see nothing", function()
+		local SK = setup()
+		local m = fakeMenu()
+		SK.LootNight:OnLogin()
+		local items = m.open(LINK)
+		assert.is_false(items[2].enabled)
+		local SK2 = setup({ rank = "Member", rankIndex = 4 })
+		m = fakeMenu()
+		SK2.LootNight:OnLogin()
+		assert.same({}, m.open(LINK))
+		-- No item link (money, a secret value): nothing added, no error.
+		assert.same({}, m.open(nil))
+		assert.equal(0, #SK.errors + #SK2.errors)
+	end)
+
+	it("without the game's menu system it reports not hooked", function()
+		local SK = setup()
+		_G.Menu = nil
+		assert.is_false(SK.Compat.OnMasterLootMenu(function() end))
+	end)
+end)

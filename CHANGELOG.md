@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.18.6 (not released yet): roll with Short Royalty from the master-loot popup
+
+- **"Roll with Short Royalty" in the game's master-loot popup** (an
+  officer on the UBRS run, 7 Dec: "I got this popup and then people got
+  asked to do a regular roll … no rolls popped up in the chat"). Clicking
+  an item in the loot window as master looter opens the game's popup:
+  **Assign Loot** and **Request Roll**. Request Roll is the game's own
+  Need/Greed roll: it knows nothing about reserves or points, and nobody
+  types /roll, so Short Royalty had nothing to read. The popup now also has
+  **Roll with Short Royalty** (officers and raid leaders): it picks the
+  item on Loot night and starts the roll (the raid-chat message, the
+  raiders' MS / OS / Pass window, reserves and points), and opens the Loot
+  page. Afterwards hand the item over with **Assign Loot** (or Hand out).
+  It's greyed out, with the reason on hover, when there's no raid or
+  dungeon group tonight or a roll is already running. A lead rank who
+  hadn't typed `/sr officer` gets the officer tools switched on.
+- `/sr debug` → Roll-outs says whether the popup entry is hooked in.
+
 ## v0.18.5 (7 Dec 2026): the reminder's Reserve button works, words never cut off
 
 - **Reserve button fixed** (owner: "the reserve button does nothing when

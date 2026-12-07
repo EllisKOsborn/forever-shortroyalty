@@ -424,8 +424,39 @@ function LN:AltClick(itemID)
 	return true
 end
 
+-- v0.18.6: the game's own master-loot popup (Master Looter / Assign Loot /
+-- Request Roll) gets "Roll with Short Royalty". An officer clicked "Request
+-- Roll" on 7 Dec: that's the game's Need/Greed roll, which knows nothing of
+-- reserves or points, and no /roll lines came for us to read. Which entry
+-- to show, or nil for none. Pure; tested.
+--   isLead = an officer or raid leader rank; tonight = LN.Tonight(...);
+--   rolling = a roll-out is running now.
+LN.MENU_TEXT = "Roll with Short Royalty"
+function LN.MenuEntry(isLead, tonight, rolling)
+	if not isLead then return nil end
+	if not tonight then
+		return { text = LN.MENU_TEXT, disabled = true, title = "No raid or group tonight",
+			tip = "Make tonight's raid or dungeon group on the Raids page first. Then this starts a roll with reserves and points." }
+	end
+	if rolling then
+		return { text = LN.MENU_TEXT, disabled = true, title = "A roll is already running",
+			tip = "Stop it on the Loot page (Loot night) first." }
+	end
+	return { text = LN.MENU_TEXT, title = "Roll with reserves and points",
+		tip = "Starts the roll on Loot night: the raid-chat message, the raiders' MS / OS / Pass window, reserves and bonus points. " ..
+			"(Request Roll is the game's own Need/Greed roll: it ignores reserves and points.) Hand the item out with Assign Loot after." }
+end
+
 function LN:OnLogin()
 	Compat.OnItemAltClick(function(itemID) LN:AltClick(itemID) end)
+	Compat.OnMasterLootMenu(function(add, itemID)
+		if not R.IsItem(itemID) then return end
+		local now = Compat.Now()
+		local ev = LN.Tonight(Board:Get(), now)
+		local night = ev and LN:Night(ev.id, false)
+		local e = LN.MenuEntry(Board.IsLeadSelf(), ev, night ~= nil and LN.TimeLeft(night, now) ~= nil)
+		if e then add(e.text, function() SK.LootTab:RollFromMenu(itemID) end, e.title, e.tip, e.disabled) end
+	end)
 end
 
 -- Gives an item: records the win (points to 0) for everyone to see.

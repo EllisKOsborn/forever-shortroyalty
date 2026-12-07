@@ -513,9 +513,10 @@ function Commands.ReserveLines()
 		yesno(_G.GetNumLootItems ~= nil and _G.GetLootSlotLink ~= nil))
 	-- v0.17.0: do raid chat lines go out on the button press, and is Alt-click hooked?
 	local chat = Compat.chat or {}
-	add("Roll-outs (v0.17.0): chat lines sent %d, refused %d, blocked by the game: %s, send setting: %s, Alt-click hooked: %s",
+	add("Roll-outs (v0.17.0): chat lines sent %d, refused %d, blocked by the game: %s, send setting: %s, Alt-click hooked: %s, " ..
+		"master-loot popup entry (v0.18.6): %s",
 		chat.sent or 0, chat.failed or 0, yesno(chat.blocked), SK.DB.settings.lootChatDirect ~= false and "send" or "type in",
-		yesno(Compat.altClickHooked))
+		yesno(Compat.altClickHooked), yesno(Compat.lootMenuHooked))
 	-- v0.17.0 steps 2 and 3: the roll window message and handing loot out.
 	local ro, ho, calls = SK.RollSync.stats, Compat.handout, Compat.HandoutCalls()
 	add("Roll window (v0.17.0): sent %d, not sent %d (last: %s), group sends failed %d, received %d, shown %d, refused %d (last: %s), " ..

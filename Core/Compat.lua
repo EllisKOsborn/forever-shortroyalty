@@ -1035,6 +1035,45 @@ function Compat.OnItemAltClick(fn)
 end
 
 ---------------------------------------------------------------------------
+-- v0.18.6: our entries in the game's master-loot popup (a click on an item
+-- in the loot window while you're master looter: "Master Looter / Assign
+-- Loot / Request Roll"). Forever's Blizzard_UIPanels_Game/Mainline/
+-- GroupLootFrame.lua builds it with MenuUtil.CreateContextMenu and the tag
+-- "MENU_GROUP_LOOT"; Blizzard_Menu/Menu.lua's Menu.ModifyMenu(tag, fn)
+-- lets an addon add to it. The item is LootFrame.selectedItemLink /
+-- selectedSlot (set by LootFrame.lua just before the popup opens).
+-- fn(add, itemID, slot); add(text, onClick, tooltipTitle, tooltipText,
+-- disabled) puts a button under a divider.
+---------------------------------------------------------------------------
+function Compat.OnMasterLootMenu(fn)
+	local Menu = rawget(_G, "Menu")
+	if type(Menu) ~= "table" or type(Menu.ModifyMenu) ~= "function" then return false end
+	local ok = pcall(Menu.ModifyMenu, "MENU_GROUP_LOOT", function(_, root)
+		local lf = rawget(_G, "LootFrame")
+		local link = type(lf) == "table" and lf.selectedItemLink or nil
+		if type(link) ~= "string" or Compat.IsSecret(link) then return end
+		local id = tonumber(link:match("|Hitem:(%d+)") or "")
+		if not id or type(root) ~= "table" or not root.CreateButton then return end
+		local divided = false
+		local function add(text, onClick, tipTitle, tipText, disabled)
+			if not divided and root.CreateDivider then root:CreateDivider() end
+			divided = true
+			local b = root:CreateButton(text, function() SK:Safe("loot menu", onClick) end)
+			if b and disabled and b.SetEnabled then b:SetEnabled(false) end
+			if b and tipTitle and b.SetTooltip then
+				b:SetTooltip(function(tooltip)
+					tooltip:SetText(tipTitle)
+					if tipText then tooltip:AddLine(tipText, 1, 1, 1, true) end
+				end)
+			end
+		end
+		SK:Safe("loot menu", fn, add, id, lf.selectedSlot)
+	end)
+	Compat.lootMenuHooked = ok
+	return ok
+end
+
+---------------------------------------------------------------------------
 -- Item tooltips: TooltipDataProcessor (Blizzard_SharedXMLGame/Tooltip/
 -- TooltipDataHandler.lua) with Enum.TooltipDataType.Item (= 0 in
 -- TooltipInfoSharedDocumentation). fn(tooltip, itemID).

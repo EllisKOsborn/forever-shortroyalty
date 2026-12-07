@@ -32,6 +32,22 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.6 (not released yet; an officer's screenshot, UBRS 7 Dec: the
+  game's master-loot popup, "people got asked to do a regular roll … no
+  rolls popped up in the chat"):** Forever **has master loot** (popup
+  "Master Looter / Assign Loot / Request Roll"; Request Roll =
+  `DoMasterLootRoll` = the game's Need/Greed roll, no /roll lines for us).
+  Source: Blizzard_UIPanels_Game/Mainline/GroupLootFrame.lua builds it on
+  OPEN_MASTER_LOOT_LIST with `MenuUtil.CreateContextMenu`, tag
+  `MENU_GROUP_LOOT`; item = `LootFrame.selectedItemLink/selectedSlot`.
+  `Compat.OnMasterLootMenu(fn)` (Menu.ModifyMenu, Blizzard_Menu/Menu.lua;
+  `add(text, onClick, tipTitle, tipText, disabled)` under a divider;
+  `Compat.lootMenuHooked`), pure `LN.MenuEntry(isLead, tonight, rolling)`
+  (nil for non-lead; greyed with reason: no raid tonight / roll running),
+  hooked in `LN:OnLogin`; click → `LT:RollFromMenu(itemID)` (lead rank
+  without /sr officer gets `SK.DB.officer` on; `LN:AltClick` then
+  `LT:StartStop()`). `/sr debug` Roll-outs line "master-loot popup entry".
+  Tests `tests/v0186_loot_menu_spec.lua`. TESTING 143–144.
 - **v0.18.5 (released 7 Dec on `main`, owner: "push to main when
   finished"; owner: the reminder's "reserve button does nothing", "the
   text is all cramped and cut off … should never happen on any window or

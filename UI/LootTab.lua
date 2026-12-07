@@ -1024,6 +1024,24 @@ function LT:StartStop()
 	end)
 end
 
+-- v0.18.6: "Roll with Short Royalty" in the game's master-loot popup:
+-- Loot night picks the item and its roll-out starts (raid chat, the
+-- raiders' roll window). A lead rank without /sr officer gets the officer
+-- tools switched on (Loot night needs them).
+function LT:RollFromMenu(itemID)
+	local me = Compat.PlayerGUID()
+	if me and not Board.OfficerView() and Board.CanLead(me) then
+		SK.DB.officer[me] = true
+		SK:Print("Officer tools are on for this character (the same as /sr officer).")
+	end
+	if not LN:AltClick(itemID) then return false end
+	local ev = LN.Tonight(Board:Get(), Compat.Now())
+	LT.night = ev and LN:Night(ev.id, true)
+	if not LT.night or LT.night.current ~= itemID or LN.TimeLeft(LT.night, Compat.Now()) then return true end
+	self:StartStop()
+	return true
+end
+
 function LT:PostResults()
 	if LT.chatQueue and #LT.chatQueue > 0 then return self:NextLine() end
 	local night = LT.night

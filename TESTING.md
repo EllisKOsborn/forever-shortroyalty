@@ -562,3 +562,15 @@ addon read.
     reminder and the roll window.
 142. [ ] Open a few pages, then `/sr debug`: the "Cut-off text" line. If it
     lists any, send them (they get fixed next).
+
+## v0.18.6 Roll with Short Royalty (master-loot popup)
+
+143. [ ] As master looter (officer rank, tonight's raid or UBRS group made),
+    click a dropped item in the loot window: the popup shows **Roll with
+    Short Royalty** under Assign Loot / Request Roll. Click it: the Loot
+    page opens on Loot night with that item, the raid-chat message goes out
+    and raiders with the addon get the MS / OS / Pass window. Their /rolls
+    show on Loot night. Hand it over with Assign Loot.
+144. [ ] Same popup with no raid made for tonight: the entry is greyed out
+    and its tooltip says why. `/sr debug` → Roll-outs: "master-loot popup
+    entry (v0.18.6): yes".
