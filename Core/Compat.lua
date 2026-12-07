@@ -869,6 +869,20 @@ function Compat.SpellIcon(spellID)
 	if has("C_Spell", "GetSpellTexture") then return C_Spell.GetSpellTexture(spellID) end
 end
 
+-- v0.18.7: how an item binds (Enum.ItemBind: 0 none, 1 on pickup, 2 on
+-- equip, 3 on use, 4 quest, 7-9 account), the 14th return of
+-- C_Item.GetItemInfo (ItemDocumentation.lua, forever branch); nil when the
+-- item isn't cached or the value is a secret.
+function Compat.ItemBind(itemID)
+	if not itemID or itemID == 0 then return nil end
+	local fn = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+	if type(fn) ~= "function" then return nil end
+	local ok, name, _, _, _, _, _, _, _, _, _, _, _, _, bind = pcall(fn, itemID)
+	if not ok or name == nil then return nil end
+	bind = clean(bind)
+	return type(bind) == "number" and bind or nil
+end
+
 -- Chat links for "Post to guild chat"; nil when not cached yet.
 function Compat.ItemLink(itemID)
 	if not itemID or itemID == 0 then return nil end

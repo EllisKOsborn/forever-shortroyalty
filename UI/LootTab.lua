@@ -21,6 +21,9 @@ LT.RIGHT_W = S.contentW - LT.LEFT_W - SP.xl
 LT.NIGHT_LEFT_W = 270
 LT.NIGHT_RIGHT_W = S.contentW - LT.NIGHT_LEFT_W - SP.xl
 LT.FORM_W = 280
+-- v0.18.7: Loot night's raid check under the drops: heading row + names.
+LT.CHECK_H = 100             -- heading row + 4 lines, each list's names on one line
+LT.CHECK_HEAD = 24
 
 local function nameOf(guid)
 	local m = SK.Identity:Member(guid)
@@ -122,6 +125,22 @@ function LT.GiveRows(night)
 	end
 	for _, e in ipairs(done) do owed[#owed + 1] = e end
 	return owed
+end
+
+-- v0.18.7: "Ann, Bob, +3": the most names that fit in `room` pixels
+-- (measure(text) = its width), then how many more. Pure.
+function LT.FitNames(names, room, measure)
+	if #names == 0 then return "nobody" end
+	local shown = {}
+	for i, n in ipairs(names) do
+		local rest = #names - i
+		local try = table.concat(shown, ", ") .. (#shown > 0 and ", " or "") .. n .. (rest > 0 and (", +" .. rest) or "")
+		if measure(try) > room then break end
+		shown[#shown + 1] = n
+	end
+	if #shown == 0 then return "+" .. #names end
+	if #shown < #names then shown[#shown + 1] = "+" .. (#names - #shown) end
+	return table.concat(shown, ", ")
 end
 
 function LT.View(officer)
@@ -532,21 +551,44 @@ function LT:Build(page)
 		onClick = function(r) if LT.night then LN:Select(LT.night.e, r.item) end; LT:Refresh() end,
 	})
 	self.dropList:SetPoint("TOPLEFT", 0, nTop)
-	self.dropList:SetPoint("BOTTOMLEFT", 0, 64 + S.control + SP.m * 2)
+	self.dropList:SetPoint("BOTTOMLEFT", 0, LT.CHECK_H + S.control + SP.m * 2)
 	self.dropList:SetWidth(LT.NIGHT_LEFT_W)
 	self.dropList:SetEmptyText("Loot shows here when you open a boss's loot window.")
 	self.addBox = W.SearchBox(nv, LT.NIGHT_LEFT_W - 70 - SP.s, "Item link or ID", function(text) LT.addText = text end)
-	self.addBox:SetPoint("BOTTOMLEFT", 0, 64 + SP.m)
+	self.addBox:SetPoint("BOTTOMLEFT", 0, LT.CHECK_H + SP.m)
 	self.addBtn = W.Button(nv, "Add", 70, S.control, function() LT:AddDrop() end)
 	self.addBtn:SetPoint("LEFT", self.addBox, "RIGHT", SP.s, 0)
+	-- v0.18.7 (officer's screenshot: the names ran into the heading and the
+	-- button): the heading and Remind on their own row, the names below,
+	-- each list on its own line.
+	self.checkHead = line(nv)
+	self.checkHead:SetPoint("LEFT", nv, "BOTTOMLEFT", 0, LT.CHECK_H - LT.CHECK_HEAD / 2)
+	self.checkHead:SetText(Theme.Paint("dim", "Raid check"))
 	self.check = line(nv)
-	self.check:SetPoint("BOTTOMLEFT")
+	self.check:SetPoint("TOPLEFT", nv, "BOTTOMLEFT", 0, LT.CHECK_H - LT.CHECK_HEAD)
 	self.check:SetWidth(LT.NIGHT_LEFT_W)
-	self.check:SetHeight(64)
-	self.check:SetJustifyV("BOTTOM")
+	self.check:SetHeight(LT.CHECK_H - LT.CHECK_HEAD)
+	self.check:SetJustifyV("TOP")
+	self.checkProbe = line(nv) -- measures names (never shown)
+	self.checkProbe:Hide()
+	-- Hover: every name (the lines show as many as fit, then "+N").
+	self.checkHover = CreateFrame("Frame", nil, nv)
+	self.checkHover:SetAllPoints(self.check)
+	self.checkHover:EnableMouse(true)
+	self.checkHover:SetScript("OnEnter", function(f)
+		if not LT.checkFull then return end
+		GameTooltip:SetOwner(f, "ANCHOR_RIGHT")
+		GameTooltip:SetText("Raid check")
+		for _, x in ipairs(LT.checkFull) do
+			Theme.TipLine(GameTooltip, x[1], "dim")
+			Theme.TipLine(GameTooltip, #x[2] > 0 and table.concat(x[2], ", ") or "nobody", "text", true)
+		end
+		GameTooltip:Show()
+	end)
+	self.checkHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	-- v0.9.1: type the names of raiders without a reserve into raid chat.
 	self.remindBtn = W.Button(nv, "Remind in raid chat", nil, S.controlSmall, function() LT:RemindRaid() end, "quiet")
-	self.remindBtn:SetPoint("TOPRIGHT", self.check, "TOPRIGHT", 0, 0)
+	self.remindBtn:SetPoint("RIGHT", nv, "BOTTOMLEFT", LT.NIGHT_LEFT_W, LT.CHECK_H - LT.CHECK_HEAD / 2)
 	self.remindBtn.tooltip = "Types \"Not reserved yet: …\" into raid chat for you to send. " ..
 		"Players with Short Royalty also get a reminder box by themselves."
 	local rx = LT.NIGHT_LEFT_W + SP.xl
@@ -560,6 +602,7 @@ function LT:Build(page)
 	self.curSub = line(nv)
 	self.curSub:SetPoint("TOPLEFT", rx, nTop - 24)
 	self.curSub:SetPoint("RIGHT")
+	self.curSub:SetWordWrap(false)
 	-- v0.17.0: Start (timer + raid warning) / Stop, Post results, Award.
 	self.startBtn = W.Button(nv, "Start", nil, S.control, function() LT:StartStop() end, "primary")
 	self.startBtn:SetPoint("TOPLEFT", rx, nTop - 46)
@@ -597,7 +640,8 @@ function LT:Build(page)
 	})
 	self.rollList:SetPoint("TOPLEFT", rx, nTop - 46 - S.control - SP.m)
 	self.rollList:SetPoint("BOTTOMRIGHT", 0, 16 + SP.s)
-	self.rollList:SetEmptyText("Rolls show here. Pick an item on the left, post it, and players /roll.")
+	self.rollList:SetEmptyText("Press Start, then players /roll. Best first: MS + reserve, MS, OS + reserve, OS; " ..
+		"roll + points (points on MS only). Equal: more points, then re-roll.")
 	self.rollNote = line(nv)
 	self.rollNote:SetPoint("BOTTOMLEFT", rx, 0)
 	self.rollNote:SetPoint("RIGHT")
@@ -800,7 +844,8 @@ function LT:BuildGive(nv, nTop, rx)
 			if k == "item" then fs:SetText(r.done and Theme.Paint("faint", itemName(r.i)) or itemText(r.i))
 			elseif k == "to" then fs:SetText(r.done and Theme.Paint("faint", (nameOf(r.g))) or who(r.g))
 			elseif k == "kind" then fs:SetText(Theme.Paint(tone or "dim", HO.KIND_TEXT[r.k] or r.k))
-			else fs:SetText(r.done and Theme.Paint("good", HO.DONE_TEXT[r.done] or r.done) or Theme.Paint("spark", "To hand out")) end
+			elseif r.done then fs:SetText(Theme.Paint("good", HO.DONE_TEXT[r.done] or r.done))
+			else fs:SetText(Theme.Paint("spark", r.bag and "In your bags: trade" or "To hand out")) end
 		end,
 		onEnter = function(row, r) LT.ItemTip(row, r.i) end,
 		onClick = function(r) LT.giveSel = r; LT:Refresh() end,
@@ -1368,7 +1413,8 @@ function LT:RefreshNight(st, now)
 	local store = R:Get()
 	local endMode = LT.endMode and night ~= nil
 	local giveMode = LT.giveMode and night ~= nil and not endMode
-	for _, f in ipairs({ self.dropList, self.addBox, self.addBtn, self.check, self.remindBtn, self.curTitle, self.curSub, self.startBtn,
+	for _, f in ipairs({ self.dropList, self.addBox, self.addBtn, self.checkHead, self.check, self.checkHover,
+		self.remindBtn, self.curTitle, self.curSub, self.startBtn,
 		self.postBtn, self.awardBtn, self.rerollBtn, self.rollList, self.rollNote, self.deBtn }) do
 		f:SetShown(night ~= nil and not endMode and not giveMode)
 	end
@@ -1441,16 +1487,21 @@ function LT:RefreshNight(st, now)
 	LT.noReserve = {}
 	for _, g in ipairs(noReserve) do LT.noReserve[#LT.noReserve + 1] = (nameOf(g)) end
 	self.remindBtn:SetDisabled(#noReserve == 0)
+	-- v0.18.7: as many names as fit on one line, then "+N" (all on hover).
+	local room = self.check:GetWidth()
 	local function names(list)
-		local out = {}
-		for i, g in ipairs(list) do
-			if i > 6 then out[#out + 1] = "+" .. (#list - 6); break end
-			out[#out + 1] = (nameOf(g))
-		end
-		return #out > 0 and table.concat(out, ", ") or "nobody"
+		local all = {}
+		for _, g in ipairs(list) do all[#all + 1] = nameOf(g) or "?" end
+		return LT.FitNames(all, room, function(text)
+			self.checkProbe:SetText(text)
+			return W.TextWidth(self.checkProbe)
+		end), all
 	end
-	self.check:SetText((C("dim") .. "Raid check|r\n" .. Theme.Paint(#missing > 0 and "spark" or "dim", "Reserved, not in the raid: ") ..
-		names(missing) .. "\n" .. Theme.Paint("dim", "In the raid, no reserve: ") .. names(noReserve)))
+	local missText, missAll = names(missing)
+	local noText, noAll = names(noReserve)
+	LT.checkFull = { { "Reserved, not in the raid", missAll }, { "In the raid, no reserve", noAll } }
+	self.check:SetText(Theme.Paint(#missing > 0 and "spark" or "dim", "Reserved, not in the raid:") .. "\n" ..
+		missText .. "\n" .. Theme.Paint("dim", "In the raid, no reserve:") .. "\n" .. noText)
 	-- Current item
 	local cur = night.current
 	local left = LN.TimeLeft(night, now)
@@ -1473,8 +1524,9 @@ function LT:RefreshNight(st, now)
 	end
 	local reservers = self:Reservers(night, cur)
 	self.curTitle:SetText(itemText(cur))
-	self.curSub:SetText(string.format("Reserved by %d  ·  MS + reserve, MS, OS + reserve, OS; highest roll + points " ..
-		"(MS only) wins; equal: more points, then re-roll", #reservers))
+	-- v0.18.7: one short line (the rules ran into the buttons below);
+	-- the order is in the roll list's empty text and Start's tooltip.
+	self.curSub:SetText(#reservers == 0 and "Nobody reserved it" or string.format("Reserved by %d", #reservers))
 	local rows, ignored = R.Rank(cur, night.rolls[cur] or {}, picks, st)
 	LT.rankRows = rows
 	if rows[1] then rows[1].first = not rows[1].tie end

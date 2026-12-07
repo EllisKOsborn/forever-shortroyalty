@@ -584,3 +584,10 @@ addon read.
     group for now …". Make it on Raids > Calendar, Alt-click again: it works.
 147. [ ] Loot night: press Hand out (it now reads "Back to rolls"), then
     Alt-click an item: the rolls come back with Start showing.
+148. [ ] Loot night with many raiders: the raid check's names and the
+    "Reserved by" line don't overlap anything; hovering the names lists
+    everyone.
+149. [ ] Master loot, Award a bind-on-equip item: it lands in YOUR bags,
+    Hand out shows "In your bags: trade", Give opens a trade with the
+    winner and puts it in. A bind-on-pickup item goes straight to the
+    winner.

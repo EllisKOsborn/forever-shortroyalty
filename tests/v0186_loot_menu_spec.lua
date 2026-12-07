@@ -224,3 +224,44 @@ describe("v0.18.7 Alt-click always shows Start", function()
 		assert.equal(0, #SK.errors)
 	end)
 end)
+
+-- v0.18.7 (officer's screenshot, 7 Dec: the raid check's names ran into its
+-- heading and button, the rules line into Start): every line fits its room.
+describe("v0.18.7 Loot night words fit", function()
+	it("the raid check and the item line keep to their space with long names", function()
+		local SK, W = setup()
+		local LT, LN, Wg = SK.LootTab, SK.LootNight, SK.Widgets
+		SK.DB.officer[ME] = true
+		local id = raidTonight(SK, W)
+		local raid, ctx = {}, { now = W.now, raidExists = SK.Reserves.RaidExists, canWrite = function() return true end }
+		for n = 1, 9 do
+			local g = "Player-1-R" .. n
+			W.member("Longername Surnamington" .. n, g, { rank = "Member", rankIndex = 4 })
+			if n <= 5 then raid[#raid + 1] = { name = "Longername Surnamington" .. n, guid = g }
+			else assert(SK.Reserves.MergePick(SK.Reserves:Get(), { e = id, g = g, i = { DEATHBRINGER }, u = W.now }, ctx)) end
+		end
+		SK.Identity:ReadRoster()
+		W.raid = raid
+		LT:Show("night")
+		LN:AddItem(id, DEATHBRINGER)
+		LT:Refresh()
+		-- Each line of the raid check, wrapped at the column's width, fits its height.
+		local room, lines = LT.check:GetWidth(), 0
+		local probe = UIParent:CreateFontString()
+		for part in (LT.check:GetText() .. "\n"):gmatch("(.-)\n") do
+			probe:SetText(part)
+			lines = lines + math.max(1, math.ceil(Wg.TextWidth(probe) / room))
+		end
+		local lineH = math.ceil(SK.Theme.SIZE.body * 1.25)
+		assert.is_true(lines * lineH <= LT.check:GetHeight(), lines .. " lines in " .. LT.check:GetHeight() .. " px")
+		assert.truthy(LT.check:GetText():find(", %+%d"), LT.check:GetText()) -- not every name fits: "+N"
+		assert.equal(5, #LT.checkFull[2][2]) -- hover lists them all
+		assert.equal("nobody", LT.FitNames({}, 100, string.len))
+		assert.equal("Ann, Bob", LT.FitNames({ "Ann", "Bob" }, 100, string.len))
+		assert.equal("Ann, +2", LT.FitNames({ "Ann", "Bob", "Cat" }, 9, string.len))
+		assert.equal("+1", LT.FitNames({ "Annabelle" }, 3, string.len))
+		assert.equal("Reserved by 4", LT.curSub:GetText())
+		assert.is_true(Wg.TextWidth(LT.curSub) <= LT.NIGHT_RIGHT_W)
+		assert.equal(0, #SK.errors)
+	end)
+end)

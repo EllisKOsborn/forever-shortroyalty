@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.7 (not released yet): Alt-click says why it did nothing, Start always shows
+## v0.18.7 (not released yet): Alt-click explains itself, Start always shows, loot to your bags
 
 - **Alt-click explains itself** (UBRS, 7 Dec, master loot on: "They alt
   click the item and nothing happens"). Alt-click only works for an
@@ -21,6 +21,21 @@
   like a tab. Now Alt-clicking an item (or "Roll with Short Royalty")
   always goes back to the rolls with Start showing, and while Hand out
   or End of night is open its button reads **Back to rolls**.
+- **Loot night words no longer overlap** (same screenshot): the raid
+  check has its heading and "Remind in raid chat" on their own row, each
+  list of names on its own line (as many names as fit, then "+N"; hover
+  for everyone), and the line under the item is just "Reserved by N" (the
+  roll order is in the roll list until someone rolls, and on Start's
+  tooltip).
+- **Master loot puts tradeable items in your bags** (owner: "the items
+  should also go into the master looter's bags for them to then be traded
+  to the players. Obviously this shouldn't happen for BoP items."). Award
+  (and Disenchant) with master loot: an item the game says binds on
+  equip, on use or not at all goes to **you**; it stays on Hand out as "In
+  your bags: trade", and Give opens a trade with the winner and puts it
+  in. Bind on pickup, quest and account items, and any item the game
+  can't tell us yet, go straight to the winner as before. Loot rules
+  (round robin, disenchanter, Me) are unchanged.
 
 ## v0.18.6 (7 Dec 2026): roll with Short Royalty from the master-loot popup
 

@@ -198,7 +198,10 @@ function W.reset()
 	_G.C_Item.GetItemInfo = function(id)
 		if not W.itemCached[id] then return nil end
 		local n = W.itemNames[id]
-		return n, "|cff0070dd|Hitem:" .. id .. "::::::::60:::::|h[" .. n .. "]|h|r"
+		-- v0.18.7: the 14th return is how it binds (W.itemBind[id], nil = unknown).
+		local bind = rawget(W, "itemBind") and W.itemBind[id]
+		return n, "|cff0070dd|Hitem:" .. id .. "::::::::60:::::|h[" .. n .. "]|h|r", 4, 60, 60, "Armor", "Mail", 1, "",
+			0, 0, 4, 0, bind
 	end
 	_G.C_Item.RequestLoadItemDataByID = function(id)
 		W.requestedItems[#W.requestedItems + 1] = id

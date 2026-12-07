@@ -15,7 +15,9 @@
 --     restricted).
 --
 --   night.give = { { i = itemID, g = guid, at, k = "win" | "de" | "rule",
---                    done = nil | "ml" | "trade" | "hand" } }
+--                    done = nil | "ml" | "trade" | "hand",
+--                    bag = true once master loot put it in MY bags (v0.18.7:
+--                          tradeable items; then traded like any other) } }
 --   night.de   = the disenchanter's GUID (asked once per night)
 --   night.rr   = name of the last round-robin receiver
 --   SK.DB.lootRules = { on, low, high, items = { [itemID] = target } }
@@ -49,6 +51,17 @@ HO.last = nil                -- the last thing Give did (for the page's note)
 -- "master" when the game says you are the master looter, else "trade".
 function HO.Mode(ml)
 	return ml and ml.me and "master" or "trade"
+end
+
+-- v0.18.7 (owner, 7 Dec: "the items should also go into the master looter's
+-- bags for them to then be traded to the players. Obviously this shouldn't
+-- happen for BoP items."). True only for an item we KNOW can be traded
+-- after looting: no binding, bind on equip or on use. Bind on pickup,
+-- quest and account items, and anything not known yet, go straight to
+-- the winner as before.
+HO.TRADEABLE_BIND = { [0] = true, [2] = true, [3] = true }
+function HO.ViaBags(bind)
+	return HO.TRADEABLE_BIND[bind] == true
 end
 
 -- The target for an item under the rules, or nil (roll it out by hand).
@@ -246,7 +259,20 @@ function HO:Give(night, entry)
 	local who = nameOf(entry.g) or "?"
 	if HO.Mode(Compat.MasterLoot()) == "master" then
 		local slot = Compat.LootSlotOf(entry.i)
-		if slot then
+		local me = myName()
+		if slot and not entry.bag and who ~= me and HO.ViaBags(Compat.ItemBind(entry.i)) then
+			-- v0.18.7: a tradeable item goes to my bags; a trade with the
+			-- winner then puts it in (OnTradeShow), like without master loot.
+			local c = HO.MatchCandidate(Compat.MasterLootCandidates(slot), me)
+			if c and Compat.GiveMasterLoot(slot, c.index) then
+				entry.bag = true
+				HO.last = item .. " is in your bags. Give opens a trade with " .. who .. " and puts it in."
+				LN:Changed()
+				return HO.last
+			end
+			-- Couldn't loot it myself: give it to the winner as before.
+		end
+		if slot and not entry.bag then
 			local c = HO.MatchCandidate(Compat.MasterLootCandidates(slot), who)
 			if not c then
 				HO.last = who .. " can't take this loot (not in the loot list)."

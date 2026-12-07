@@ -385,3 +385,70 @@ describe("v0.17.0 handing loot out (Loot night)", function()
 		assert.equal(0, #SK.errors)
 	end)
 end)
+
+-- v0.18.7 (owner, 7 Dec: "the items should also go into the master looters
+-- bags for them to then be traded to the players. Obviously this shouldn't
+-- happen for BoP items.")
+describe("v0.18.7 master loot: tradeable items to my bags, then a trade", function()
+	local SK, W, LN, LT, HO, id
+	before_each(function()
+		SK, W = setup()
+		LN, HO = SK.LootNight, SK.Handout
+		H.loadUI(SK)
+		LT = SK.LootTab
+		id = raidTonight(SK, W)
+		SK.DB.officer[ME] = true
+		W.raid = RAID()
+		SK.DB.settings.lootView = "night"
+		SK.MainFrame:Open("loot")
+		W.itemCached[DEATHBRINGER] = true
+		W.itemNames[DEATHBRINGER] = "Deathbringer"
+	end)
+	after_each(function() unstub(); W.itemBind = nil end)
+
+	local function award()
+		LN:AddItem(id, DEATHBRINGER)
+		LT:Refresh()
+		W.fire("CHAT_MSG_SYSTEM", "Cat Nip rolls 90 (1-100)")
+		LT:Refresh()
+		LT:Award()
+		return LN:Night(id)
+	end
+
+	it("pure: only bindings we know trade", function()
+		for _, b in ipairs({ 0, 2, 3 }) do assert.is_true(HO.ViaBags(b)) end
+		for _, b in ipairs({ 1, 4, 7, 8, 9 }) do assert.is_false(HO.ViaBags(b)) end
+		assert.is_false(HO.ViaBags(nil))
+	end)
+
+	it("bind on equip: Award loots it to me; the trade with the winner puts it in", function()
+		stubGame(W, { master = true, bagSlots = { [5] = DEATHBRINGER } })
+		W.itemBind = { [DEATHBRINGER] = 2 }
+		W.loot = { { itemID = DEATHBRINGER, quality = 4 } }
+		local night = award()
+		assert.same({ { 1, 1 } }, calls.given) -- slot 1 to candidate 1 = me (Pip)
+		local e = night.give[1]
+		assert.is_true(e.bag)
+		assert.is_nil(e.done)
+		assert.equal(1, #HO.Owed(night))
+		assert.truthy(HO.last:find("in your bags", 1, true))
+		-- The loot window is closed now: Give opens a trade with Cat.
+		W.loot = {}
+		HO:Give(night, e)
+		assert.equal(1, #calls.given)
+		assert.same({ "raid3" }, calls.trades)
+		assert.equal(0, #SK.errors)
+	end)
+
+	it("bind on pickup, or not known: straight to the winner as before", function()
+		stubGame(W, { master = true })
+		W.itemBind = { [DEATHBRINGER] = 1 }
+		W.loot = { { itemID = DEATHBRINGER, quality = 4 } }
+		local night = award()
+		assert.same({ { 1, 3 } }, calls.given)
+		assert.equal("ml", night.give[1].done)
+		assert.is_nil(night.give[1].bag)
+		assert.is_nil(SK.Compat.ItemBind(LINEN)) -- not cached: unknown
+		assert.equal(0, #SK.errors)
+	end)
+end)

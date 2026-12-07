@@ -45,6 +45,15 @@ bridged to the addon only by copy and paste.
   stuck on Hand out (`LT.giveMode`, hides Start); LOOTNIGHT_SHOW now
   clears `giveMode`/`endMode` and refreshes; while open, Hand out / End
   of night buttons read "Back to rolls". TESTING 147.
+  Also: raid check layout (`LT.CHECK_H` 100, `checkHead` row with Remind,
+  pure `LT.FitNames(names, room, measure)` one line per list + "+N",
+  `checkHover` tooltip from `LT.checkFull`), `curSub` = "Reserved by N"
+  only (no wrap). Owner: tradeable loot to the master looter's bags, not
+  BoP: `Compat.ItemBind` (14th GetItemInfo return, Enum.ItemBind),
+  pure `HO.ViaBags(bind)` (0/2/3 only; unknown = direct), `HO:Give`
+  master-loots to me, `entry.bag = true` ("In your bags: trade"), then
+  the trade helper. Loot rules unchanged. Tests in
+  `v0170_handout_spec.lua` / `v0186_loot_menu_spec.lua`. TESTING 148–149.
 - **v0.18.6 (released 7 Dec on `main`, owner: "Push to main"; an officer's screenshot, UBRS 7 Dec: the
   game's master-loot popup, "people got asked to do a regular roll … no
   rolls popped up in the chat"):** Forever **has master loot** (popup
