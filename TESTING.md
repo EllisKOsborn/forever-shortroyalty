@@ -610,3 +610,9 @@ addon read.
     Loot page's raid menu and gets no reserve or sign-up reminders.
 155. [ ] Loot night: press Start. The roll window shows the item's picture,
     and it opens for you (the officer) as well as everyone else.
+
+## v0.18.9 Trade time check
+
+156. [ ] With a tradeable drop in your bags, type `/sr debug`. The line
+     "Trade time, the game's words" shows the tooltip's text and "read as
+     …": the two times match, and match the Trade timers window.

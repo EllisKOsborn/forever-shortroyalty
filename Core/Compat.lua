@@ -1549,7 +1549,9 @@ function Compat.BagTradeTimes()
 				local lines = okT and type(data) == "table" and data.lines
 				for _, l in ipairs(type(lines) == "table" and lines or {}) do
 					if type(l) == "table" and clean(l.type) == Compat.TRADE_TIME_LINE then
-						out[#out + 1] = { bag = bag, slot = slot, itemID = id, left = Compat.ParseTradeTime(clean(l.leftText)) }
+						local text = clean(l.leftText)
+						out[#out + 1] = { bag = bag, slot = slot, itemID = id, left = Compat.ParseTradeTime(text) }
+						if type(text) == "string" then Compat.lastTradeText = text:sub(1, 200) end
 						break
 					end
 				end

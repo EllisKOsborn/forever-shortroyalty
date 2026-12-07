@@ -533,6 +533,11 @@ function Commands.ReserveLines()
 		SK.DB.settings.tradeTimers ~= false and "on" or "off", tt.stats.scans, tt.stats.lastCount,
 		tt.stats.lastWhy and (" (" .. tt.stats.lastWhy .. ")") or "", SK.Compat.chat.sent, SK.Compat.chat.failed,
 		SK.Compat.chat.blocked and ", chat BLOCKED by the game this session" or "")
+	if Compat.lastTradeText then
+		local secs = Compat.ParseTradeTime(Compat.lastTradeText)
+		add("Trade time, the game's words: \"%s\" (read as %s)", (Compat.lastTradeText:gsub("|", "||")),
+			secs and tt.TimeText(secs) or "nothing")
+	end
 	add("Reserved-by tooltip lines (same switch as the guild lines): %s", yesno(SK.DB.settings.craftTooltips))
 	local ej = Compat.JournalState()
 	local counts = {}

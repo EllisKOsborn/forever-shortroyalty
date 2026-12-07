@@ -189,3 +189,13 @@ describe("v0.18.7 one press sends every chat line", function()
 		assert.equal(0, #SK.errors)
 	end)
 end)
+
+describe("v0.18.8 trade time in /sr debug", function()
+	it("shows the game's own words and what we read", function()
+		local SK = setup()
+		SK.Compat.lastTradeText = "You may trade this item with players that were also eligible to loot this item for the next 3 hours 53 min."
+		local text = table.concat(SK.Commands.ReserveLines(), "\n")
+		assert.truthy(text:find("for the next 3 hours 53 min", 1, true))
+		assert.truthy(text:find("read as 3 h 53 min", 1, true))
+	end)
+end)

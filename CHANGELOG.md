@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.18.9 (not released yet)
+
+- **`/sr debug` shows the trade time in the game's own words** (owner, 7
+  Dec: "isn't it 4 hours and not 5?" about the Trade timers window, which
+  read 4 h 36 min to 4 h 53 min). A new line "Trade time, the game's
+  words" gives the last item tooltip's trade line and what the addon read
+  from it, so a wrong reading shows at once.
+
 ## v0.18.8 (7 Dec 2026): anyone can make named groups on the Calendar, roll window picture, roll window for the loot officer
 
 - **Anyone can make a group on the Calendar** (owner, 7 Dec: "non-officers
