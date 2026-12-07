@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.18.7 (not released yet): Alt-click says why it did nothing
+
+- **Alt-click explains itself** (UBRS, 7 Dec, master loot on: "They alt
+  click the item and nothing happens"). Alt-click only works for an
+  officer rank with officer tools on (`/sr officer`, per character) and
+  while a raid or dungeon group made in Short Royalty counts as now (from
+  3 hours before its start time to 8 hours after). It used to do nothing
+  without a word otherwise; now it says which it is in chat: "Officer tools
+  are off on this character: type /sr officer", or "No raid or dungeon
+  group for now … make it on Raids > Calendar", or, for a master looter
+  without an officer rank, who can run Loot night. A lead rank who is
+  master looter gets the officer tools switched on by the Alt-click itself.
+  Members Alt-clicking in their own bags still see nothing.
+- `/sr debug` → "Last Alt-click not taken" shows the last reason.
+
 ## v0.18.6 (7 Dec 2026): roll with Short Royalty from the master-loot popup
 
 - **"Roll with Short Royalty" in the game's master-loot popup** (an

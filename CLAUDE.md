@@ -32,6 +32,15 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.7 (not released yet; UBRS 7 Dec, master loot on: "They alt
+  click the item and nothing happens"):** `LN:AltClick(itemID, fromHook)`
+  was silent unless OfficerView and `LN.Tonight` (BEFORE 3 h / AFTER 8 h).
+  Pure `LN.AltClickWhy(isLead, officerView, tonight, masterLooter)` (nil
+  for a member not master looting), `LN:Explain` (chat, `EXPLAIN_EVERY`
+  5 s, `LN.lastAltWhy` → `/sr debug` "Last Alt-click not taken"); a lead
+  rank who is master looter (`Compat.MasterLoot().me`) gets
+  `SK.DB.officer` on. Tests in `tests/v0186_loot_menu_spec.lua`. TESTING
+  145–146. Unknown which case it was in game: ask for that debug line.
 - **v0.18.6 (released 7 Dec on `main`, owner: "Push to main"; an officer's screenshot, UBRS 7 Dec: the
   game's master-loot popup, "people got asked to do a regular roll … no
   rolls popped up in the chat"):** Forever **has master loot** (popup

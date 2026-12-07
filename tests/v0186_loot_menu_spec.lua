@@ -124,3 +124,75 @@ describe("v0.18.6 the game's master-loot popup", function()
 		assert.is_false(SK.Compat.OnMasterLootMenu(function() end))
 	end)
 end)
+
+-- v0.18.7 (7 Dec, UBRS with master loot: "They alt click the item and
+-- nothing happens"): Alt-click no longer fails without a word.
+describe("v0.18.7 Alt-click says why it wasn't taken", function()
+	local saved
+	before_each(function() saved = _G.C_PartyInfo end)
+	after_each(function() _G.C_PartyInfo = saved end)
+	local function masterLooter(on)
+		_G.C_PartyInfo = setmetatable({ GetLootMethod = function() return on and 2 or 0, 0, nil end }, { __index = saved })
+	end
+	local function printed(W, text)
+		for _, p in ipairs(W.prints) do if p:find(text, 1, true) then return true end end
+		return false
+	end
+
+	it("pure: the reasons, and silence for members' own bags", function()
+		local SK = setup()
+		local LN = SK.LootNight
+		assert.is_nil(LN.AltClickWhy(false, false, true, false))
+		assert.truthy(LN.AltClickWhy(false, false, true, true):find("Only officers", 1, true))
+		assert.truthy(LN.AltClickWhy(true, false, true, false):find("/sr officer", 1, true))
+		assert.truthy(LN.AltClickWhy(true, true, false, false):find("No raid or dungeon group", 1, true))
+		assert.is_nil(LN.AltClickWhy(true, true, true, false))
+	end)
+
+	it("officer tools off: told to type /sr officer; as master looter they switch on and it works", function()
+		local SK, W = setup()
+		local LN = SK.LootNight
+		local id = raidTonight(SK, W)
+		masterLooter(false)
+		assert.is_false(LN:AltClick(DEATHBRINGER, true))
+		assert.is_true(printed(W, "type /sr officer"))
+		assert.truthy(LN.lastAltWhy:find("/sr officer", 1, true))
+		masterLooter(true)
+		assert.is_true(LN:AltClick(DEATHBRINGER, true))
+		assert.is_true(SK.DB.officer[ME])
+		assert.equal(DEATHBRINGER, LN:Night(id).current)
+		assert.is_nil(LN.lastAltWhy)
+		assert.is_true(SK.MainFrame.frame:IsShown())
+		assert.equal(0, #SK.errors)
+	end)
+
+	it("no raid or group for now: says to make one (once every few seconds, not on every click)", function()
+		local SK, W = setup()
+		local LN = SK.LootNight
+		SK.DB.officer[ME] = true
+		masterLooter(true)
+		assert.is_false(LN:AltClick(DEATHBRINGER, true))
+		local n = #W.prints
+		assert.is_true(printed(W, "No raid or dungeon group"))
+		assert.is_false(LN:AltClick(DEATHBRINGER, true))
+		assert.equal(n, #W.prints)
+		-- A raid starting later today (within 3 hours) counts.
+		local board = SK.RaidBoard:Get()
+		local e = { id = BOB .. ":" .. W.now, by = BOB, c = W.now, raid = "ony", at = W.now + 2 * 3600, u = W.now }
+		assert(SK.RaidBoard.MergeEvent(board, e, W.now, function() return true end))
+		assert.is_true(LN:AltClick(DEATHBRINGER, true))
+	end)
+
+	it("a member: quiet in their bags; told who can run it when master looter", function()
+		local SK, W = setup({ rank = "Member", rankIndex = 4 })
+		local LN = SK.LootNight
+		raidTonight(SK, W)
+		masterLooter(false)
+		assert.is_false(LN:AltClick(DEATHBRINGER, true))
+		assert.is_false(printed(W, "Loot night"))
+		masterLooter(true)
+		assert.is_false(LN:AltClick(DEATHBRINGER, true))
+		assert.is_true(printed(W, "Only officers and raid leaders"))
+		assert.is_nil(SK.DB.officer[ME])
+	end)
+end)

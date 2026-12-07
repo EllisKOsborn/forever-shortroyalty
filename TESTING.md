@@ -574,3 +574,11 @@ addon read.
 144. [ ] Same popup with no raid made for tonight: the entry is greyed out
     and its tooltip says why. `/sr debug` → Roll-outs: "master-loot popup
     entry (v0.18.6): yes".
+
+## v0.18.7 Alt-click says why
+
+145. [ ] Officer rank, master looter, officer tools off: Alt-click an item
+    in the loot window: chat says officer tools are on, and Loot night
+    opens on the item (if tonight's raid or group is made).
+146. [ ] No raid or group made for now: Alt-click says "No raid or dungeon
+    group for now …". Make it on Raids > Calendar, Alt-click again: it works.

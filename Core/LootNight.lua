@@ -410,13 +410,60 @@ function LN.TimeLeft(night, now)
 	return math.max(0, t.ends - now)
 end
 
+-- v0.18.7: why an Alt-click isn't taken, as a chat line, or nil to stay
+-- quiet. Before this it did nothing without a word (7 Dec, UBRS, master
+-- loot on: "They alt click the item and nothing happens"). Pure; tested.
+--   isLead = an officer rank; officerView = /sr officer on;
+--   tonight = a raid or group counts now; masterLooter = I'm master looter.
+function LN.AltClickWhy(isLead, officerView, tonight, masterLooter)
+	if not isLead then
+		if masterLooter then
+			return "Only officers and raid leaders (or a Loot Master rank) can run Loot night. Hand this out with the game's " ..
+				"popup (click the item) or ask an officer to be master looter."
+		end
+		return nil -- a member Alt-clicking in their bags: not for us, say nothing
+	end
+	if not officerView then
+		return "Officer tools are off on this character: type /sr officer, then Alt-click the item again."
+	end
+	if not tonight then
+		return "No raid or dungeon group for now in Short Royalty. Make it on Raids > Calendar (it counts from 3 hours " ..
+			"before its start time), then Alt-click the item again."
+	end
+	return nil
+end
+
+LN.EXPLAIN_EVERY = 5 -- seconds between the same explanation in chat
+local explained = {}
+function LN:Explain(text)
+	local now = Compat.Now()
+	if explained[text] and now - explained[text] < LN.EXPLAIN_EVERY then return end
+	explained[text] = now
+	LN.lastAltWhy = text
+	SK:Print("%s", text)
+end
+
 -- v0.17.0: an officer Alt-clicks an item (bags, loot window, a chat link):
 -- tonight's Loot night rolls for it. Returns true if it was taken.
-function LN:AltClick(itemID)
-	if not Board.OfficerView() or not R.IsItem(itemID) then return false end
+-- v0.18.7: fromHook = a real Alt-click: say why when it isn't taken, and a
+-- lead rank who is master looter gets the officer tools switched on.
+function LN:AltClick(itemID, fromHook)
+	if not R.IsItem(itemID) then return false end
 	local ev = LN.Tonight(Board:Get(), Compat.Now())
+	if fromHook then
+		local me, isLead = Compat.PlayerGUID(), Board.IsLeadSelf()
+		local ml = Compat.MasterLoot().me
+		if me and isLead and ml and not Board.OfficerView() then
+			SK.DB.officer[me] = true
+			SK:Print("Officer tools are on for this character (the same as /sr officer).")
+		end
+		local why = LN.AltClickWhy(isLead, Board.OfficerView(), ev ~= nil, ml)
+		if why then self:Explain(why) end
+	end
+	if not Board.OfficerView() then return false end
 	local night = ev and self:Night(ev.id, true)
 	if not night then return false end
+	LN.lastAltWhy = nil
 	local known = false
 	for _, d in ipairs(night.drops) do if d.i == itemID then known = true end end
 	if known then self:Select(ev.id, itemID) else self:AddItem(ev.id, itemID) end
@@ -448,7 +495,7 @@ function LN.MenuEntry(isLead, tonight, rolling)
 end
 
 function LN:OnLogin()
-	Compat.OnItemAltClick(function(itemID) LN:AltClick(itemID) end)
+	Compat.OnItemAltClick(function(itemID) LN:AltClick(itemID, true) end)
 	Compat.OnMasterLootMenu(function(add, itemID)
 		if not R.IsItem(itemID) then return end
 		local now = Compat.Now()
