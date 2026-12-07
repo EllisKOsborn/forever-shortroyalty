@@ -475,6 +475,9 @@ function Main:Refresh()
 	local newer = Main.UpdateText(guild and SK.RosterTab.NewestVersion(guild), SK.VERSION)
 	f.guildLine:SetText(newer or Main.GuildLine(SK.guildName, guild))
 	Theme.Tint(f.dot, paused and "faint" or "good")
+	-- v0.18.5: note any text the game had to cut short on this page (/sr debug).
+	local page = self.current
+	SK:Debounce("cutscan", 1, function() if f:IsShown() then W.ScanCut(f, page) end end)
 end
 
 -- instant = true when opened from the keyboard (/sk): no animation.

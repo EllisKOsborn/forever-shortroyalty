@@ -13,6 +13,7 @@ function W.reset()
 	W.roster = {}            -- { {name=, guid=, rank=, rankIndex=, level=, class=, online=} }
 	W.showOffline = true
 	W.combat = false
+	W.STUB_CHAR_W = 7        -- v0.18.5 stub text width per letter
 	W.instance = nil         -- nil or "raid"/"party"/...
 	W.lockdown = false
 	W.trial = false
@@ -51,6 +52,23 @@ function W.reset()
 		function f:GetFont() return "Fonts\\FRIZQT__.TTF", 12 end
 		function f:GetText() return self.text or "" end
 		function f:SetText(t) self.text = t end
+		-- v0.18.5: sizes are remembered and texts measured by length, so
+		-- tests can check that words fit (W.STUB_CHAR_W px per letter;
+		-- colour codes and |T…|t icons count as one icon's width).
+		function f:SetWidth(w) self.w = w end
+		function f:SetHeight(h) self.h = h end
+		function f:SetSize(w, h) self.w, self.h = w, h end
+		function f:GetWidth() return rawget(self, "w") or 0 end
+		function f:GetHeight() return rawget(self, "h") or 0 end
+		local function measure(self)
+			local t = tostring(rawget(self, "text") or "")
+			local icons = 0
+			t = t:gsub("|T.-|t", function() icons = icons + 1; return "" end)
+			t = t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+			return #t * W.STUB_CHAR_W + icons * 16
+		end
+		f.GetStringWidth = measure
+		f.GetUnboundedStringWidth = measure
 		return setmetatable(f, { __index = function(_, k)
 			if type(k) ~= "string" then return nil end
 			if k:find("^Create") or k:find("^Get.*Texture$") then return function() return stub() end end

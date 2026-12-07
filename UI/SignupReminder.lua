@@ -140,8 +140,12 @@ function SR:ShowBox(say)
 	f:SetScale(SK.DB.settings.window.scale or 1)
 	f.title:SetText(say.title)
 	f.text:SetText(say.text)
+	local right = { f.close }
+	for _, b in ipairs(f.buttons) do right[#right + 1] = b end
+	W.FitBox(f, { left = SP.m + 20 + SP.s + SP.xxs, right = right, edge = SP.xs, min = S.signupBox }) -- v0.18.5
 	self.raidID = say.ev.id
 	if not f:IsShown() then Motion.In(f, M.open, M.openScale, "TOP") end
+	W.ScanCutSoon(f, "sign-up reminder")
 end
 
 function SR:HideBox()

@@ -152,6 +152,7 @@ function Commands.BuildReport()
 			SK.Theme.displayStats.failed, _G.ShortRoyaltyDisplay13 and "present" or "missing") or "n/a",
 		SK.Theme and tostring(SK.Theme.BodyFont()) or "n/a", yesno(SK.DB.settings.reduceMotion))
 	add("Recent Lua errors caught: %d (details at the end)", #SK.errors)
+	for _, line in ipairs(Commands.CutLines()) do add("%s", line) end
 
 	add("")
 	add("== Profession checks for v0.3 (please send this part too) ==")
@@ -461,6 +462,22 @@ end
 
 -- v0.9.0 Reserve+ block of /sr debug: history, reserves tonight, the loot
 -- method (master loot or not: the gate for replacing Gargul), rolls read.
+-- v0.18.5: texts the game cut short ("…") on our windows this session.
+function Commands.CutLines()
+	local W = SK.Widgets
+	if not W or not W.cutSeen or W.cutCount == 0 then
+		return { "Cut-off text: none seen (pages and pop-ups opened this session)" }
+	end
+	local out = { string.format("Cut-off text: %d seen (please send these):", W.cutCount) }
+	local list = {}
+	for text, where in pairs(W.cutSeen) do list[#list + 1] = { text = text, where = where } end
+	table.sort(list, function(a, b) return a.text < b.text end)
+	for _, c in ipairs(list) do
+		out[#out + 1] = "  on " .. tostring(c.where) .. ": " .. (c.text:gsub("|", "||"):sub(1, 120))
+	end
+	return out
+end
+
 function Commands.ReserveLines()
 	local L = {}
 	local function add(fmt, ...) L[#L + 1] = select("#", ...) > 0 and string.format(fmt, ...) or fmt end

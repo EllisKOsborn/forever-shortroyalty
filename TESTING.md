@@ -551,3 +551,14 @@ addon read.
 139. [ ] Actions tab → Loot lists → Run workflow: it ends green and says
     "No problems." (a problem would open a GitHub issue "Loot lists: items
     to check").
+
+## v0.18.5 Reserve button, words that fit
+
+140. [ ] The reserve reminder box (signed up, nothing reserved): close the
+    Short Royalty window first, then press **Reserve**: the window opens on
+    Loot → Reserves with that raid chosen.
+141. [ ] The box shows the whole title, e.g. "Raid today: Upper Blackrock
+    Spire, 20:00", with room before the button. Same for the sign-up
+    reminder and the roll window.
+142. [ ] Open a few pages, then `/sr debug`: the "Cut-off text" line. If it
+    lists any, send them (they get fixed next).

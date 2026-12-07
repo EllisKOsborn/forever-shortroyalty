@@ -284,6 +284,8 @@ window.SK_THEME = {
     "settingRow": 42,
     "tile": 40,
     "flightBoxY": 140,
+    "popupMax": 900,
+    "popupGap": 16,
     "rollIcon": 32,
     "itemIcon": 14,
     "titleBar": 52,

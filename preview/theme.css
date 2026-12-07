@@ -79,6 +79,8 @@
   --sz-settingRow: 42px;
   --sz-tile: 40px;
   --sz-flightBoxY: 140px;
+  --sz-popupMax: 900px;
+  --sz-popupGap: 16px;
   --sz-rollIcon: 32px;
   --sz-itemIcon: 14px;
   --sz-titleBar: 52px;

@@ -525,6 +525,44 @@ describe("v0.9.1 reserve reminders", function()
 		assert.equal(0, #SK.errors)
 	end)
 
+	-- v0.18.5 (owner, 7 Dec: "apparently the reserve button does nothing when
+	-- being clicked on"): it only switched pages inside a closed window.
+	it("v0.18.5: Reserve opens the closed window on this raid's reserves, in combat too", function()
+		local SK, W = setup()
+		H.loadUI(SK)
+		SK.DB.settings.reduceMotion = true
+		SK.DB.settings.lootView = "history"
+		local ev = raidAt(SK, W, 0, "y")
+		local other = raidAt(SK, W, 3, "y")
+		local Rem = SK.ReserveReminder
+		Rem:Check("login")
+		assert.is_truthy(Rem.box and Rem.box:IsShown())
+		assert.equal(ev.id, Rem.raidID)
+		SK.LootTab.raidID = other.id
+		assert.is_falsy(SK.MainFrame.frame and SK.MainFrame.frame:IsShown())
+		W.combat = true
+		Rem.box.go:GetScript("OnClick")(Rem.box.go)
+		W.combat = false
+		assert.is_true(SK.MainFrame.frame:IsShown())
+		assert.equal("loot", SK.MainFrame.current)
+		assert.equal("reserves", SK.DB.settings.lootView)
+		assert.equal(ev.id, SK.LootTab.raidID)
+		assert.is_false(Rem.box:IsShown())
+		assert.equal(0, #SK.errors)
+	end)
+
+	it("v0.18.5: Alt-click on an item opens the closed window on Loot night", function()
+		local SK = setup()
+		H.loadUI(SK)
+		SK.DB.settings.reduceMotion = true
+		assert.is_falsy(SK.MainFrame.frame and SK.MainFrame.frame:IsShown())
+		SK:Fire("LOOTNIGHT_SHOW", SHARD)
+		assert.is_true(SK.MainFrame.frame:IsShown())
+		assert.equal("loot", SK.MainFrame.current)
+		assert.equal("night", SK.DB.settings.lootView)
+		assert.equal(0, #SK.errors)
+	end)
+
 	it("v0.18.2: no box for a raid whose loot isn't known yet", function()
 		local SK, W = setup()
 		H.loadUI(SK)

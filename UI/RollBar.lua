@@ -106,7 +106,7 @@ function Bar:Draw(now)
 	local f, info = self.box, self.info
 	if not f or not info then return end
 	local left = math.max(0, info.ends - now)
-	f.fill:SetWidth(math.max(1, (S.rollBar[1] - 2) * (left / info.d)))
+	f.fill:SetWidth(math.max(1, ((f.fitW or S.rollBar[1]) - 2) * (left / info.d)))
 	f.left:SetText(Bar.LeftText(left))
 	if left <= 0 then self:HideBar() end
 end
@@ -130,8 +130,11 @@ function Bar:ShowBar(info)
 	end
 	f.text:SetText(Bar.MineText(count, st and me and R.PointsOf(st, me, info.i) or 0))
 	f:SetScale(SK.DB.settings.window.scale or 1)
+	-- v0.18.5: the bar fits the item's name and the line under it.
+	W.FitBox(f, { left = SP.m + S.rollIcon + SP.s, right = { f.ms, f.os, f.pass }, edge = SP.s, min = S.rollBar })
 	self:Draw(now)
 	Motion.In(f, M.open, M.openScale, "TOP")
+	W.ScanCutSoon(f, "roll window")
 	if self.ticker then self.ticker:Cancel() end
 	self.ticker = SK.NewTicker(1, function() Bar:Draw(Compat.Now()) end)
 end

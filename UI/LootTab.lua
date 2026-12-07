@@ -1542,10 +1542,13 @@ function LT:ShowRaid(id)
 	self:Show("reserves")
 end
 
--- Open on a tab (from /sr loot).
+-- Open on a tab (the reminder box's Reserve button, Alt-click on an item,
+-- the Raids page's Reserve loot button). v0.18.5: Open, not Select: Select
+-- only switches pages, so from outside the window (the reminder box, with
+-- the window closed) the button did nothing you could see.
 function LT:Show(view)
 	if view then SK.DB.settings.lootView = view end
-	SK.MainFrame:Select("loot")
+	SK.MainFrame:Open("loot")
 end
 
 -- v0.15.0: a wider window (Theme.SetWidth) gives the room to these columns.

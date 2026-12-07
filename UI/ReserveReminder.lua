@@ -125,20 +125,31 @@ function Rem:ShowBox(say)
 	Theme.Solid(f.edge, tone)
 	Theme.Tint(f.icon, tone)
 	f:SetScale(SK.DB.settings.window.scale or 1)
+	self:SetWords(say)
+	Motion.In(f, M.open, M.openScale, "TOP")
+	W.ScanCutSoon(f, "reserve reminder")
+end
+
+-- v0.18.5: the box fits its words (they were cut off: "Raid today: Upper
+-- Blackrock Spire, …").
+function Rem:SetWords(say)
+	local f = self.box
 	f.title:SetText(say.title)
 	f.text:SetText(say.text)
-	Motion.In(f, M.open, M.openScale, "TOP")
+	W.FitBox(f, { left = SP.m + 20 + SP.s + SP.xxs, right = { f.go, f.close }, edge = SP.xs, min = S.reminderBox })
 end
 
 function Rem:HideBox()
 	if self.box and self.box:IsShown() then Motion.Out(self.box, M.close) end
 end
 
+-- The Reserve button: the Loot page's Reserves for this raid. v0.18.5:
+-- also in combat (it's a plain window, like /sr loot), and it shows the
+-- window when it was closed (it used to only switch pages, so nothing
+-- happened).
 function Rem:Open()
 	self:HideBox()
-	if Compat.InCombat() then return end
-	if self.raidID then SK.LootTab.raidID = self.raidID end
-	SK.LootTab:Show("reserves")
+	if self.raidID then SK.LootTab:ShowRaid(self.raidID) else SK.LootTab:Show("reserves") end
 end
 
 ---------------------------------------------------------------------------
@@ -158,7 +169,7 @@ function Rem:Check(reason)
 	end
 	if reason == "update" then
 		-- Still short: refresh the words if it's showing.
-		if self.box and self.box:IsShown() then self.box.title:SetText(say.title); self.box.text:SetText(say.text) end
+		if self.box and self.box:IsShown() then self:SetWords(say) end
 		return
 	end
 	if say.kind == "login" and reason ~= "login" then return end

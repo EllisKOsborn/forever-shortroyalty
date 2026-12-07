@@ -20,6 +20,100 @@ local function padHit(frame, w, h)
 end
 W.padHit = padHit
 
+---------------------------------------------------------------------------
+-- v0.18.5: words that fit (owner, 7 Dec, the reserve reminder: "all
+-- cramped and cut off … should never happen on any window or pop-up").
+---------------------------------------------------------------------------
+-- The width a text needs on one line (not the width it was cut to).
+function W.TextWidth(fs)
+	if not fs then return 0 end
+	local w = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()
+	return tonumber(w) or 0
+end
+
+-- The height of a text wrapped at `width`: the game's own figure, else
+-- lines × line height.
+function W.TextHeight(fs, width)
+	local text = fs and fs:GetText()
+	if not text or text == "" then return 0 end
+	local h = tonumber(fs:GetStringHeight()) or 0
+	if h > 0 then return h end
+	local _, size = fs:GetFont()
+	local lineH = math.ceil((tonumber(size) or Theme.SIZE.body) * 1.25)
+	return math.max(1, math.ceil(W.TextWidth(fs) / math.max(1, width))) * lineH
+end
+
+-- A pop-up box (reminders, the flight box, the roll bar) sized to its
+-- words f.title and f.text: as wide as they need, from o.min up to
+-- S.popupMax (and the screen); past that they wrap and the box grows
+-- taller. The words never get cut.
+--   o.left  = where the words start, from the box's left edge
+--   o.right = the frames to the right of the words (buttons, the close x)
+--   o.edge  = the room right of those frames
+--   o.min   = { width, height }, the smallest box (Theme.SIZES)
+-- Returns width, height (also kept as f.fitW, f.fitH). Tested.
+function W.FitBox(f, o)
+	local rightW = S.popupGap + (o.edge or 0)
+	for i, fr in ipairs(o.right or {}) do
+		rightW = rightW + (tonumber(fr:GetWidth()) or 0) + (i > 1 and SP.xs or 0)
+	end
+	local words = math.max(W.TextWidth(f.title), W.TextWidth(f.text))
+	local maxW = S.popupMax
+	local scale = tonumber(f:GetScale()) or 1
+	local screen = tonumber(UIParent:GetWidth()) or 0
+	if screen > 0 and scale > 0 then maxW = math.min(maxW, math.floor(screen / scale) - SP.xxl) end
+	local w = math.max(o.min[1], math.min(maxW, math.ceil(o.left + words + rightW)))
+	local room = w - o.left - rightW
+	local wrap = words > room
+	for _, fs in ipairs({ f.title, f.text }) do
+		fs:SetWordWrap(wrap)
+		fs:SetWidth(room)
+	end
+	local th, xh = W.TextHeight(f.title, room), W.TextHeight(f.text, room)
+	local block = th + (xh > 0 and (SP.xxs + xh) or 0)
+	local h = math.max(o.min[2], math.ceil(block + SP.m * 2))
+	f:SetSize(w, h)
+	f.title:ClearAllPoints()
+	f.title:SetPoint("TOPLEFT", f, "TOPLEFT", o.left, -math.floor((h - block) / 2))
+	f.text:ClearAllPoints()
+	f.text:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -SP.xxs)
+	f.fitW, f.fitH, f.fitWrap = w, h, wrap
+	return w, h
+end
+
+-- In game: texts the game had to cut short ("…") on our windows, for
+-- /sr debug, so any we missed get found. Texts that are cut on purpose
+-- (list cells show the rest on hover) set fs.mayCut.
+W.cutSeen, W.cutCount = {}, 0
+W.CUT_KEEP = 20
+local function scanCut(frame, where, depth)
+	if type(frame) ~= "table" or depth > 30 then return end
+	if frame.IsVisible and not frame:IsVisible() then return end
+	if frame.GetRegions then
+		for _, r in ipairs({ frame:GetRegions() }) do
+			if type(r) == "table" and not r.mayCut and r.IsTruncated and r:IsVisible() and r:IsTruncated() then
+				local text = r:GetText() or ""
+				if text ~= "" and not W.cutSeen[text] and W.cutCount < W.CUT_KEEP then
+					W.cutSeen[text] = where
+					W.cutCount = W.cutCount + 1
+				end
+			end
+		end
+	end
+	if frame.GetChildren then
+		for _, c in ipairs({ frame:GetChildren() }) do scanCut(c, where, depth + 1) end
+	end
+end
+function W.ScanCut(frame, where)
+	if not frame then return end
+	local ok = pcall(scanCut, frame, where or "?", 0)
+	return ok
+end
+-- A second after a page or box is drawn (the game lays texts out first).
+function W.ScanCutSoon(frame, where)
+	SK.After(1, function() W.ScanCut(frame, where) end)
+end
+
 local function tooltipFor(self)
 	local tip = self.disabled and self.disabledTooltip or (not self.disabled and self.tooltip)
 	if tip then
@@ -82,7 +176,15 @@ function W.Button(parent, text, width, height, onClick, kind)
 	b.label:SetJustifyH("CENTER")
 	b.label:SetWordWrap(false)
 	b.label:SetText(caps and W.Caps(text) or text)
-	b:SetSize(width or math.max(S.minHit * 2, (b.label:GetStringWidth() or 0) + SP.l * 2 + cut), height)
+	-- v0.18.5: a button without a set width fits its words again whenever
+	-- they change or it shows (the font can load after the button is made).
+	local rawSetWidth = b.SetWidth
+	b.autoW = width == nil
+	local function need() return math.max(S.minHit * 2, math.ceil(W.TextWidth(b.label)) + SP.l * 2 + cut) end
+	function b:Fit() if self.autoW then rawSetWidth(self, need()) end end
+	function b:SetWidth(w) self.autoW = false; rawSetWidth(self, w) end
+	b:SetSize(width or need(), height)
+	if b.autoW and b.HookScript then b:HookScript("OnShow", function(self) self:Fit() end) end
 	padHit(b, width, height)
 
 	-- One colour over every part of the fill (nil = clear).
@@ -127,7 +229,7 @@ function W.Button(parent, text, width, height, onClick, kind)
 		self:Paint(self.hover and "hover" or "rest")
 	end)
 	if onClick then b:SetScript("OnClick", function(self, ...) if not self.disabled then onClick(self, ...) end end) end
-	function b:SetText(t) self.label:SetText(caps and W.Caps(t) or t) end
+	function b:SetText(t) self.label:SetText(caps and W.Caps(t) or t); self:Fit() end
 	function b:SetDisabled(flag)
 		self.disabled = flag and true or false
 		self:Paint(self.hover and "hover" or "rest")
@@ -608,6 +710,7 @@ function W.List(parent, opts)
 				fs:SetWidth(col.width - SP.s * 2)
 				fs:SetJustifyH(col.align or "LEFT")
 				fs:SetWordWrap(false)
+				fs.mayCut = true -- the full text is on the row's hover
 				fs:SetPoint("LEFT", cx + SP.s, 0)
 				row.cells[c] = fs
 				cx = cx + col.width

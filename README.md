@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/EllisKOsborn/forever-shortroyalty/actions/workflows/ci.yml"><img alt="Tests" src="https://github.com/EllisKOsborn/forever-shortroyalty/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <img alt="WoW Forever 1.60.1" src="https://img.shields.io/badge/WoW%20Forever-1.60.1%20%C2%B7%2016001-FFC000?labelColor=000000">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.18.4%20alpha-EBBD51?labelColor=000000">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.18.5%20alpha-EBBD51?labelColor=000000">
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-FF6A1A?labelColor=000000">
 </p>
 
@@ -217,7 +217,7 @@ reserve the same trinket for months and nobody new can take it from you.
 - **Items by name** (v0.14.1), with their icon and quality colour, in name order, also while the game doesn't hold an item yet (Forever adds raid loot when the raid opens): the loot list carries each item's name, icon and slot. Hover an item for the game's own tooltip, or for its slot and a note that details may still change.
 - **Item tooltips** on a raid night: "Reserve+: Reserved by 3: Cat 120, Bob 30, Dan" (in your bags, the loot window, AtlasLoot…).
 - **Roll window** (v0.17.0): when the loot officer starts a roll-out, a small bar shows the item, whether you reserved it (and your points), **MS**, **OS** and **Pass**, with a countdown. Players without the addon /roll as usual. Settings → "Roll window in raids" turns it off.
-- **Reminders** (v0.9.1), with a **Reserve** button: a calm one at login when you're signed up for a raid this week without your reserves, and an orange one on raid day (from 00:01, and when you join tonight's raid group) that comes back every 30 minutes. Both stop once you've reserved or an officer locks reserves, and neither shows while a raid has no loot list yet (v0.18.2, a new raid's first week). Reserving inside the instance works too (v0.18.3): your reserve goes straight to the raid or party, so the officer running Loot night has it.
+- **Reminders** (v0.9.1), with a **Reserve** button: a calm one at login when you're signed up for a raid this week without your reserves, and an orange one on raid day (from 00:01, and when you join tonight's raid group) that comes back every 30 minutes. Both stop once you've reserved or an officer locks reserves, and neither shows while a raid has no loot list yet (v0.18.2, a new raid's first week). Reserving inside the instance works too (v0.18.3): your reserve goes straight to the raid or party, so the officer running Loot night has it. **Reserve** opens the Loot page on that raid's reserves even when the window is closed (v0.18.5), and the box widens to fit a long raid name (it wraps onto more lines past a limit, never cut off).
 
 <p align="center"><img src="docs/images/loot-reminder.png" alt="Reserve reminder boxes" width="80%"></p>
 
@@ -373,7 +373,7 @@ what it does:
 - **"Crafted by" on item tooltips:** hover any item to see "Short Royalty: Bramble (online), Dabble +2 more". Online crafters first, at most three names. Two lines at most, with who wears it, plus who reserved it on a raid night (v0.9.0).
 - **A welcome line** the first time Short Royalty loads, pointing to *Getting started*.
 - **Chat reminders** for profession windows still to open (and, rarely, ones to reopen after your skill went up), a newer Short Royalty, and trial accounts that can't share.
-- **`/sr debug`** opens a copyable report of what the addon can see, starting with the live-client checks and the profession checks for v0.3 (unlearned recipes, recipe categories, reagents, specialisations), and ending with the last Lua errors it caught. Failed sends are listed by kind (channel, message, the game's reason) with the last few and who they were for. **Send it when something looks wrong.**
+- **`/sr debug`** opens a copyable report of what the addon can see, starting with the live-client checks and the profession checks for v0.3 (unlearned recipes, recipe categories, reagents, specialisations), and ending with the last Lua errors it caught. Failed sends are listed by kind (channel, message, the game's reason) with the last few and who they were for. Since v0.18.5 it also lists any text the game had to cut short ("…") on a page or pop-up you opened, so those can be fixed. **Send it when something looks wrong.**
 
 ### 🔒 Under the hood
 - **Your own data always wins.** A copy relayed by someone else never overwrites a newer copy from the character themselves.

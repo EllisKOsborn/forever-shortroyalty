@@ -91,7 +91,9 @@ function Flight:ShowBox(offer)
 	self.offer = offer
 	f:SetScale(SK.DB.settings.window.scale or 1)
 	f.text:SetText(offer.text)
+	W.FitBox(f, { left = SP.m + 20 + SP.s + SP.xxs, right = { f.play, f.close }, edge = SP.xs, min = S.flightBox }) -- v0.18.5
 	Motion.In(f, M.open, M.openScale, "TOP")
+	W.ScanCutSoon(f, "flight box")
 end
 
 function Flight:HideBox()

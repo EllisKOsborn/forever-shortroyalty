@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.18.5 (7 Dec 2026): the reminder's Reserve button works, words never cut off
+
+- **Reserve button fixed** (owner: "the reserve button does nothing when
+  being clicked on"). The reserve reminder's **Reserve** only switched the
+  addon window's page, so with the window closed nothing showed. It now
+  opens the window on Loot → Reserves for that raid, also in combat (like
+  `/sr loot`). Alt-clicking an item for Loot night had the same problem
+  and is fixed with it.
+- **Pop-ups fit their words** (owner: the reminder's text was "all cramped
+  and cut off … should never happen on any window or pop-up"). The reserve
+  reminder, sign-up reminder, flight box and roll window now widen to fit
+  their title and line (up to 900 px, or the screen); longer words wrap
+  onto more lines and the box grows taller. A little more room between
+  the words and the buttons.
+- **Buttons fit new words**: a button sized by its words re-measures them
+  whenever they change or it shows (the font can load after it is made).
+- **`/sr debug` lists cut-off text**: any text the game had to shorten
+  ("…") on a page or pop-up you opened this session, so the ones left can
+  be found and fixed. List cells, which show the rest on hover, don't count.
+
 ## v0.18.4 (7 Dec 2026): search when reserving, complete UBRS and Onyxia lists
 
 - **Search the loot list when reserving** (owner: "a way to search for
