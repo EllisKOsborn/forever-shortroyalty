@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.9 (not released yet)
+## v0.18.9 (7 Dec 2026): trade timers read the right hours
 
 - **Trade timers read 1 hour or more too long** (owner, 7 Dec: the window
   said 4 h 36 min to 4 h 53 min, but the trade time is at most 4 hours).
