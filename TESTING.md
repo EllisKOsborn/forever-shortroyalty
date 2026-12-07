@@ -548,3 +548,6 @@ addon read.
     reserves the chosen one. Clear the box (the x): the whole list is back.
 138. [ ] Loot → Reserves for a UBRS group: search "torment": Leggings of
     Torment shows (also Handguards of Savagery, Shroud of Domination).
+139. [ ] Actions tab → Loot lists → Run workflow: it ends green and says
+    "No problems." (a problem would open a GitHub issue "Loot lists: items
+    to check").

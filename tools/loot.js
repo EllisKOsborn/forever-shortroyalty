@@ -13,8 +13,13 @@
 //   2. Take the items in the page's "Loot" section: every {{loot|...}}
 //      template and every [[link]] in it.
 //   3. Look each one up on the wiki: an item page links to its database
-//      entry ("item=12345"): that's the item ID. Pages that don't are not
-//      items (bosses, classes, tiers) and are dropped.
+//      entry ("item=12345") and has a tooltip box with its ID. Pages with
+//      neither are not items (bosses, classes, tiers) and are dropped.
+//      (v0.18.4) An ID is used only when the item's NAME confirms it
+//      (Forever's data, or the page's own tooltip box): wiki links can be
+//      wrong. Anything unconfirmed, two items on one ID, or an item that
+//      leaves a list is reported (the Loot lists workflow opens a GitHub
+//      issue), and a list is never replaced by an empty one.
 //   4. Check every ID against Forever's own ItemSparse (wago.tools, product
 //      "wowf", newest build): same ID and name = "in Forever's data".
 //      Items Forever's data doesn't hold yet (raid loot is often held back
@@ -43,11 +48,13 @@ const AGENT = "ShortRoyaltyLootTool/1.0 (guild addon data script; github.com/Ell
 const RAIDS = {
   barrow: { name: "Barrow Deeps", pages: ["Barrow Deeps loot", "Barrow Deeps loot (Forever)", "Barrow Deeps (instance)"], search: "Barrow Deeps loot" },
   hyjal: { name: "Hyjal Summit", pages: ["Hyjal Summit loot (Forever)", "Hyjal Summit (Forever) loot", "Hyjal Summit (instance)"], search: "Hyjal Summit Forever loot" },
-  ony: { name: "Onyxia's Lair", pages: ["Onyxia's Lair loot (Forever)", "Onyxia's Lair loot (Classic)"] },
+  // v0.18.4: the Classic loot page is now a table of [[links]] (no {{loot}}
+  // templates), so the list hadn't been checked since; read it like UBRS.
+  ony: { name: "Onyxia's Lair", pages: ["Onyxia's Lair loot (Forever)", "Onyxia's Lair loot (Classic)"], minQ: 2 },
   // v0.18.3: dungeon groups (owner, 7 Dec: test reserves in a UBRS run). No
-  // loot page: the instance page's Loot table of [[links]] (links: true),
-  // uncommon and better only (minQ 2).
-  ubrs: { name: "Upper Blackrock Spire", pages: ["Upper Blackrock Spire loot (Forever)", "Upper Blackrock Spire (Forever)", "Upper Blackrock Spire (Classic)"], links: true, minQ: 2 },
+  // loot page: the instance page's Loot table of [[links]], uncommon and
+  // better only (minQ 2).
+  ubrs: { name: "Upper Blackrock Spire", pages: ["Upper Blackrock Spire loot (Forever)", "Upper Blackrock Spire (Forever)", "Upper Blackrock Spire (Classic)"], minQ: 2 },
 };
 
 // Links that are never items.
@@ -91,10 +98,15 @@ function itemTitles(text) {
     if (!/^(common|poor|junk)$/i.test(t[1].trim())) titles.add(t[2].trim());
   }
   if (titles.size) return [...titles];
+  // v0.18.4: links the page marks "(quest)" are quest items (Draconic for
+  // Dummies only drops for someone on its quest): nothing to reserve.
+  const quest = new Set();
+  for (const t of section.matchAll(/\[\[([^\]|#]+)(?:[|#][^\]]*)?\]\]\s*'*\(\s*quest\s*\)/gi)) quest.add(t[1].trim());
   for (const t of section.matchAll(/\[\[([^\]|#]+)(?:[|#][^\]]*)?\]\]/g)) {
     const title = t[1].trim();
-    if (!NOT_ITEMS.test(title)) titles.add(title);
+    if (!NOT_ITEMS.test(title) && !quest.has(title)) titles.add(title);
   }
+  if (quest.size) console.log(`  left out (marked quest): ${[...quest].join("; ")}`);
   return [...titles];
 }
 
@@ -136,25 +148,117 @@ function itemIDs(titles) {
   return out;
 }
 
-// v0.18.4 (owner, 7 Dec: "I'm not seeing Leggings of Torment"): an item
-// page's links can be wrong. On 7 Dec the wiki pages for Leggings of
-// Torment, Handguards of Savagery and Shroud of Domination all linked to
-// 22336 (Draconian Aegis of the Legion), so they were taken as duplicates
-// and dropped. The page's own tooltip box names its item ID: when none of
-// the links agree with it, the tooltip's ID wins. Pages with a tooltip ID
-// but no links get it too.
-function checkIDs(ids, tips, titles) {
+// v0.18.4 (owner, 7 Dec: "I'm not seeing Leggings of Torment" ... "make
+// sure this doesn't happen for any other item"): a wiki page's links can be
+// wrong. On 7 Dec the pages for Leggings of Torment, Handguards of Savagery
+// and Shroud of Domination all linked to 22336 (Draconian Aegis of the
+// Legion), so they were taken as duplicates and silently dropped. Now an ID
+// is only used when the item's NAME confirms it:
+//   - Forever's item data has that ID under the same name, or
+//   - the item's own wiki page has a tooltip box with that ID (and the same
+//     name, when the box names it).
+// Candidates, in order: the page's Forever link, its tooltip IDs, its other
+// links, and every ID Forever's data holds under that exact name. Among the
+// confirmed ones: the Forever link, else the ones Forever's data holds,
+// else the lowest (the original item, not a later copy such as Season of
+// Discovery's 228xxx versions). Nothing is dropped quietly: an item with no
+// confirmed ID keeps its best guess and is reported as a problem, and so is
+// one ID claimed by two different items.
+
+// "Plans: Arcanite Champion#Classic" / "Felstriker (Classic)" / curly
+// quotes / double spaces -> "plans: arcanite champion" / "felstriker".
+function normName(v) {
+  return String(v || "").replace(/#.*$/, "").replace(/\s*\([^)]*\)\s*$/, "")
+    .replace(/[‘’`]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+// Forever's names -> { [normName]: [ids] }.
+function namesIndex(names) {
   const out = {};
-  for (const t of titles) {
-    const tipIDs = [...new Set((tips[t] || []).map((x) => x.itemid).filter((n) => Number.isInteger(n) && n > 0))];
-    const got = ids[t];
-    if (!tipIDs.length) { if (got) out[t] = got; continue; }
-    if (!got || !got.ids.some((n) => tipIDs.includes(n))) {
-      if (got) console.log(`  ${t}: links say ${got.ids.join("/")}, its tooltip says ${tipIDs.join("/")}; using the tooltip`);
-      out[t] = { ids: tipIDs, forever: got && tipIDs.includes(got.forever) ? got.forever : null };
-    } else out[t] = got;
+  for (const [id, n] of Object.entries(names)) {
+    const k = normName(n);
+    if (k) (out[k] = out[k] || []).push(Number(id));
   }
   return out;
+}
+
+// One title: { ids, confirmed, problem }. links = { ids, forever } or
+// undefined; tips = the page's tooltip boxes; forever = { names };
+// byName = namesIndex(forever.names). Pure.
+function resolveItem(title, links, tips, forever, byName) {
+  const want = normName(title);
+  tips = tips || [];
+  const tipIDs = tips.map((x) => x.itemid).filter((n) => Number.isInteger(n) && n > 0);
+  const linkIDs = links ? links.ids : [];
+  const seen = new Set();
+  const cands = [];
+  for (const id of [links && links.forever, ...tipIDs, ...linkIDs]) {
+    if (Number.isInteger(id) && id > 0 && !seen.has(id)) { seen.add(id); cands.push(id); }
+  }
+  const confirmed = (id) => {
+    const fn = forever.names[id];
+    if (fn !== undefined && fn !== "") return normName(fn) === want;
+    return tips.some((x) => x.itemid === id && (!x.name || normName(x.name) === want));
+  };
+  const ok = cands.filter(confirmed);
+  if (ok.length) {
+    if (links && links.forever && ok.includes(links.forever)) return { ids: [links.forever], confirmed: true };
+    const known = ok.filter((id) => forever.names[id]);
+    if (known.length) return { ids: known, confirmed: true };
+    return { ids: [Math.min(...ok)], confirmed: true };
+  }
+  // The page itself confirms nothing: Forever's data by name, but only
+  // when exactly one item has that name ("Draconic for Dummies (6)" is one
+  // of 8 chapters with the same name: never all of them).
+  const named = (byName[want] || []).filter((id) => !seen.has(id));
+  if (named.length === 1) return { ids: named, confirmed: true };
+  for (const id of named) { seen.add(id); cands.push(id); }
+  if (!cands.length) return { ids: [], confirmed: false }; // a boss, a class, a quest: not an item
+  // Nothing confirms it: keep the old pick (never drop an item quietly), report it.
+  const guess = linkIDs.length ? pickIDs(linkIDs, links.forever, forever.names) : [Math.min(...cands)];
+  return { ids: guess, confirmed: false, problem: `${title}: no ID confirmed by its name (tried ${cands.join(", ")}); using ${guess.join("/")}` };
+}
+
+// Two IDs with the same name in one list are a problem unless Forever's
+// data holds both (Head of Onyxia: one for each faction). Pure.
+function sameNames(ids, looks) {
+  const by = {};
+  for (const id of ids) {
+    const k = normName(looks[id] && looks[id].name);
+    if (k) (by[k] = by[k] || []).push(id);
+  }
+  const out = [];
+  for (const list of Object.values(by)) {
+    if (list.length > 1 && !list.every((id) => looks[id].f)) out.push(`${looks[list[0]].name}: ${list.length} IDs (${list.join(", ")}) with one name`);
+  }
+  return out;
+}
+
+// Every title of a raid -> { picks: [{ title, id }], problems, notItems }.
+// Pure. One ID for two different items is a problem (the second keeps
+// nothing rather than the wrong item).
+function resolveItems(titles, links, tips, forever, mustBeItems) {
+  const byName = namesIndex(forever.names);
+  const picks = [], problems = [], notItems = [];
+  const owner = {};
+  for (const t of titles) {
+    const r = resolveItem(t, links[t], tips[t], forever, byName);
+    if (r.problem) problems.push(r.problem);
+    if (!r.ids.length) {
+      if (mustBeItems) problems.push(`${t}: no item ID found`);
+      else notItems.push(t);
+      continue;
+    }
+    for (const id of r.ids) {
+      if (owner[id] !== undefined) {
+        if (normName(owner[id]) !== normName(t)) problems.push(`${t}: same ID ${id} as ${owner[id]}; check the wiki`);
+        continue;
+      }
+      owner[id] = t;
+      picks.push({ title: t, id });
+    }
+  }
+  return { picks, problems, notItems };
 }
 
 // What each item looks like: title -> [{ itemid, name, quality, icon, slot,
@@ -287,38 +391,73 @@ function main() {
   const forever = foreverItems();
   const old = currentLists();
   const result = {};
-  for (const [key, raid] of Object.entries(RAIDS)) {
-    let page = null;
-    for (const t of raid.pages) { page = wikitext(t); if (page && (/\{\{\s*loot\s*\|/i.test(page.text) || (raid.links && /==\s*Loot\s*==/i.test(page.text)))) break; page = null; }
-    if (!page && raid.search) {
-      const t = searchTitle(raid.search);
-      const p = t && wikitext(t);
-      if (p && /\{\{\s*loot\s*\|/i.test(p.text)) page = p;
+  const problems = [];
+  // One page's list, or null when it has no items (a Loot section that
+  // only points elsewhere). v0.18.4: any page may use {{loot}} templates
+  // (every entry is an item) or a table of [[links]] (bosses and the like
+  // are dropped, uncommon and better only), whatever RAIDS says, so a new
+  // Forever page works in either format.
+  function fromPage(key, raid, page) {
+    const templates = /\{\{\s*loot\s*\|/i.test(page.text);
+    const minQ = raid.minQ !== undefined ? raid.minQ : (templates ? undefined : 2);
+    const titles = itemTitles(page.text);
+    if (!titles.length) return null;
+    const tips = itemPages(titles);
+    const found = resolveItems(titles, itemIDs(titles), tips, forever, templates);
+    const items = [];
+    const names = {};
+    const looks = {};
+    const lowQ = [];
+    for (const { title: t, id } of found.picks) {
+      const look = lookOf(id, t, tips, forever);
+      // No quest items or junk. Only a KNOWN low quality is left out; an
+      // item whose quality nobody states stays in.
+      if (minQ !== undefined && look.q !== undefined && look.q < minQ) { lowQ.push(look.name || t); continue; }
+      items.push(id); looks[id] = look; names[id] = look.name;
     }
-    if (!page) {
+    if (!items.length) return null;
+    if (lowQ.length) console.log(`  left out (quest items and junk): ${lowQ.join("; ")}`);
+    if (found.notItems.length) console.log(`  not items (no ID): ${found.notItems.join("; ")}`);
+    const found2 = [];
+    for (const p of sameNames(items, looks)) found2.push(`${raid.name}: ${p}`);
+    for (const p of found.problems) found2.push(`${raid.name}: ${p}`);
+    const gone = (old[key] && old[key].source === page.title ? old[key].ids : []).filter((id) => !items.includes(id));
+    for (const id of gone) found2.push(`${raid.name}: ${old[key].names[id] || id} (${id}) is no longer on the list; check the wiki`);
+    const inForever = {};
+    for (const id of items) if (forever.names[id]) inForever[id] = true;
+    const status = /Forever/i.test(page.title) ? "forever" : "classic";
+    return { ids: items, status, source: page.title, names, inForever, looks, build: forever.build, problems: found2 };
+  }
+  for (const [key, raid] of Object.entries(RAIDS)) {
+    let got = null;
+    const tried = new Set();
+    const pages = raid.pages.slice();
+    if (raid.search) { const t = searchTitle(raid.search); if (t) pages.push(t); }
+    for (const t of pages) {
+      if (got || tried.has(t)) continue;
+      tried.add(t);
+      const page = wikitext(t);
+      if (page && (/\{\{\s*loot\s*\|/i.test(page.text) || /==\s*Loot\s*==/i.test(page.text))) got = fromPage(key, raid, page);
+    }
+    // Never swap a list for nothing: no page with items keeps the old list.
+    if (!got) {
       console.log(`${raid.name}: no loot page on the wiki yet; keeping ${old[key] ? old[key].ids.length : 0} items`);
       result[key] = old[key] || { ids: [], status: "todo", names: {} };
       continue;
     }
-    const titles = itemTitles(page.text);
-    const ids = checkIDs(itemIDs(titles), itemPages(titles), titles);
-    const tips = itemPages(titles.filter((t) => ids[t]));
-    const items = [];
-    const names = {};
-    const looks = {};
-    for (const t of titles) for (const id of (ids[t] ? pickIDs(ids[t].ids, ids[t].forever, forever.names) : [])) {
-      if (items.includes(id)) { if (names[id] !== undefined && !t.startsWith(String(names[id]))) console.log(`  ${t}: same ID ${id} as ${names[id]}; check the wiki`); continue; }
-      const look = lookOf(id, t, tips, forever);
-      if (raid.minQ !== undefined && !(look.q >= raid.minQ)) continue; // links mode: no quest items or junk
-      items.push(id); looks[id] = look; names[id] = look.name;
-    }
-    let inData = 0;
-    const inForever = {};
-    for (const id of items) if (forever.names[id]) { inData++; inForever[id] = true; }
-    const status = /Forever/i.test(page.title) ? "forever" : "classic";
-    console.log(`${raid.name}: ${page.title}: ${items.length} items, ${inData} in Forever's data (build ${forever.build})`);
-    result[key] = { ids: items, status, source: page.title, names, inForever, looks, build: forever.build };
+    for (const p of got.problems) problems.push(p);
+    console.log(`${raid.name}: ${got.source}: ${got.ids.length} items, ${Object.keys(got.inForever).length} in Forever's data (build ${forever.build})`);
+    result[key] = got;
   }
+  // Problems go to the log, and on GitHub to the run's summary page as
+  // warnings, so a person can fix the wiki or the list.
+  for (const p of problems) console.log(process.env.GITHUB_ACTIONS ? `::warning title=Loot list::${p}` : `PROBLEM: ${p}`);
+  if (process.env.GITHUB_STEP_SUMMARY && problems.length) {
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## Loot list problems\n\n" + problems.map((p) => `- ${p}`).join("\n") + "\n");
+  }
+  if (!problems.length) console.log("Every item's ID is confirmed by its name.");
+  // For the Loot lists workflow: it opens a GitHub issue when this isn't empty.
+  if (process.env.LOOT_PROBLEMS) fs.writeFileSync(process.env.LOOT_PROBLEMS, problems.map((p) => `- ${p}\n`).join(""));
   const lua = render(result, forever.build);
   const before = fs.existsSync(OUT) ? fs.readFileSync(OUT, "utf8") : "";
   const changed = strip(before) !== strip(lua);
@@ -390,4 +529,4 @@ function render(result, build) {
 
 if (require.main === module) main();
 
-module.exports = { checkIDs, itemTitles, itemTips, pickIDs };
+module.exports = { resolveItem, resolveItems, sameNames, namesIndex, normName, itemTitles, itemTips, pickIDs };

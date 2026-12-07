@@ -20,6 +20,7 @@ on:
 permissions:
   contents: write # commit Data/Loot.lua (and the release notes)
   actions: write # start release.yml
+  issues: write # v0.18.4: report items it couldn't confirm
 
 concurrency:
   group: loot-lists
@@ -31,9 +32,35 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Rebuild Data/Loot.lua (warcraft.wiki.gg + Forever's item data)
+        env:
+          LOOT_PROBLEMS: ${{ runner.temp }}/loot-problems.md
         run: |
           cp Data/Loot.lua "$RUNNER_TEMP/Loot.before.lua"
           node tools/loot.js
+      # v0.18.4 (owner: "make sure this doesn't happen for any other item"):
+      # every item's ID must be confirmed by its name (tools/loot.js). What
+      # the tool can't settle (a wrong wiki link, an item it can't place)
+      # opens one GitHub issue, so the owner gets an email; while it stays
+      # open, later runs update it instead of opening more.
+      - name: Report items that need a person
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LOOT_PROBLEMS: ${{ runner.temp }}/loot-problems.md
+        run: |
+          if [ ! -s "$LOOT_PROBLEMS" ]; then
+            echo "No problems."
+            exit 0
+          fi
+          title="Loot lists: items to check"
+          body=$(printf 'The Loot lists job (tools/loot.js) found items to check on %s:\n\n%s\n\nFix the wiki page, or tell Claude. Close this issue once that is done.' "$(date -u +%Y-%m-%d)" "$(cat "$LOOT_PROBLEMS")")
+          num=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq ".[] | select(.title == \"$title\") | .number" | head -1)
+          if [ -n "$num" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$num" -f body="$body" >/dev/null
+            echo "Updated issue #$num"
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="$body" >/dev/null
+            echo "Opened an issue"
+          fi
       - name: Commit, and release if a list changed
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

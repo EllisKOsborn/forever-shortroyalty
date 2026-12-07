@@ -32,7 +32,8 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
-- **v0.18.4 (not released; owner, 7 Dec: "There should be a way to search
+- **v0.18.4 (released 7 Dec on `main`, owner: "push to main only when
+  future-proofed"; owner, 7 Dec: "There should be a way to search
   for items specifically when reserving"):** Loot → Reserves `LT.resSearch`
   (W.SearchBox, LEFT_W wide, at the old list top; `itemList` moved down by
   `S.control + SP.s`) → `LT.resQuery`; pure `LT.MatchItem(id, query,
@@ -41,11 +42,25 @@ bridged to the addon only by copy and paste.
   empty text "No items match your search." when the list has items. Tests
   `tests/v0184_reserve_search_spec.lua`; picture `loot.png`. TESTING 137.
   Also (owner: "I'm not seeing Leggings of Torment"): `tools/loot.js`
-  `checkIDs` = the item page's `{{#data:Itemtip}}` itemid wins when no
-  wowhead link agrees (the wiki's Leggings of Torment / Handguards of
-  Savagery / Shroud of Domination pages all link 22336), logs it, and
-  warns when two titles share an ID; `main()` only runs as a script;
-  tests `tools/loot.test.js` (ci bot job). UBRS 83 items.
+  (the wiki's Leggings of Torment / Handguards of Savagery / Shroud of
+  Domination pages all link 22336, so they were dropped as duplicates).
+  Then (owner: "make sure this doesn't happen for any other item"):
+  pure `resolveItem/resolveItems` = an ID is used only when its NAME
+  confirms it (`normName`: Forever's ItemSparse name, or the page's own
+  `{{#data:Itemtip}}` itemid/name); candidates Forever link, tooltip IDs,
+  links, then Forever's data by name only if exactly one item has it
+  ("Draconic for Dummies (6)" = one of 8 chapters). Problems (unconfirmed,
+  one ID for two items, `sameNames` unless both `f`, an item leaving a
+  list from the same page, a {{loot}} title with no ID) → log,
+  `::warning`, step summary, `LOOT_PROBLEMS` file → loot.yml opens/updates
+  one issue "Loot lists: items to check" (`issues: write`, gh api REST).
+  `fromPage`: any page in either format ({{loot}} = all items; [[links]]
+  table = minQ 2 default, links marked "(quest)" left out); a page with 0
+  items tries the next; a list is never replaced by an empty one; only a
+  KNOWN low quality is left out. Onyxia's Classic page had become a links
+  table (unchecked since 16 Nov): now 21 items (+ Scale of Onyxia). UBRS
+  83. `main()` only runs as a script; tests `tools/loot.test.js` (ci bot
+  job) and the bundled-lists spec in `v0184_reserve_search_spec.lua`.
 - **v0.18.3 (released 7 Dec on `main`, owner: "push to main then."; owner, 7 Dec: "Is this SR functionality etc setup for UBRS?
   We're going to test it tonight in that run"):** dungeon groups now get
   soft reserves and Loot night (reverses v0.16.8's "no reserves for now";
@@ -1445,7 +1460,7 @@ bridged to the addon only by copy and paste.
   menu hover fix); **v0.4.7** (11 Nov, colour-check fix; Profit hidden,
   owner-only); **v0.4.8** (11 Nov, cheapest levelling route); **v0.5.5**
   (11 Nov, professions upgrade); **v0.5.6** (12 Nov, levelling tools removed); **v0.5.7** (12 Nov, cooldown
-  fix); **v0.6.0** (12 Nov, the redesign: sidebar, one accent, Inter); **v0.7.0** (13 Nov, Short Words); **v0.7.1** (14 Nov, guild streak, red letters, colour-blind colours); **v0.7.2** (14 Nov, Short Words on flights); **v0.8.0** (15 Nov, raids, sign-ups, attendance); **v0.8.1** (15 Nov, attendance shared between officers, no spreadsheet); **v0.8.2** (16 Nov, "No player named" fix); **v0.9.0** (16 Nov, Reserve+: soft reserves with bonus points; the weekly loot-list workflow becomes active on `main`); **v0.9.1** (18 Nov, reserve reminders, Short Words Alt-F4 fix, creator as officer); **v0.9.2** (18 Nov, Milestones without Grats, times not cut off); **v0.9.3** (19 Nov, failed sends by kind in /sr debug, no nag for GeneralError); **v0.9.4** (19 Nov, cooldowns 49 days too long: client timer wrap); **v0.10.0–v0.10.2** (20 Nov, In/Bench + Discord copy/paste, officer roster, calendar); **v0.11.0** (20 Nov, groups, Auto-fill, Invite & arrange, away days, boss assignments); **v0.12.0** (20 Nov, our own Discord bot; the "Discord bot" workflow deploys it once the owner adds the secrets); **v0.13.0** (21 Nov, raid roster planner); **v0.14.0** (21 Nov, raids from the calendar, several instances a night, attendance at the start time); **v0.15.0** (22 Nov, window width setting; planner "+" gains removed); **v0.14.1** (22 Nov, item names, icons and slots on the Loot page; loot-list job daily); **v0.15.1** (22 Nov, raids any time ahead, day box fixes); **v0.16.0** (22 Nov, weekly raid series, away date ranges, Reserve loot button); **v0.16.1** (22 Nov, roster planner columns readable at every width); **v0.16.2** (22 Nov, away players in the raid line-up, calendar away count per player, day box button); **v0.16.3** (22 Nov, no reserves for TBD nights, full raid digest, raid walk-through tests); **v0.16.4** (23 Nov, away days answer Can't come for later raids, 3-month Away column, away clear fix, remove from a raid); **v0.16.5** (23 Nov, YOUR ANSWER / OFFICERS labels on the raid page); **v0.16.6** (23 Nov, Loot Master and Addon Jesus ranks count as officers); **v0.16.8** (25 Nov, dungeon groups for UBRS, Raider check at 80% over two months); **v0.17.0** (3 Dec, roll-outs with roll + bonus = total, raiders' roll window, hand out by master loot or trade, disenchanter, loot rules); **v0.18.0** (3 Dec, the new look: plum glass, gold accent, Michroma and Hanken Grotesk, page figures); **v0.18.1** (5 Dec, officers see raiders who haven't answered, sign-up reminder once per login for Raider / Trial Raider ranks); **v0.18.2** (7 Dec, no reserve reminders for raids with no loot list yet); **v0.18.3** (7 Dec, soft reserves and Loot night for UBRS groups, reserves inside instances, Paste a list, loot lists that release themselves). Tag only when
+  fix); **v0.6.0** (12 Nov, the redesign: sidebar, one accent, Inter); **v0.7.0** (13 Nov, Short Words); **v0.7.1** (14 Nov, guild streak, red letters, colour-blind colours); **v0.7.2** (14 Nov, Short Words on flights); **v0.8.0** (15 Nov, raids, sign-ups, attendance); **v0.8.1** (15 Nov, attendance shared between officers, no spreadsheet); **v0.8.2** (16 Nov, "No player named" fix); **v0.9.0** (16 Nov, Reserve+: soft reserves with bonus points; the weekly loot-list workflow becomes active on `main`); **v0.9.1** (18 Nov, reserve reminders, Short Words Alt-F4 fix, creator as officer); **v0.9.2** (18 Nov, Milestones without Grats, times not cut off); **v0.9.3** (19 Nov, failed sends by kind in /sr debug, no nag for GeneralError); **v0.9.4** (19 Nov, cooldowns 49 days too long: client timer wrap); **v0.10.0–v0.10.2** (20 Nov, In/Bench + Discord copy/paste, officer roster, calendar); **v0.11.0** (20 Nov, groups, Auto-fill, Invite & arrange, away days, boss assignments); **v0.12.0** (20 Nov, our own Discord bot; the "Discord bot" workflow deploys it once the owner adds the secrets); **v0.13.0** (21 Nov, raid roster planner); **v0.14.0** (21 Nov, raids from the calendar, several instances a night, attendance at the start time); **v0.15.0** (22 Nov, window width setting; planner "+" gains removed); **v0.14.1** (22 Nov, item names, icons and slots on the Loot page; loot-list job daily); **v0.15.1** (22 Nov, raids any time ahead, day box fixes); **v0.16.0** (22 Nov, weekly raid series, away date ranges, Reserve loot button); **v0.16.1** (22 Nov, roster planner columns readable at every width); **v0.16.2** (22 Nov, away players in the raid line-up, calendar away count per player, day box button); **v0.16.3** (22 Nov, no reserves for TBD nights, full raid digest, raid walk-through tests); **v0.16.4** (23 Nov, away days answer Can't come for later raids, 3-month Away column, away clear fix, remove from a raid); **v0.16.5** (23 Nov, YOUR ANSWER / OFFICERS labels on the raid page); **v0.16.6** (23 Nov, Loot Master and Addon Jesus ranks count as officers); **v0.16.8** (25 Nov, dungeon groups for UBRS, Raider check at 80% over two months); **v0.17.0** (3 Dec, roll-outs with roll + bonus = total, raiders' roll window, hand out by master loot or trade, disenchanter, loot rules); **v0.18.0** (3 Dec, the new look: plum glass, gold accent, Michroma and Hanken Grotesk, page figures); **v0.18.1** (5 Dec, officers see raiders who haven't answered, sign-up reminder once per login for Raider / Trial Raider ranks); **v0.18.2** (7 Dec, no reserve reminders for raids with no loot list yet); **v0.18.3** (7 Dec, soft reserves and Loot night for UBRS groups, reserves inside instances, Paste a list, loot lists that release themselves); **v0.18.4** (7 Dec, search when reserving, every loot-list item confirmed by name, complete UBRS and Onyxia lists). Tag only when
   the user asks.
 
 ## Layout

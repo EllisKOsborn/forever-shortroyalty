@@ -77,3 +77,41 @@ describe("v0.18.4 Reserves: search the item list", function()
 		assert.is_not_nil(LT.item)
 	end)
 end)
+
+-- v0.18.4 (owner: "make sure this doesn't happen for any other item"): the
+-- bundled lists themselves, checked on every build.
+describe("v0.18.4 the bundled loot lists", function()
+	it("each item once, named, and one name per item unless the game holds both", function()
+		local SK = setup()
+		local LOOT, LOOK = SK.Data.LOOT, SK.Data.LOOT_ITEMS
+		for key, list in pairs(LOOT) do
+			local seen, byName = {}, {}
+			for _, id in ipairs(list.items) do
+				assert.is_nil(seen[id], key .. ": " .. id .. " twice")
+				seen[id] = true
+				local look = LOOK[id]
+				assert.is_truthy(look and look.name, key .. ": " .. id .. " has no name")
+				local n = look.name:lower()
+				if byName[n] then
+					assert.is_true(look.f and LOOK[byName[n]].f and true, key .. ": two items named " .. look.name)
+				end
+				byName[n] = id
+			end
+		end
+	end)
+
+	it("UBRS has every boss's loot, Lord Valthalak's too", function()
+		local SK = setup()
+		local set = {}
+		for _, id in ipairs(SK.Data.LOOT.ubrs.items) do set[SK.Data.LOOT_ITEMS[id].name] = id end
+		assert.equal(22342, set["Leggings of Torment"])
+		assert.equal(22343, set["Handguards of Savagery"])
+		assert.equal(22337, set["Shroud of Domination"])
+		assert.equal(22336, set["Draconian Aegis of the Legion"])
+		for _, n in ipairs({ "Truestrike Shoulders", "Devout Mantle", "Starfire Tiara", "Flame Walkers", "Felstriker",
+			"Pip's Skinner", "Blackblade of Shahram", "Tooth of Gnarr" }) do
+			assert.is_truthy(set[n], n)
+		end
+		assert.is_true(#SK.Data.LOOT.ubrs.items >= 83)
+	end)
+end)

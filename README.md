@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/EllisKOsborn/forever-shortroyalty/actions/workflows/ci.yml"><img alt="Tests" src="https://github.com/EllisKOsborn/forever-shortroyalty/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <img alt="WoW Forever 1.60.1" src="https://img.shields.io/badge/WoW%20Forever-1.60.1%20%C2%B7%2016001-FFC000?labelColor=000000">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.18.3%20alpha-EBBD51?labelColor=000000">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.18.4%20alpha-EBBD51?labelColor=000000">
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-FF6A1A?labelColor=000000">
 </p>
 
@@ -234,7 +234,7 @@ reserve the same trinket for months and nobody new can take it from you.
 
 **Loot lists fill themselves in**, from three places:
 1. **The game's Encounter Journal**, if Forever turns it on for its raids: every player's addon reads the loot from it. `/sr debug` says whether it's on.
-2. **warcraft.wiki.gg**: `tools/loot.js` reads each raid's loot page, finds the item IDs and checks them against Forever's own item data. It also saves each item's name, quality, icon and slot from the item's wiki tooltip (Forever's own name and quality win once its data has the item). A GitHub job reruns it **every 2 hours** and, when a list changed, **releases a new version by itself** (v0.18.3). An officer's addon on that version then shares the new items with everyone through the History, so players on an older version get them too; nobody pastes anything. Onyxia's list comes from the original game for now, and so does Upper Blackrock Spire's (v0.18.3, from the instance page's loot table); Barrow Deeps and Hyjal Summit have no loot page yet.
+2. **warcraft.wiki.gg**: `tools/loot.js` reads each raid's loot page, finds the item IDs and checks them against Forever's own item data. It also saves each item's name, quality, icon and slot from the item's wiki tooltip (Forever's own name and quality win once its data has the item). A GitHub job reruns it **every 2 hours** and, when a list changed, **releases a new version by itself** (v0.18.3). An officer's addon on that version then shares the new items with everyone through the History, so players on an older version get them too; nobody pastes anything. Every item's ID must be confirmed by its name (v0.18.4: Forever's item data or the item's own wiki tooltip), because wiki links are sometimes wrong; anything it can't confirm opens a GitHub issue rather than being dropped. Onyxia's list comes from the original game for now, and so does Upper Blackrock Spire's (v0.18.3, from the instance page's loot table); Barrow Deeps and Hyjal Summit have no loot page yet.
 3. **Drops:** the officer's addon adds every rare or better item it sees in a loot window, for everyone (in a raid group or, since v0.18.3, a party).
 
 <p align="center"><img src="docs/images/loot-night-handout.png" alt="Hand out: disenchanter, loot rules, items still to hand out" width="100%"></p>

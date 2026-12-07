@@ -26,6 +26,10 @@ SK.Data.LOOT = {
 		status = "classic",
 		source = "Onyxia's Lair loot (Classic)",
 		items = {
+			17966, -- Onyxia Hide Backpack
+			18423, -- Head of Onyxia
+			18422, -- Head of Onyxia
+			15410, -- Scale of Onyxia
 			17068, -- Deathbringer (not in Forever's data yet)
 			17075, -- Vis'kag the Bloodletter (not in Forever's data yet)
 			16921, -- Halo of Transcendence (not in Forever's data yet)
@@ -40,12 +44,9 @@ SK.Data.LOOT = {
 			17078, -- Sapphiron Drape (not in Forever's data yet)
 			17067, -- Ancient Cornerstone Grimoire (not in Forever's data yet)
 			18205, -- Eskhandar's Collar (not in Forever's data yet)
-			18423, -- Head of Onyxia
-			18422, -- Head of Onyxia
 			18705, -- Mature Black Dragon Sinew
 			18813, -- Ring of Binding (not in Forever's data yet)
 			17064, -- Shard of the Scale (not in Forever's data yet)
-			17966, -- Onyxia Hide Backpack
 		},
 	},
 	ubrs = {
@@ -145,6 +146,10 @@ SK.Data.LOOT = {
 -- item's wiki tooltip; f = Forever's own data has the item (its name and
 -- quality are used then).
 SK.Data.LOOT_ITEMS = {
+	[17966] = { name = "Onyxia Hide Backpack", q = 2, icon = "inv_misc_bag_22", type = "Bag", f = true },
+	[18423] = { name = "Head of Onyxia", q = 4, icon = "inv_misc_head_dragon_01", f = true },
+	[18422] = { name = "Head of Onyxia", q = 4, icon = "inv_misc_head_dragon_01", f = true },
+	[15410] = { name = "Scale of Onyxia", q = 3, icon = "inv_misc_monsterscales_07", f = true },
 	[17068] = { name = "Deathbringer", q = 4, icon = "inv_axe_09", slot = "One-Hand", type = "Axe" },
 	[17075] = { name = "Vis'kag the Bloodletter", q = 4, icon = "inv_sword_18", slot = "One-Hand", type = "Sword" },
 	[16921] = { name = "Halo of Transcendence", q = 4, icon = "inv_helmet_24", slot = "Head", type = "Cloth" },
@@ -159,12 +164,9 @@ SK.Data.LOOT_ITEMS = {
 	[17078] = { name = "Sapphiron Drape", q = 4, icon = "inv_misc_cape_16", slot = "Back" },
 	[17067] = { name = "Ancient Cornerstone Grimoire", q = 4, icon = "inv_misc_book_07", slot = "Held In Off-hand" },
 	[18205] = { name = "Eskhandar's Collar", q = 4, icon = "inv_belt_12", slot = "Neck" },
-	[18423] = { name = "Head of Onyxia", q = 4, icon = "inv_misc_head_dragon_01", f = true },
-	[18422] = { name = "Head of Onyxia", q = 4, icon = "inv_misc_head_dragon_01", f = true },
 	[18705] = { name = "Mature Black Dragon Sinew", q = 4, icon = "spell_holy_dispelmagic", f = true },
 	[18813] = { name = "Ring of Binding", q = 4, icon = "inv_jewelry_ring_13", slot = "Finger" },
 	[17064] = { name = "Shard of the Scale", q = 4, icon = "inv_misc_monsterscales_15", slot = "Trinket" },
-	[17966] = { name = "Onyxia Hide Backpack", q = 2, icon = "inv_misc_bag_22", type = "Bag", f = true },
 	[12927] = { name = "Truestrike Shoulders", q = 3, icon = "inv_shoulder_10", slot = "Shoulder", type = "Leather" },
 	[16672] = { name = "Gauntlets of Elements", q = 3, icon = "inv_gauntlets_11", slot = "Hands", type = "Mail" },
 	[12905] = { name = "Wildfire Cape", q = 3, icon = "inv_chest_cloth_16", slot = "Back" },

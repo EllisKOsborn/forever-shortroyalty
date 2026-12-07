@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.4 (not released yet)
+## v0.18.4 (7 Dec 2026): search when reserving, complete UBRS and Onyxia lists
 
 - **Search the loot list when reserving** (owner: "a way to search for
   items specifically when reserving, rather than scrolling through the
@@ -15,6 +15,19 @@
   tool took them as duplicates. It now trusts each page's own tooltip ID
   when the links disagree. UBRS now has 83 items: everything in the
   wiki's loot table for every boss.
+- **Every item is now checked by its name** (owner: "make sure this
+  doesn't happen for any other item"). The loot-list tool only uses an
+  item ID when Forever's item data or the item's own wiki page confirms
+  the name. An item it can't confirm, two items on one ID, or an item
+  that leaves a list is reported: the automatic Loot lists job opens a
+  GitHub issue (so it reaches the owner by email) instead of dropping
+  anything quietly. A list is never swapped for an empty one, and quest
+  items the wiki marks "(quest)" are left out.
+- **Onyxia's list is checked again.** The wiki changed the format of its
+  Onyxia page, so the list hadn't been rechecked since 16 Nov. It is now
+  read like UBRS's: all 20 items confirmed, plus **Scale of Onyxia**
+  (skinned from her). The tool also reads the coming Barrow Deeps and
+  Hyjal Summit pages in either format.
 
 ## v0.18.3 (7 Dec 2026): soft reserves for UBRS groups, loot lists that update themselves
 
