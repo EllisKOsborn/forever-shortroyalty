@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.7 (not released yet): Alt-click explains itself, Start always shows, loot to your bags
+## v0.18.7 (7 Dec 2026): Start always shows, chat in one press, Disenchant any time, trade timers, loot to your bags
 
 - **Alt-click explains itself** (UBRS, 7 Dec, master loot on: "They alt
   click the item and nothing happens"). Alt-click only works for an
