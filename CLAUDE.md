@@ -60,6 +60,21 @@ bridged to the addon only by copy and paste.
   `addon`), third raid check list "No roll pop-up (old or no addon)",
   `LT.CHECK_H` 134. LR is sent once at Start: someone who joins, reloads
   or is on a loading screen then misses it. TESTING 150.
+  Owner's next three: `LT:Say` sends every line on one press (stops at
+  the first refusal or a new `Compat.chat.blocked`, that line + the rest
+  queue); `deBtn` a normal button, `LT:Disenchant` with no `night.de`
+  opens `LT.dePick` (W.PopMenu of `DisenchanterItems`) and continues;
+  `UI/TradeTimers.lua` (`SK.TradeTimers`, frame `ShortRoyaltyTradeTimers`,
+  `SIZES.tradeBox` 320×64, `tradeBoxY`, movable): `Compat.BagTradeTimes`
+  (C_TooltipInfo.GetBagItem line type 36 TradeTimeRemaining, pure
+  `Compat.ParseTradeTime`), pure `TT.Rows(found, elapsed, give)` /
+  `TimeText` / `Key`; scans on BAG_UPDATE_DELAYED / LOOT_CLOSED /
+  TRADE_CLOSED (+2 s), login +10 s, every 60 s while shown (15 s redraw);
+  OfficerView + `settings.tradeTimers`; × = `TT.dismissed` until the
+  item set changes; row click = `HO:Give`. Tests
+  `tests/v0187_trade_timers_spec.lua`; picture `loot-trade-timers.png`
+  (`shot=trade`). TESTING 151–153. Unverified: whether Forever's tooltip
+  has line type 36 and its wording ("1 hour 52 min" assumed).
 - **v0.18.6 (released 7 Dec on `main`, owner: "Push to main"; an officer's screenshot, UBRS 7 Dec: the
   game's master-loot popup, "people got asked to do a regular roll … no
   rolls popped up in the chat"):** Forever **has master loot** (popup

@@ -612,9 +612,14 @@ function LT:Build(page)
 	local rx = LT.NIGHT_LEFT_W + SP.xl
 	self.curTitle = Theme.Text(nv, "title", "text")
 	self.curTitle:SetPoint("TOPLEFT", rx, nTop - SP.xxs)
-	self.deBtn = W.Button(nv, "Disenchant", nil, S.controlSmall, function() LT:Disenchant() end, "quiet")
+	-- v0.18.7 (owner: "I would really like the disenchant button even if
+	-- people did roll"): a real button, any time (rolls or not); with no
+	-- disenchanter yet it asks who, right here.
+	self.deBtn = W.Button(nv, "Disenchant", nil, S.controlSmall, function() LT:Disenchant() end)
 	self.deBtn:SetPoint("TOPRIGHT", 0, nTop)
-	self.deBtn.tooltip = "Nobody wants it: it goes to tonight's disenchanter (Hand out). Nobody's points change."
+	self.deBtn.tooltip = "Goes to tonight's disenchanter, even after people rolled (it stops the roll). " ..
+		"Nobody wins it, so nobody's points change."
+	self.dePick = W.PopMenu(nv, 240)
 	self.curTitle:SetPoint("RIGHT", self.deBtn, "LEFT", -SP.s, 0)
 	self.curTitle:SetWordWrap(false)
 	self.curSub = line(nv)
@@ -1048,12 +1053,21 @@ function LT:Say(lines)
 	local canWarn = Compat.IsLeaderOrAssist()
 	local direct = SK.DB.settings.lootChatDirect ~= false
 	LT.chatQueue = {}
+	-- v0.18.7 (owner: "They're having to manually send the chat lines
+	-- too?"): one press sends every line, like Gargul. Only if the game
+	-- refuses one (or blocks us) do that line and the rest wait for "Next
+	-- chat line".
 	for _, l in ipairs(lines) do
 		local kind, slash = LT.ChatKind(state, l[2], canWarn)
 		if not kind then
 			SK:Print("%s", l[1])
-		elseif not (direct and #LT.chatQueue == 0 and Compat.SendChat(l[1], kind)) then
-			LT.chatQueue[#LT.chatQueue + 1] = slash .. l[1]
+		else
+			local sent = false
+			if direct and #LT.chatQueue == 0 then
+				local wasBlocked = Compat.chat.blocked
+				sent = Compat.SendChat(l[1], kind) and not (Compat.chat.blocked and not wasBlocked)
+			end
+			if not sent then LT.chatQueue[#LT.chatQueue + 1] = slash .. l[1] end
 		end
 	end
 	self:NextLine()
@@ -1138,9 +1152,22 @@ function LT:Disenchant()
 	local night = LT.night
 	if not night or not night.current then return end
 	if not night.de then
-		LT.giveMode, LT.endMode = true, false
-		HO.last = "Pick tonight's disenchanter first, then press Disenchant again."
-		return self:Refresh()
+		-- v0.18.7: pick tonight's disenchanter here; the item goes to them.
+		local items = {}
+		for _, it in ipairs(self:DisenchanterItems()) do
+			if it.value then
+				items[#items + 1] = { text = it.text, onClick = function()
+					HO:SetDisenchanter(night, it.value)
+					LT:Disenchant()
+				end }
+			end
+		end
+		if #items == 0 then
+			SK:Print("Nobody in your group to disenchant.")
+			return
+		end
+		self.dePick:Open(self.deBtn, items)
+		return
 	end
 	LN:Stop(night.e)
 	SK.RollSync:Close()

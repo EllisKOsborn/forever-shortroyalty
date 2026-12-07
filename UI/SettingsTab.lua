@@ -152,6 +152,11 @@ function Settings:Build(page)
 			s.rollBar = v
 			if not v then SK.RollBar:HideBar() end
 		end)
+	display:AddSwitch("Trade timers (officers)", "Loot in your bags still to trade, and how long is left.",
+		function() return s.tradeTimers ~= false end, function(v)
+			s.tradeTimers = v
+			if v then SK.TradeTimers:Scan() else SK.TradeTimers:HideBox() end
+		end)
 	display:Finish()
 	self.display = display
 	-- Reload button, shown once the font choice differs from the one in use.

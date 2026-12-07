@@ -1509,6 +1509,56 @@ function Compat.FindBagItem(itemID, skip)
 	return nil
 end
 
+-- v0.18.7 trade timers (owner: Gargul "has a popup that tracks when I got
+-- stuff in my bag and how much longer I can trade it for"). A looted item
+-- that can still be traded shows the game's tooltip line "You may trade
+-- this item with players that were also eligible to loot this item for the
+-- next 1 hour 52 min." = Enum.TooltipDataLineType.TradeTimeRemaining 36
+-- (TooltipInfoSharedDocumentation.lua; C_TooltipInfo.GetBagItem in
+-- TooltipInfoDocumentation.lua, forever branch).
+Compat.TRADE_TIME_LINE = 36
+
+-- Seconds in "1 hour 52 min" / "1 hr 52 min" / "45 sec" / "2 days"; nil
+-- when there's no number with a unit. Pure.
+function Compat.ParseTradeTime(text)
+	if type(text) ~= "string" then return nil end
+	local total, found = 0, false
+	for n, unit in text:lower():gmatch("(%d+)%s*(%a+)") do
+		local u = unit:sub(1, 1)
+		local mult = (u == "d" and 86400) or (u == "h" and 3600) or (u == "m" and 60) or (u == "s" and 1) or nil
+		if mult then total, found = total + tonumber(n) * mult, true end
+	end
+	return found and total or nil
+end
+
+-- Every bag item with that line: { { bag, slot, itemID, left = seconds or
+-- nil (the line was there, the time unreadable) } }. Reads at most
+-- BAGS + 1 bags; nothing when the tooltip API is missing.
+function Compat.BagTradeTimes()
+	local out = {}
+	if not (has("C_TooltipInfo", "GetBagItem") and has("C_Container", "GetContainerNumSlots")
+		and has("C_Container", "GetContainerItemID")) then return out, "no tooltip API" end
+	for bag = 0, BAGS do
+		local okN, n = pcall(C_Container.GetContainerNumSlots, bag)
+		n = okN and clean(n) or 0
+		for slot = 1, math.min(n or 0, 40) do
+			local okI, id = pcall(C_Container.GetContainerItemID, bag, slot)
+			id = okI and clean(id) or nil
+			if type(id) == "number" then
+				local okT, data = pcall(C_TooltipInfo.GetBagItem, bag, slot)
+				local lines = okT and type(data) == "table" and data.lines
+				for _, l in ipairs(type(lines) == "table" and lines or {}) do
+					if type(l) == "table" and clean(l.type) == Compat.TRADE_TIME_LINE then
+						out[#out + 1] = { bag = bag, slot = slot, itemID = id, left = Compat.ParseTradeTime(clean(l.leftText)) }
+						break
+					end
+				end
+			end
+		end
+	end
+	return out
+end
+
 -- Puts a bag item in trade slot `n` (1-6). The officer still presses Trade.
 function Compat.PutInTrade(bag, slot, n)
 	if not has("C_Container", "PickupContainerItem") or type(ClickTradeButton) ~= "function" then return false end

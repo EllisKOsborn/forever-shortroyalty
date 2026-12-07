@@ -528,6 +528,11 @@ function Commands.ReserveLines()
 		"rolls %d, given %d, refused %d, trades opened %d, items put in %d, failed %d, loot rules %s",
 		yesno(ml.me), tostring(ml.method or "?"), yesno(calls.roll), yesno(calls.masterLoot), yesno(calls.trade), yesno(calls.range),
 		ho.rolls, ho.given, ho.giveFailed, ho.trades, ho.putIn, ho.putFailed, SK.Handout.Rules().on and "on" or "off")
+	local tt = SK.TradeTimers
+	add("Trade timers (v0.18.7): switch %s, bag reads %d, items with a trade time at the last read %d%s, chat sent %d / failed %d%s",
+		SK.DB.settings.tradeTimers ~= false and "on" or "off", tt.stats.scans, tt.stats.lastCount,
+		tt.stats.lastWhy and (" (" .. tt.stats.lastWhy .. ")") or "", SK.Compat.chat.sent, SK.Compat.chat.failed,
+		SK.Compat.chat.blocked and ", chat BLOCKED by the game this session" or "")
 	add("Reserved-by tooltip lines (same switch as the guild lines): %s", yesno(SK.DB.settings.craftTooltips))
 	local ej = Compat.JournalState()
 	local counts = {}

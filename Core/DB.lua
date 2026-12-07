@@ -40,6 +40,7 @@ local DEFAULTS = {
 		lootPoints = "mine",                      -- v0.9.0 Points tab: mine or all
 		lootHistory = "all",                      -- v0.9.0 History tab: all, mine, hand or (v0.17.0) loot
 		lootTimer = 10,                           -- v0.17.0 Loot night roll timer, seconds
+		tradeTimers = true,                       -- v0.18.7 the officer's trade timers window
 		rollBar = true,                           -- v0.17.0 show the roll window when an officer starts a roll-out
 		lootChatDirect = true,                    -- v0.17.0 send roll lines to raid chat on the button press (else typed in)
 		planner = { role = "A" },                 -- v0.13.0 roster planner: role chip, status, needs, signups

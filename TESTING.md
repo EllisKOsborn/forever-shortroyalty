@@ -595,3 +595,12 @@ addon read.
     raiders who didn't get the pop-up after Start. Someone who got none
     while on v0.17.0+: their `/sr debug` "Roll window" line (refused /
     last reason).
+151. [ ] Start and Post results: every line appears in raid chat from one
+    press (no "Next chat line"). If not: `/sr debug` "Trade timers" line
+    shows chat sent / failed / BLOCKED.
+152. [ ] Disenchant after people rolled: the first time it asks who
+    disenchants; the item goes to them, nobody's points change.
+153. [ ] Trade timers: loot something tradeable (a BoP drop you can still
+    trade, or a BoE given to you by master loot): the window lists it with
+    who it's for and the time left, matching the item's tooltip; clicking
+    the row opens the trade; × hides it until new loot.

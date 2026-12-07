@@ -289,6 +289,10 @@
   .flightbox.rollbar .rleft { position: absolute; right: 8px; top: 4px; }
   .flightbox.rollbar .rtrack { position: absolute; left: 1px; right: 1px; bottom: 1px; height: 2px; background: var(--raised); }
   .flightbox.rollbar .rtrack i { display: block; height: 100%; background: var(--accent); }
+  .tradebox { position: relative; width: 420px; box-sizing: border-box; padding: 8px 12px 10px; background: var(--void); border: 1px solid var(--line); }
+  .tradebox .edge { position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+  .tradebox .trow { display: flex; align-items: center; gap: 8px; height: 22px; white-space: nowrap; }
+  .tradebox .trow .tl { margin-left: auto; padding-left: 16px; }
   .flightbox.remind .edge { background: var(--spark); }
   .flightbox.remind.calm .edge { background: var(--accent); }
   .flightbox.remind.calm .fi { color: var(--accent); }
@@ -403,7 +407,7 @@ const SLOT = { 1: "Head", 2: "Neck", 3: "Shoulder", 15: "Back", 5: "Chest", 4: "
 const S = { view: "after", screen: "overview", data: "full", scale: 1, open: true, reduce: false, sort: { key: "seen", desc: false },
   accent: "gold", font: "hanken", setView: "general", optOpen: false,
   search: "", raid: "none", attFilter: "all", groupAlts: true, crafterQuery: "arcanite", recipe: 0, charIdx: 1, menuOpen: false,
-  copy: false, checks: { sync: true, gear: true, recipes: true, tips: true, feed: true, nudges: true, minimap: true, reduce: false, debug: false, flight: true, words: true, rollbar: true } };
+  copy: false, checks: { sync: true, gear: true, recipes: true, tips: true, feed: true, nudges: true, minimap: true, reduce: false, debug: false, flight: true, words: true, rollbar: true, trade: true } };
 let G = makeGuild("full");
 
 // ---------------------------------------------------------------- helpers
@@ -925,7 +929,8 @@ function settings() {
     + setCard("Display", [{ name: "Accent colour", desc: "Gold like the crown, pink like the beard, or your class.", ctl: swatches }, { name: "Font", desc: "Changes after a reload.", ctl: font },
       { name: "Window width", desc: "Room for names. After a reload.", ctl: widthMenu }, { name: "Window size", ctl: slider }, { name: "Minimap button", ctl: sw("minimap") }, { name: "Reduce motion", desc: "No window, tab or sync animations.", ctl: sw("reduce") },
       { name: "Short Words on flights", desc: "A small box offers a game on flight paths.", ctl: sw("flight") },
-      { name: "Roll window in raids", desc: "MS, OS and Pass when an officer starts a roll.", ctl: sw("rollbar") }],
+      { name: "Roll window in raids", desc: "MS, OS and Pass when an officer starts a roll.", ctl: sw("rollbar") },
+      { name: "Trade timers (officers)", desc: "Loot in your bags still to trade, and how long is left.", ctl: sw("trade") }],
       `left:${x2}px;top:${t0}px;width:${W}px`);
 }
 
@@ -1325,7 +1330,7 @@ function loot() {
       (d, c) => c.key === "i" ? itm(d[0]) + (d[2] ? ' <span class="good">•</span>' : "") : d[1] || DASH,
       { click: true, sel: (d) => d === drops[0], style: `left:0;top:${t0 + 36}px;bottom:${134 + 28 + 24}px;width:${LW}px` }) +
     `<div class="search" style="position:absolute;left:0;bottom:${134 + 16}px;width:${LW - 78}px"><input placeholder="Item link or ID"></div>${btn("Add", "", `style="position:absolute;left:${LW - 70}px;bottom:${134 + 16}px;width:70px"`)}` +
-    `<div class="abs" style="left:${RX}px;top:${t0 + 38}px;font-size:15px">${itm(0)}</div><div class="abs" style="right:0;top:${t0 + 36}px">${btn("Disenchant", "quiet small")}</div>
+    `<div class="abs" style="left:${RX}px;top:${t0 + 38}px;font-size:15px">${itm(0)}</div><div class="abs" style="right:0;top:${t0 + 36}px">${btn("Disenchant", "small")}</div>
     <div class="abs dim small ell" style="left:${RX}px;right:0;top:${t0 + 60}px">Reserved by 4</div>
     <div class="abs" style="left:${RX}px;top:${t0 + 82}px;display:flex;gap:8px">${btn("Stop (4 s)", "primary")}${btn("Post results")}${btn("Award to Fizzwick")}${btn("Re-roll")}</div>` +
     list([{ key: "n", t: "Name", w: 130 }, { key: "s", t: "Type", w: 100 }, { key: "r", t: "Roll", w: 50, r: 1 }, { key: "p", t: "Points", w: 60, r: 1 }, { key: "t", t: "Total", w: 60, r: 1 }], rolls,
@@ -1434,6 +1439,13 @@ function rollBarShot() {
   return `<div class="flightshot rollshot"><div><div class="cap">You reserved it</div>${bar(0, "Reserved: +40 points on MS.", 8, 80)}</div>
     <div><div class="cap">No reserve</div>${bar(5, "Not reserved: roll MS or OS.", 3, 30)}</div></div>`;
 }
+// v0.18.7 the officer's trade timers (loot in the bags still to trade).
+function tradeShot() {
+  const row = (i, who, t, soon) => `<div class="trow"><span style="color:#a335ee">${esc(LOOT[i][0])}</span><span class="dim small">${who}</span><span class="tl small ${soon ? "spark" : "dim"}">${t}</span></div>`;
+  return `<div class="flightshot rollshot"><div><div class="cap">Loot in your bags (officers); click a row to open the trade</div>
+    <div class="tradebox"><i class="edge"></i><div style="display:flex;justify-content:space-between;height:22px;align-items:center"><span>Trade timers</span><span class="dim">\u00d7</span></div>
+    ${row(2, "for Fizzwick", "14 min", true)}${row(0, "for Tinkerbolt", "1 h 38 min")}${row(5, "not handed out", "1 h 52 min")}${row(1, "for Sprocket", "no time limit")}</div></div></div>`;
+}
 function copyWin() {
   const lines = ["Short Royalty roster", ...rosterRows().slice(0, 30).map((m) => `${m.name}  ${m.level}  ${m.rank}  ${m.spec || "-"}  ${m.ilvl || "-"}`)];
   return `<div class="copywin"><div class="abs display" style="left:16px;top:16px;font-size:13px">Copy as text</div>
@@ -1455,6 +1467,7 @@ function render(opts = {}) {
   if (SHOT === "reminder") { stage.innerHTML = reminderShot(); return; }
   if (SHOT === "signup") { stage.innerHTML = signupShot(); return; }
   if (SHOT === "rollbar") { stage.innerHTML = rollBarShot(); return; }
+  if (SHOT === "trade") { stage.innerHTML = tradeShot(); return; }
   if (SHOT === "loottip") { stage.innerHTML = `<div style="position:relative;width:800px;height:250px">${lootTipShot()}</div>`; return; }
   if (SHOT === "tooltip") { stage.innerHTML = `<div style="position:relative;width:${T.sizes.windowW}px;height:440px">${tooltipShot()}</div>`; return; }
   // Window size (as in game) times a fit-to-screen factor for narrow browser windows.

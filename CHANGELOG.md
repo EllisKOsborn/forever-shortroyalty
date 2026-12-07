@@ -36,6 +36,25 @@
   in. Bind on pickup, quest and account items, and any item the game
   can't tell us yet, go straight to the winner as before. Loot rules
   (round robin, disenchanter, Me) are unchanged.
+- **One press sends every chat line** (owner: "They're having to manually
+  send the chat lines too?"). Start and Post results used to send only the
+  first line and leave the rest on "Next chat line". Now one press sends
+  them all, like Gargul; only if the game refuses a line (or blocks
+  Short Royalty) do that line and the rest wait for the button.
+- **Disenchant, any time** (owner: "I would really like the disenchant
+  button even if people did roll"). It's a proper button now, works
+  after people rolled (it stops the roll; nobody's points change), and
+  the first time each night it asks right there who disenchants instead
+  of sending you to Hand out.
+- **Trade timers** (owner: Gargul "has a popup that tracks when I got
+  stuff in my bag and how much longer I can trade it for"). Officers get a
+  small window listing the loot in their bags still to trade: who it's for
+  (from Hand out) and how long the game still lets you trade it, read from
+  the item's own "You may trade this item … for the next 1 hour 52 min"
+  line; shortest first, red under 20 minutes; bind-on-equip items owed
+  from master loot show "no time limit". Click a row to open the trade.
+  The × hides it until something new arrives; Settings → Display →
+  **Trade timers**. `/sr debug` → "Trade timers" line.
 - **Who gets no roll pop-up** (owner: "Only some people are getting the
   pop up to roll, not everyone"). The pop-up needs Short Royalty v0.17.0
   or newer; anyone else only sees the raid warning, and their /roll still

@@ -65,6 +65,7 @@ const SHOTS = {
   "loot-night-end": ["shot=1&screen=loot&data=full&officer=1&lootView=night&lootMode=end", W, H],
   "loot-night-handout": ["shot=1&screen=loot&data=full&officer=1&lootView=night&lootMode=give", W, H],
   "loot-rollbar": ["shot=rollbar", 1040, 180],
+  "loot-trade-timers": ["shot=trade", 1040, 220],
   "before-after": ["shot=compare&screen=overview&data=full", 880 + W + 72, H + 84],
   "before-after-professions": ["shot=compare&screen=professions&data=full", 880 + W + 72, H + 84],
   palette: ["shot=palette", 1200, 484],
