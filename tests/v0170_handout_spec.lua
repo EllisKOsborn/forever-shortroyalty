@@ -298,9 +298,11 @@ describe("v0.17.0 handing loot out (Loot night)", function()
 		local night = LN:Night(id)
 		assert.equal(1, #HO.Owed(night))
 		assert.equal(0, #calls.given)
-		LT.giveMode = true
 		LT:Refresh()
 		assert.equal("HAND OUT (1)", LT.handBtn.label:GetText())
+		LT.giveMode = true
+		LT:Refresh()
+		assert.equal("BACK TO ROLLS", LT.handBtn.label:GetText()) -- v0.18.7
 		assert.equal(night.give[1], LT.giveSel)
 		assert.equal("TRADE", LT.giveGo.label:GetText())
 		LT:GiveSelected()

@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.7 (not released yet): Alt-click says why it did nothing
+## v0.18.7 (not released yet): Alt-click says why it did nothing, Start always shows
 
 - **Alt-click explains itself** (UBRS, 7 Dec, master loot on: "They alt
   click the item and nothing happens"). Alt-click only works for an
@@ -14,6 +14,13 @@
   master looter gets the officer tools switched on by the Alt-click itself.
   Members Alt-clicking in their own bags still see nothing.
 - `/sr debug` → "Last Alt-click not taken" shows the last reason.
+- **Start was missing** (an officer's screenshot, 7 Dec: "The start isn't
+  there?"). The Loot night page was still showing **Hand out**, which
+  hides Start, Post results and the rolls. Hand out and End of night
+  stay open until their button is pressed again, and that button looked
+  like a tab. Now Alt-clicking an item (or "Roll with Short Royalty")
+  always goes back to the rolls with Start showing, and while Hand out
+  or End of night is open its button reads **Back to rolls**.
 
 ## v0.18.6 (7 Dec 2026): roll with Short Royalty from the master-loot popup
 

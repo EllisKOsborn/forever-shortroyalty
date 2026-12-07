@@ -41,6 +41,10 @@ bridged to the addon only by copy and paste.
   rank who is master looter (`Compat.MasterLoot().me`) gets
   `SK.DB.officer` on. Tests in `tests/v0186_loot_menu_spec.lua`. TESTING
   145–146. Unknown which case it was in game: ask for that debug line.
+  Also (officer's screenshot: "The start isn't there?"): the page was
+  stuck on Hand out (`LT.giveMode`, hides Start); LOOTNIGHT_SHOW now
+  clears `giveMode`/`endMode` and refreshes; while open, Hand out / End
+  of night buttons read "Back to rolls". TESTING 147.
 - **v0.18.6 (released 7 Dec on `main`, owner: "Push to main"; an officer's screenshot, UBRS 7 Dec: the
   game's master-loot popup, "people got asked to do a regular roll … no
   rolls popped up in the chat"):** Forever **has master loot** (popup

@@ -1391,10 +1391,13 @@ function LT:RefreshNight(st, now)
 		#night.kills > 0 and ("  ·  " .. Theme.Count(#night.kills, "kill")) or ""))
 	self.lockBtn:SetText(locked and "Unlock reserves" or "Lock reserves")
 	self.lockBtn.tooltip = "Locking also notes who on the bench is online: they get the bonus at the end of the night."
+	-- v0.18.7: while Hand out or End of night is open, its button says how
+	-- to get back to Start (it read like a tab that stays on).
+	self.endBtn:SetText(endMode and "Back to rolls" or "End of night")
 	self.endBtn.active = endMode
 	self.endBtn:Paint("rest")
 	local owed = #HO.Owed(night)
-	self.handBtn:SetText(owed > 0 and string.format("Hand out (%d)", owed) or "Hand out")
+	self.handBtn:SetText(giveMode and "Back to rolls" or owed > 0 and string.format("Hand out (%d)", owed) or "Hand out")
 	self.handBtn.active = giveMode
 	self.handBtn:Paint("rest")
 	if giveMode then return self:RefreshGive(night) end
@@ -1593,5 +1596,12 @@ end)
 SK.MainFrame:AddTab("loot", "Loot", LT, { group = "guild", icon = Theme.TEX.loot })
 
 -- v0.17.0: an officer Alt-clicked an item (Core/LootNight.lua AltClick).
-SK:On("LOOTNIGHT_SHOW", function() LT:Show("night") end)
+-- v0.18.7 (7 Dec, an officer's screenshot: "The start isn't there?"): the
+-- page was still on Hand out, which hides Start; an item picked to roll for
+-- always shows the roll view.
+SK:On("LOOTNIGHT_SHOW", function()
+	LT.giveMode, LT.endMode = false, false
+	LT:Show("night")
+	if LT.page and LT.page:IsShown() then LT:Refresh() end
+end)
 SK:On("LOOTNIGHT_TIMEUP", function() if LT.page and LT.page:IsShown() then LT:Refresh() end end)

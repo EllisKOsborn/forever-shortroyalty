@@ -582,3 +582,5 @@ addon read.
     opens on the item (if tonight's raid or group is made).
 146. [ ] No raid or group made for now: Alt-click says "No raid or dungeon
     group for now …". Make it on Raids > Calendar, Alt-click again: it works.
+147. [ ] Loot night: press Hand out (it now reads "Back to rolls"), then
+    Alt-click an item: the rolls come back with Start showing.

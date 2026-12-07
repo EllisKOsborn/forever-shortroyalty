@@ -196,3 +196,31 @@ describe("v0.18.7 Alt-click says why it wasn't taken", function()
 		assert.is_nil(SK.DB.officer[ME])
 	end)
 end)
+
+-- v0.18.7 (7 Dec, an officer's screenshot: "The start isn't there?"): the
+-- Loot night page was still on Hand out, which hides Start.
+describe("v0.18.7 Alt-click always shows Start", function()
+	it("leaves Hand out / End of night for the roll view; their buttons say Back to rolls", function()
+		local SK, W = setup()
+		local LT, LN = SK.LootTab, SK.LootNight
+		SK.DB.officer[ME] = true
+		raidTonight(SK, W)
+		LT:Show("night")
+		LT.giveMode = true
+		LT:Refresh()
+		assert.is_false(LT.startBtn:IsShown())
+		assert.equal("BACK TO ROLLS", LT.handBtn.label:GetText())
+		assert.is_true(LN:AltClick(DEATHBRINGER, true))
+		assert.is_false(LT.giveMode)
+		assert.is_true(LT.startBtn:IsShown())
+		assert.equal("HAND OUT", LT.handBtn.label:GetText())
+		LT.endMode = true
+		LT:Refresh()
+		assert.equal("BACK TO ROLLS", LT.endBtn.label:GetText())
+		assert.is_false(LT.startBtn:IsShown())
+		assert.is_true(LN:AltClick(DEATHBRINGER, true))
+		assert.is_true(LT.startBtn:IsShown())
+		assert.equal("END OF NIGHT", LT.endBtn.label:GetText())
+		assert.equal(0, #SK.errors)
+	end)
+end)
