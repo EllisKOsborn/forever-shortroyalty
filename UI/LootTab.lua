@@ -175,7 +175,11 @@ function LT.HistoryRows(store, st, me, filter, query, nameFn, itemFn)
 		local hand = e.k == "a" or e.k == "m" or e.k == "x"
 		local undone = st.undone[e.id] ~= nil
 		local loot = e.k == "w" and not undone
-		if (filter == "all" or (filter == "mine" and mine) or (filter == "hand" and hand) or (filter == "loot" and loot)) and hit(e) then
+		-- v0.18.3: lists shared by an officer's addon stay out of the way
+		-- (searching still finds them).
+		local auto = e.k == "l" and e.r == R.AUTO_REASON and not query
+		local shown = filter == "all" or (filter == "mine" and mine) or (filter == "hand" and hand) or (filter == "loot" and loot)
+		if not auto and shown and hit(e) then
 			rows[#rows + 1] = { e = e, undone = undone }
 		end
 	end

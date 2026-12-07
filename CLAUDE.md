@@ -61,8 +61,22 @@ bridged to the addon only by copy and paste.
   AskText). Kind l entries reach everyone via LE, no release needed. We
   still never fetch Wowhead ourselves: an officer pastes addresses they
   opened, or I build the list from the wiki (tools/loot.js) for them.
+  **Automatic loot lists (owner, same day: "I don't want to be pasting lines
+  in every time they add new items to the game. You need to find a way of
+  automating this."):** `.github/workflows/loot.yml` every 2 h; when
+  Data/Loot.lua changed and main's top CHANGELOG heading is a released
+  version, `tools/loot-release.js --bump` adds a dated patch heading
+  ("loot lists updated") + README badge, pushes, then `gh workflow run
+  release.yml --ref main` (owner-approved automatic release; tests
+  `tools/loot-release.test.js`, run in ci.yml's bot job). Otherwise it only
+  commits. In game `R:PublishBundled()` (lead rank, `PUBLISH_DELAY` 240 s
+  after login, not in combat) adds bundled items the History never had
+  (`R.ToPublish`, ≤ `MAX_PASTE`) as kind l with `r = R.AUTO_REASON`
+  (kind l now carries `r`; older clients drop it); `LT.HistoryRows` hides
+  those unless searching. Sources stay the wiki, Forever's data, the
+  Encounter Journal and drops: never Wowhead.
   Tests `tests/v0183_ubrs_reserves_spec.lua`; picture `loot-rules.png`.
-  TESTING 131–135.
+  TESTING 131–136.
 - **v0.18.2 (released 7 Dec on `main`, owner: "push to main"; owner: Thursday's raids open
   with no known drops, "How do we do this without knowing the items?"):**
   `Rem.Raids` rows carry `empty` (`#R.EventLoot(st, ev) == 0`) and
@@ -1376,7 +1390,10 @@ bridged to the addon only by copy and paste.
   start workflows, but workflow_dispatch does), which builds the zip, GitHub
   Release and CurseForge upload. A heading containing "not released" (keep
   using `## vX.Y.Z (not released yet)` on the working branch) or an existing
-  release does nothing. So **before pushing to `main`, date the
+  release does nothing. **Exception (v0.18.3, owner-approved):** the Loot
+  lists job releases a patch version by itself when a loot list changes,
+  so before releasing, check main's top CHANGELOG version: the bot may
+  have taken the next number (renumber ours). So **before pushing to `main`, date the
   top CHANGELOG heading**, bump the README badge, and never push a dated
   heading to `main` that the owner hasn't asked to release.
   **Run `luacheck .` on its own** before a release commit (piping it into

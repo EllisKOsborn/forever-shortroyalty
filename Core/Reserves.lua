@@ -145,7 +145,7 @@ function R.ValidEntry(e, now)
 	elseif k == "p" then
 		if not str(e.raid, 20) or not int(e.n) or e.n < 1 or e.n > R.MAX_PICKS then return false, "bad setting" end
 	elseif k == "l" then
-		if not str(e.raid, 20) or not item(e.i) then return false, "bad loot item" end
+		if not str(e.raid, 20) or not item(e.i) or not reason(e.r) then return false, "bad loot item" end
 	elseif k == "x" then
 		if not str(e.x, 80) or e.x == e.id then return false, "bad undo" end
 	else
@@ -157,7 +157,7 @@ end
 -- Copies only the fields its kind uses (nothing extra is stored or passed on).
 local FIELDS = {
 	n = { "e", "b", "g" }, w = { "g", "i", "e", "sp", "ro", "bo", "rr" }, a = { "g", "i", "d", "r" },
-	m = { "g", "i", "g2", "i2", "d", "all", "r" }, s = { "b" }, p = { "raid", "n" }, l = { "raid", "i" }, x = { "x", "r" },
+	m = { "g", "i", "g2", "i2", "d", "all", "r" }, s = { "b" }, p = { "raid", "n" }, l = { "raid", "i", "r" }, x = { "x", "r" },
 }
 local function deep(v)
 	if type(v) ~= "table" then return v end
@@ -700,6 +700,46 @@ function R:Undo(id, why)
 end
 function R:AddLoot(raidKey, itemID) return self:Add({ k = "l", raid = raidKey, i = itemID }) end
 
+-- v0.18.3 (owner, 7 Dec: "I don't want to be pasting lines in every time
+-- they add new items to the game. You need to find a way of automating
+-- this."): the loot-list job releases a new version by itself when a list
+-- changes (.github/workflows/loot.yml), and an officer's addon on that
+-- version shares its bundled items through the History (kind l, reason
+-- AUTO_REASON), so players on an older version get them too. Only items
+-- the History has never had (added or taken off) are shared. Pure part:
+R.AUTO_REASON = "From the addon's loot list"
+R.PUBLISH_DELAY = 240
+function R.ToPublish(store, data, keys)
+	local had = {}
+	for _, e in pairs(store and store.ledger or {}) do
+		if e.k == "l" then had[e.raid .. ":" .. e.i] = true end
+	end
+	local out = {}
+	for _, key in ipairs(keys) do
+		for _, i in ipairs(data and data[key] and data[key].items or {}) do
+			if not had[key .. ":" .. i] and #out < R.MAX_PASTE then
+				had[key .. ":" .. i] = true
+				out[#out + 1] = { raid = key, i = i }
+			end
+		end
+	end
+	return out
+end
+
+-- Officers (lead rank) only; never in combat. Returns how many were shared.
+function R:PublishBundled()
+	local g = me()
+	if not g or not canLead(g) or Compat.InCombat() then return 0 end
+	local keys = {}
+	for _, r in ipairs(SK.RaidBoard.Instances()) do keys[#keys + 1] = r.key end
+	local n = 0
+	for _, x in ipairs(R.ToPublish(self:Get(), SK.Data.LOOT, keys)) do
+		if not self:Add({ k = "l", raid = x.raid, i = x.i, r = R.AUTO_REASON }) then break end
+		n = n + 1
+	end
+	return n
+end
+
 -- v0.18.3 (owner, 7 Dec: the raid's drops must be in the addon on raid
 -- night, before any release): item IDs from pasted text. Links
 -- ("item:123"), web addresses ("item=123") or, if there are none, plain
@@ -832,4 +872,7 @@ function R:OnLogin()
 		if store then R.PruneNights(store, raidExists) end
 		R:ReadJournal()
 	end)
+	-- v0.18.3: after the History has come in from other officers (LQ at
+	-- about 100-120 s), so the same items aren't shared twice.
+	SK.After(R.PUBLISH_DELAY, function() R:PublishBundled() end)
 end

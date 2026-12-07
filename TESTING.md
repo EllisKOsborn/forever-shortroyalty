@@ -533,5 +533,9 @@ addon read.
 134. [ ] Officer: Loot → Rules → pick a raid → **Paste a list**, paste a
     few Wowhead item addresses → "Added N items". A guildmate sees them on
     their Loot page within a minute (outside instances).
+136. [ ] An officer updates to a new version: about 4 minutes after
+    login, `/sr debug` "Sync: sent … LE" goes up; a guildmate on an older
+    version sees the new list's items on their Loot page. The History list
+    doesn't fill with "Loot list" lines.
 135. [ ] Do the item names in the UBRS list match what drops? Items that
     drop but weren't listed show up after the run (learned).

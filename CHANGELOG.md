@@ -20,7 +20,15 @@ For a test run in Upper Blackrock Spire (owner, 7 Dec):
   instances), and again when the group changes, so the officer running
   Loot night has it even if they join late. Never in combat: it goes
   right after. Only your own reserve travels this way.
-- **Paste a loot list** (Loot → Rules, officers): paste item addresses
+- **Loot lists update themselves.** The loot-list job now checks
+  warcraft.wiki.gg and Forever's item data every 2 hours (was once a
+  day), and when a list changes it **releases a new version by itself**
+  (CurseForge too). Once one officer has that version, their addon shares
+  the new items with everyone through the History, so players who
+  haven't updated can reserve them too. Those shared entries stay out of
+  the History list (a search still finds them).
+- **Paste a loot list** (Loot → Rules, officers, for when no source has the
+  drops yet): paste item addresses
   (`wowhead.com/forever/item=12345/...`), item links or item IDs, many at
   once, and they go on the chosen raid's loot list. Everyone's addon gets
   it through the History: no new version needed. For a new raid whose

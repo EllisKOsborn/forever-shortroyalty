@@ -1,19 +1,25 @@
-# Reserve+ loot lists (v0.9.0): every day (v0.14.1; was weekly), rebuild Data/Loot.lua from
-# warcraft.wiki.gg and Forever's item data (tools/loot.js) and commit it to
-# main if a raid's list changed (a new loot page, new items). Nothing is
-# released by this: the next release (CHANGELOG heading dated, owner's
-# "push to main") carries the new lists to players. Run it by hand from the
-# Actions tab ("Loot lists" > Run workflow) after a Forever patch.
+# Reserve+ loot lists: rebuild Data/Loot.lua from warcraft.wiki.gg and
+# Forever's item data (tools/loot.js) and commit it to main if a list
+# changed (a new loot page, new items).
+# v0.18.3 (owner, 7 Dec: "You need to find a way of automating this."):
+# every 2 hours (was daily), and a change is RELEASED by itself:
+# tools/loot-release.js adds a dated patch version to CHANGELOG.md and the
+# README badge, then this job starts release.yml on main (a push made with
+# GITHUB_TOKEN doesn't start workflows, a workflow_dispatch does), which
+# tags and builds it (zip, GitHub release, CurseForge). If the top of
+# CHANGELOG.md on main isn't released yet (a release still building),
+# the list is only committed and goes out with that or the next release.
+# Run it by hand from the Actions tab ("Loot lists" > Run workflow).
 name: Loot lists
 
 on:
   schedule:
-    - cron: "17 6 * * *" # every day 06:17 UTC (v0.14.1; weekly before)
+    - cron: "17 */2 * * *" # every 2 hours (v0.18.3; daily before)
   workflow_dispatch:
 
-# Write access only to commit Data/Loot.lua.
 permissions:
-  contents: write
+  contents: write # commit Data/Loot.lua (and the release notes)
+  actions: write # start release.yml
 
 concurrency:
   group: loot-lists
@@ -25,8 +31,12 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Rebuild Data/Loot.lua (warcraft.wiki.gg + Forever's item data)
-        run: node tools/loot.js
-      - name: Commit if a list changed
+        run: |
+          cp Data/Loot.lua "$RUNNER_TEMP/Loot.before.lua"
+          node tools/loot.js
+      - name: Commit, and release if a list changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if git diff --quiet -- Data/Loot.lua; then
             echo "Loot lists unchanged."
@@ -34,6 +44,20 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Data/Loot.lua
+          release=no
+          top=$(node tools/loot-release.js --top)
+          if [ -z "$top" ]; then
+            echo "Top of CHANGELOG.md isn't a released version: committing the lists only."
+          elif ! gh release view "$top" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "$top isn't released yet (still building?): committing the lists only."
+          else
+            version=$(node tools/loot-release.js --bump "$RUNNER_TEMP/Loot.before.lua")
+            echo "Releasing $version"
+            release=yes
+          fi
+          git add Data/Loot.lua CHANGELOG.md README.md
           git commit -m "Loot lists: update from warcraft.wiki.gg (tools/loot.js)"
           git push
+          if [ "$release" = yes ]; then
+            gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main
+          fi

@@ -300,3 +300,60 @@ describe("v0.18.3 pasting a loot list", function()
 		assert.truthy(why:find("only officers", 1, true))
 	end)
 end)
+
+describe("v0.18.3 an officer's addon shares its bundled loot lists", function()
+	it("pure: only items the History never had, at most MAX_PASTE", function()
+		local SK = setup()
+		local R = SK.Reserves
+		local data = { hyjal = { items = { 1001, 1002, 1003 } }, ony = { items = { 17068 } } }
+		local store = { ledger = {
+			["a:1"] = { k = "l", raid = "hyjal", i = 1002 },
+			["a:2"] = { k = "l", raid = "ony", i = 17068 }, -- (even if undone later)
+		} }
+		assert.same({ { raid = "hyjal", i = 1001 }, { raid = "hyjal", i = 1003 } }, R.ToPublish(store, data, { "hyjal", "ony", "barrow" }))
+		local big = { items = {} }
+		for i = 1, 400 do big.items[i] = 5000 + i end
+		assert.equal(R.MAX_PASTE, #R.ToPublish({ ledger = {} }, { hyjal = big }, { "hyjal" }))
+	end)
+
+	it("an officer's game shares them once; a member's never; a player on an older list can reserve them", function()
+		local SK, W = setup()
+		local R = SK.Reserves
+		local n = R:PublishBundled()
+		assert.is_true(n >= 80) -- Onyxia + UBRS
+		assert.equal(0, R:PublishBundled()) -- nothing left to share
+		-- Kept out of the History list, found by a search.
+		H.loadUI(SK)
+		local function rows(q)
+			return SK.LootTab.HistoryRows(R:Get(), R:State(), ME, "all", q, nil, function(i) return R.ItemLook(i).name end)
+		end
+		assert.equal(0, #rows(nil))
+		assert.equal(1, #rows("felstriker"))
+		-- What goes out passes the checks of a game that receives it.
+		local sent = H.captureSends(SK)
+		W.advance(10)
+		SK.Sync:Flush()
+		local entries = {}
+		for _, s in ipairs(sent) do if s.msg.t == "LE" then for _, e in ipairs(s.msg.l) do entries[#entries + 1] = e end end end
+		assert.equal(n, #entries)
+		assert.equal(R.AUTO_REASON, entries[1].r)
+		assert.is_true((R.ValidEntry(entries[1], W.now)))
+		-- A member's game: nothing.
+		local SK2 = setup({ rank = "Member", rankIndex = 4 })
+		assert.equal(0, SK2.Reserves:PublishBundled())
+	end)
+
+	it("an older list (no UBRS items bundled) gets them from the History", function()
+		local SK = setup({ rank = "Member", rankIndex = 4 })
+		local R = SK.Reserves
+		local saved = SK.Data.LOOT.ubrs
+		SK.Data.LOOT.ubrs = nil -- as on a version without the UBRS list
+		assert.same({}, (R.LootList(R:State(), "ubrs")))
+		local c = os.time({ year = 2026, month = 12, day = 7, hour = 18 })
+		local e = { by = BOB, c = c, k = "l", raid = "ubrs", i = FELSTRIKER, r = R.AUTO_REASON }
+		e.id = BOB .. ":" .. e.c
+		SK.Sync:OnCommReceived(SK.PREFIX, H.peerMessage(SK, "LE", { l = { e } }, BOB), "GUILD", "Bob Stout")
+		assert.same({ FELSTRIKER }, (R.LootList(R:State(), "ubrs")))
+		SK.Data.LOOT.ubrs = saved
+	end)
+end)
