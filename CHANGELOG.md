@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.3 (not released yet): soft reserves for UBRS groups
+## v0.18.3 (7 Dec 2026): soft reserves for UBRS groups, loot lists that update themselves
 
 For a test run in Upper Blackrock Spire (owner, 7 Dec):
 
