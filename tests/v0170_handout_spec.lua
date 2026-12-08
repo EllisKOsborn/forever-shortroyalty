@@ -676,3 +676,50 @@ describe("v0.18.16 Loot off (the panic switch)", function()
 		assert.equal("Loot on", LT.OffLabel(true))
 	end)
 end)
+
+describe("v0.18.16 the roll window moves", function()
+	local SK, W, Bar
+	before_each(function()
+		SK, W = setup()
+		H.loadUI(SK)
+		Bar = SK.RollBar
+	end)
+	after_each(unstub)
+
+	local function fakeFrame()
+		local f = { points = {} }
+		function f:ClearAllPoints() self.points = {} end
+		function f:SetPoint(...) self.points[#self.points + 1] = { ... } end
+		return f
+	end
+
+	it("is dragged, remembers the place, and /sr reset puts it back", function()
+		local f = Bar:Build()
+		assert.is_function(f:GetScript("OnDragStart"))
+		f.GetPoint = function() return "BOTTOMLEFT", UIParent, "BOTTOMLEFT", 120, 340 end
+		f:GetScript("OnDragStop")(f)
+		assert.same({ point = "BOTTOMLEFT", relPoint = "BOTTOMLEFT", x = 120, y = 340 }, SK.DB.settings.rollBarPos)
+		local g = fakeFrame()
+		Bar.Place(g)
+		assert.same({ "BOTTOMLEFT", UIParent, "BOTTOMLEFT", 120, 340 }, g.points[1])
+		SK.Commands.Run("reset")
+		assert.is_nil(SK.DB.settings.rollBarPos)
+		Bar.Place(g)
+		assert.equal("TOP", g.points[1][1])
+	end)
+
+	it("/sr rollbar shows a sample to place; its buttons never roll", function()
+		stubGame(W)
+		SK.Commands.Run("rollbar")
+		assert.is_true(Bar.info.sample)
+		Bar:Roll("MS")
+		assert.same({}, calls.rolls)
+		assert.is_nil(Bar.info)
+		-- even with loot off (it's only for placing it)
+		SK.LootMaster:SetOff(true)
+		Bar:Sample()
+		assert.is_true(Bar.info.sample)
+		Bar:HideBar()
+		assert.equal(0, #SK.errors)
+	end)
+end)

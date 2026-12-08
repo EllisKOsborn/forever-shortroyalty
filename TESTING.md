@@ -719,4 +719,8 @@ addon read.
      this raid". Officers: a player's old reserve on such an item no
      longer shows in Reserves or the raid check, and End of night gives
      it no points.
+181. [ ] Type /sr rollbar: a sample roll window shows. Drag it somewhere
+     else, /reload, then when an officer starts a roll the window shows
+     where you left it. MS on the sample doesn't roll. /sr reset puts it
+     back near the top.
 

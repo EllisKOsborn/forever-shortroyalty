@@ -79,6 +79,12 @@ bridged to the addon only by copy and paste.
   caller passes the set. Received picks are still stored as they come
   (another game may know a learned drop first) and only filtered where
   they count. Tests `tests/v01816_reserve_check_spec.lua`. TESTING 180.
+  And the **roll window moves** (owner's screenshot): `UI/RollBar.lua`
+  SetMovable + drag, `settings.rollBarPos`, `Bar.Place(f)`,
+  `Bar:ResetPosition` (from `/sr reset`), `Bar:Sample()` (`info.sample`,
+  `SAMPLE_FOR` 30 s, shown even with loot off, buttons don't roll) from
+  `/sr rollbar` and Settings → Advanced → Roll window → Place. Tests at
+  the end of `v0170_handout_spec.lua`. TESTING 181.
 - **v0.18.15 (released 8 Dec on `main`, owner: "push"; owner, 8 Dec, Groups screenshot: "a high chance
   we'll run two groups for barrows (10man) and other 10 mans … the option to
   create a 'group 2 run' in this view"):** runs. Event field `ru = { [key] =

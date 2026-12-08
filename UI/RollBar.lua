@@ -4,6 +4,10 @@
 -- Pass and a countdown. MS = /roll (1-100), OS = /roll 99 (1-99), Pass
 -- just closes it. It closes by itself when the time is up or the officer
 -- stops the roll-out. Settings → Display → "Roll window in raids".
+-- v0.18.16 (owner's screenshot: "The roll window should be movable around
+-- the screen"): drag it anywhere; it remembers the place
+-- (settings.rollBarPos). /sr rollbar (or Settings → Advanced → Place)
+-- shows a sample to drag before a roll; /sr reset puts it back.
 local _, SK = ...
 
 local Bar = SK:NewModule("RollBar")
@@ -46,10 +50,18 @@ function Bar:Build()
 	if self.box then return self.box end
 	local f = CreateFrame("Frame", Bar.FRAME_NAME, UIParent)
 	f:SetSize(S.rollBar[1], S.rollBar[2])
-	f:SetPoint("TOP", UIParent, "TOP", 0, -(S.flightBoxY + S.flightBox[2] + S.reminderBox[2] + SP.m * 2))
+	Bar.Place(f)
 	f:SetFrameStrata("HIGH")
 	f:SetClampedToScreen(true)
 	f:EnableMouse(true)
+	f:SetMovable(true)
+	f:RegisterForDrag("LeftButton")
+	f:SetScript("OnDragStart", function(b) b:StartMoving() end)
+	f:SetScript("OnDragStop", function(b)
+		b:StopMovingOrSizing()
+		local point, _, relPoint, x, y = b:GetPoint(1)
+		if point then SK.DB.settings.rollBarPos = { point = point, relPoint = relPoint, x = x, y = y } end
+	end)
 	f:Hide()
 	Theme.Panel(f, { bg = "void", border = "line" })
 	tinsert(UISpecialFrames, Bar.FRAME_NAME) -- Esc closes it (same as Pass)
@@ -102,6 +114,29 @@ function Bar:Build()
 	return f
 end
 
+-- Where the bar sits: where it was dragged to, else under the reminder.
+function Bar.Place(f)
+	local pos = SK.DB.settings.rollBarPos
+	f:ClearAllPoints()
+	if type(pos) == "table" and pos.point then
+		f:SetPoint(pos.point, UIParent, pos.relPoint or pos.point, pos.x or 0, pos.y or 0)
+	else
+		f:SetPoint("TOP", UIParent, "TOP", 0, -(S.flightBoxY + S.flightBox[2] + S.reminderBox[2] + SP.m * 2))
+	end
+end
+
+-- /sr reset: back to its first place.
+function Bar:ResetPosition()
+	SK.DB.settings.rollBarPos = nil
+	if self.box then Bar.Place(self.box) end
+end
+
+-- A sample bar to drag into place before a roll (no roll is made).
+Bar.SAMPLE_FOR = 30
+function Bar:Sample()
+	self:ShowBar({ sample = true, at = Compat.Now(), d = Bar.SAMPLE_FOR, n = 0 })
+end
+
 function Bar:Draw(now)
 	local f, info = self.box, self.info
 	if not f or not info then return end
@@ -112,26 +147,32 @@ function Bar:Draw(now)
 end
 
 function Bar:ShowBar(info)
-	if SK.LootMaster.Off() then return end -- v0.18.16 Loot off
+	if SK.LootMaster.Off() and not (info and info.sample) then return end -- v0.18.16 Loot off
 	local now = Compat.Now()
-	if not Bar.Offer(SK.DB.settings.rollBar ~= false, info, now) then return end
+	if not info or not (info.sample or Bar.Offer(SK.DB.settings.rollBar ~= false, info, now)) then return end
 	local f = self:Build()
 	info.ends = info.at + info.d
 	self.info = info
-	local look = R.ItemLook(info.i)
-	-- v0.18.8 (owner's screenshot: no item picture): ItemLook's icon is the
-	-- game's file ID or a full path already; adding ICON_PATH broke both.
-	f.icon:SetTexture(look.icon or Theme.TEX.loot)
-	f.title:SetText(SK.LootTab.ItemText(info.i, true))
-	local me = Compat.PlayerGUID()
-	local count = 0
-	local st, rs = R:State(), R:Get()
-	local ev = R.Event(info.e)
-	if rs and ev then
-		local picks = R.PicksOf(rs, info.e, R.EventPicks(st, ev), R.EventLootSet(st, ev))
-		for _, r in ipairs(R.ReservedBy(picks, info.i)) do if r.guid == me then count = r.count end end
+	if info.sample then
+		f.icon:SetTexture(Theme.TEX.loot)
+		f.title:SetText("Drag the roll window where you want it")
+		f.text:SetText("A sample: MS, OS and Pass only close it.")
+	else
+		local look = R.ItemLook(info.i)
+		-- v0.18.8 (owner's screenshot: no item picture): ItemLook's icon is the
+		-- game's file ID or a full path already; adding ICON_PATH broke both.
+		f.icon:SetTexture(look.icon or Theme.TEX.loot)
+		f.title:SetText(SK.LootTab.ItemText(info.i, true))
+		local me = Compat.PlayerGUID()
+		local count = 0
+		local st, rs = R:State(), R:Get()
+		local ev = R.Event(info.e)
+		if rs and ev then
+			local picks = R.PicksOf(rs, info.e, R.EventPicks(st, ev), R.EventLootSet(st, ev))
+			for _, r in ipairs(R.ReservedBy(picks, info.i)) do if r.guid == me then count = r.count end end
+		end
+		f.text:SetText(Bar.MineText(count, st and me and R.PointsOf(st, me, info.i) or 0))
 	end
-	f.text:SetText(Bar.MineText(count, st and me and R.PointsOf(st, me, info.i) or 0))
 	f:SetScale(SK.DB.settings.window.scale or 1)
 	-- v0.18.5: the bar fits the item's name and the line under it.
 	W.FitBox(f, { left = SP.m + S.rollIcon + SP.s, right = { f.ms, f.os, f.pass }, edge = SP.s, min = S.rollBar })
@@ -152,7 +193,7 @@ end
 -- kind = "MS" | "OS" | "pass". Rolling closes the bar (one roll counts).
 function Bar:Roll(kind)
 	local r = Bar.ROLLS[kind]
-	if r then Compat.RandomRoll(r[1], r[2]) end
+	if r and not (self.info and self.info.sample) then Compat.RandomRoll(r[1], r[2]) end
 	self:HideBar()
 end
 

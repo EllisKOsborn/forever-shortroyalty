@@ -188,6 +188,8 @@ function Settings:Build(page)
 		SK.Sync:SendHello(); SK.Sync:SendQuery(); SK:Print("Sync requested.")
 	end)
 	action("Window position", "Put the window back in the middle.", "Reset", function() SK.MainFrame:ResetPosition() end)
+	-- v0.18.16 (owner: "The roll window should be movable around the screen").
+	action("Roll window", "Shows it to drag where you want it.", "Place", function() SK.RollBar:Sample() end)
 	action("Debug report", "Same as /sr debug, to send to the addon author.", "Open", function() SK.DebugWindow:Open() end)
 	tools:AddSwitch("Debug logging in chat", nil, function() return s.debug end, function(v) s.debug = v end)
 	tools:Finish()

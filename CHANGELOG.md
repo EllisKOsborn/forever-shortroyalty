@@ -18,6 +18,11 @@
   middle of the box, which can stack the rows on top of each other in
   game), and letting go over a group, even between rows, swaps with the
   player level with the mouse instead of saying the group is full.
+- **The roll window moves** (owner's screenshot: "The roll window should
+  be movable around the screen"). Drag it anywhere; it remembers the
+  place. To put it somewhere before a roll, type `/sr rollbar` (or
+  Settings → Advanced → Roll window → Place): a sample shows for 30
+  seconds, and its buttons only close it. `/sr reset` puts it back.
 - **Only the raid's loot can be reserved** (owner: someone reserved an
   item that doesn't drop in the raid by typing its item ID; "they
   shouldn't be reservable full stop"). Reserving checks the night's loot

@@ -586,6 +586,7 @@ local HELP = {
 	"/sr loot - Reserve+: reserve items, your points, loot nights",
 	"/sr lm - the loot window: roll out, award and hand out loot (officers)",
 	"/sr loot off - turn every loot helper off on your game (/sr loot on turns it back on)",
+	"/sr rollbar - show the roll window to drag where you want it",
 }
 Commands.HELP = HELP
 
@@ -609,6 +610,7 @@ function Commands.Run(msg)
 	elseif cmd == "reset" then
 		SK.MainFrame:ResetPosition()
 		SK.LootWindow:ResetPosition()
+		SK.RollBar:ResetPosition()
 	elseif cmd == "words" then
 		SK.MainFrame:Open("words", true)
 	elseif cmd == "raids" then
@@ -623,6 +625,8 @@ function Commands.Run(msg)
 		else
 			SK.MainFrame:Open("loot", true)
 		end
+	elseif cmd == "rollbar" then
+		SK.RollBar:Sample()
 	elseif cmd == "lm" or cmd == "lootwindow" then
 		SK.LootWindow:Toggle()
 	elseif not (cmd == "officer" and Commands.Officer()) then
