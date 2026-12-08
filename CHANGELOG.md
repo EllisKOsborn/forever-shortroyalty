@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.10 (not released yet): loot master tools behind one switch, only as master looter in a raid, epic loot announced
+## v0.18.10 (8 Dec 2026): loot master tools behind one switch, only as master looter in a raid, epic loot announced
 
 - **Loot master tools have one on/off switch** (owner, 8 Dec: "put the
   loot master stuff in its own module to be able to toggle on or off until
