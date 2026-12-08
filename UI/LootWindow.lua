@@ -5,8 +5,14 @@
 -- small window").
 --
 -- A small movable window for the master looter, like Gargul's: pick a drop,
--- Start / Stop the roll, Post results, Re-roll, see the rolls ranked (click
--- one to pick the winner), Award, Disenchant. "Full view" opens Loot night
+-- Start / Stop the roll, Clear, see the rolls ranked (click one to pick the
+-- winner), Award, Disenchant. v0.18.13 (owner, 8 Dec, Gargul screenshot:
+-- "all that's needed is start and stop (start triggers a reroll if I click
+-- it after the rolling is done), post results should come automatically",
+-- "I … always have up on my screen"): no Post results / Re-roll buttons
+-- (the results go out when the timer runs out, Start reads Re-roll once
+-- it's over), Clear, and it opens again after a reload if it was open
+-- (settings.lootWindowOpen). "Full view" opens Loot night
 -- on the Loot page (raid check, lock reserves, Hand out, End of night).
 -- The actions are LootTab's (LT:StartStop, LT:Award…); LT:RollState gives
 -- the rolls. Opens by itself on Alt-click and "Roll with Short Royalty"
@@ -25,6 +31,7 @@ LW.ROWS = 6            -- rolls shown before the list scrolls
 LW.STATUS_H = 18
 LW.GAP = 6
 LW.DE_W = 110          -- the Disenchant button (Award takes the rest of the row)
+LW.START_W = 110       -- Start / Stop (40 s) / Re-roll keep one width
 
 ---------------------------------------------------------------------------
 -- Pure (tested)
@@ -52,7 +59,7 @@ function LW.StatusText(rs)
 	if not rs.night then return "No raid tonight: a loot night starts 3 hours before a raid on the Raids page." end
 	if not rs.cur then return "Alt-click an item (loot window, bags or chat), or pick a drop above." end
 	local res = #rs.reservers == 0 and "Nobody reserved it" or string.format("Reserved by %d", #rs.reservers)
-	if rs.timeUp then return res .. "  ·  time's up: Post results, then Award" end
+	if rs.timeUp then return res .. "  ·  time's up: Award, or Re-roll" end
 	if #rs.waiting > 0 then return res .. "  ·  waiting for " .. table.concat(rs.waiting, ", ") end
 	if #rs.reservers > 0 and #rs.rows > 0 then return res .. "  ·  all of them rolled" end
 	return res
@@ -168,15 +175,19 @@ function LW:Build()
 	f.status.mayCut = true -- a long "waiting for" list may end in "…"
 	y = y + LW.STATUS_H + LW.GAP
 
-	-- Start / Stop, Post results, Re-roll.
-	f.start = W.Button(f, "Start", nil, S.control, function() LT():StartStop() end, "primary")
+	-- Start / Stop (Re-roll once it's over), Clear; Next line only while
+	-- chat lines wait (the game refused to send one).
+	f.start = W.Button(f, "Start", LW.START_W, S.control, function() LT():StartStop() end, "primary")
 	f.start:SetPoint("TOPLEFT", SP.m, -y)
 	f.start.tooltip = "Raid warning \"Roll for <item>\", who reserved it, and the roll timer. " ..
-		"Stop ends it early and posts the results."
-	f.post = W.Button(f, "Post results", nil, S.control, function() LT():PostResults() end)
-	f.post:SetPoint("LEFT", f.start, "RIGHT", SP.s, 0)
-	f.reroll = W.Button(f, "Re-roll", nil, S.control, function() LT():Reroll() end)
-	f.reroll:SetPoint("LEFT", f.post, "RIGHT", SP.s, 0)
+		"When the timer runs out the results go to raid chat; Stop ends it early and posts them. " ..
+		"Once it's over the button reads Re-roll: the rolls start again."
+	f.clear = W.Button(f, "Clear", nil, S.control, function() LT():Clear() end)
+	f.clear:SetPoint("LEFT", f.start, "RIGHT", SP.s, 0)
+	f.clear.tooltip = "Stops the roll and clears the item and its rolls."
+	f.next = W.Button(f, "Next line", nil, S.control, function() LT():NextLine() end)
+	f.next:SetPoint("TOPRIGHT", -SP.m, -y)
+	f.next.tooltip = "A chat line the game didn't send: it's typed into the chat box for you to press Enter."
 	y = y + S.control + SP.s
 
 	-- The rolls, best first.
@@ -210,7 +221,11 @@ function LW:Build()
 	self.frame = f
 	self:ApplyScale()
 	f:SetScript("OnShow", function() LW:Refresh() end)
-	f:SetScript("OnHide", function() f:SetAlpha(1) end)
+	f:SetScript("OnHide", function()
+		f:SetAlpha(1)
+		-- Closed by you (×, Esc, /sr lm): don't open it after the next reload.
+		if not LW.loggingOut then SK.DB.settings.lootWindowOpen = nil end
+	end)
 	SK:RegisterEvent("UI_SCALE_CHANGED", function() LW:ApplyScale() end)
 	SK:RegisterEvent("DISPLAY_SIZE_CHANGED", function() LW:ApplyScale() end)
 	return f
@@ -250,10 +265,10 @@ function LW:Refresh()
 	f.status:SetText(LW.StatusText(rs))
 	local queued = lt.chatQueue and #lt.chatQueue or 0
 	f.start:SetDisabled(cur == nil)
-	f.start:SetText(rs.left and string.format("Stop (%d s)", math.ceil(rs.left)) or "Start")
-	f.post:SetDisabled(cur == nil and queued == 0)
-	f.post:SetText(queued > 0 and string.format("Next line (%d)", queued) or "Post results")
-	f.reroll:SetDisabled(cur == nil)
+	f.start:SetText(lt.StartLabel(rs.left, lt.RollDone(night)))
+	f.clear:SetDisabled(cur == nil)
+	f.next:SetShown(queued > 0)
+	f.next:SetText(string.format("Next line (%d)", queued))
 	f.de:SetDisabled(cur == nil)
 	local shown = {}
 	for _, r in ipairs(rs.rows or {}) do shown[#shown + 1] = r end
@@ -288,11 +303,29 @@ function LW:Open()
 	end
 	local f = self:Build()
 	if not f:IsShown() or Motion.IsLeaving(f) then Motion.In(f, M.open, M.openScale, "CENTER") end
+	SK.DB.settings.lootWindowOpen = true
 	self:Refresh()
 	return true
 end
 
+-- v0.18.13: open again after a reload or the next login if it was open
+-- (the owner keeps it up all raid, like Gargul's). Officers only, quietly.
+-- Tried twice: the guild roster (your rank) may not be read 3 s in.
+LW.REOPEN_DELAY, LW.REOPEN_AGAIN = 3, 15
+function LW:OnLogin()
+	SK:RegisterEvent("PLAYER_LOGOUT", function() LW.loggingOut = true end)
+	if not SK.DB.settings.lootWindowOpen then return end
+	local function try()
+		if SK.DB.settings.lootWindowOpen and SK.RaidBoard.OfficerView() and not (LW.frame and LW.frame:IsShown()) then
+			LW:Open()
+		end
+	end
+	SK.After(LW.REOPEN_DELAY, try)
+	SK.After(LW.REOPEN_AGAIN, try)
+end
+
 function LW:Close()
+	SK.DB.settings.lootWindowOpen = nil -- Esc: OnHide does the same
 	if self.frame and self.frame:IsShown() then Motion.Out(self.frame, M.close) end
 end
 

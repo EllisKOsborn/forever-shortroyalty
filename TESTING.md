@@ -663,3 +663,14 @@ addon read.
      is cut off (`/sr debug` "Cut-off text" stays empty).
 168. [ ] **Full view** opens Loot night on the Loot page; **Hand out** opens
      its Hand out list; `/sr lm` opens and closes the small window.
+
+## v0.18.13 The loot window like Gargul's
+
+169. [ ] Start a roll from the small window and let the timer run out: the
+     results appear in raid chat by themselves (no Post results press).
+     If instead the chat says "The results weren't sent by themselves",
+     press **Next line** in the window and send me `/sr debug` "Chat lines".
+170. [ ] After the time is up, the Start button reads **Re-roll**; press it:
+     the old rolls are gone and a new "Roll for …" goes out. **Clear**
+     empties the window. With the window open, /reload: it comes back on
+     its own after a few seconds; close it, /reload: it stays closed.

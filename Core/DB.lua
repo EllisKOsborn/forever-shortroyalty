@@ -40,6 +40,7 @@ local DEFAULTS = {
 		lootPoints = "mine",                      -- v0.9.0 Points tab: mine or all
 		lootHistory = "all",                      -- v0.9.0 History tab: all, mine, hand or (v0.17.0) loot
 		lootWindow = nil,                         -- v0.18.12 the loot window's position { point, relPoint, x, y }
+		lootWindowOpen = nil,                     -- v0.18.13 true = open it again after a reload/login
 		lootTimer = 10,                           -- v0.17.0 Loot night roll timer, seconds
 		lootMaster = true,                        -- v0.18.10 loot master tools (Alt-click, popup entry, rules, trade timers, epic line)
 		lootAnnounce = true,                      -- v0.18.10 "Looted to my bags: [epic]" in raid chat (master looter)

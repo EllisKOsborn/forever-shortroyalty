@@ -228,7 +228,7 @@ reserve the same trinket for months and nobody new can take it from you.
 
 **Officers** (with `/sr officer`; raid leaders, the Guild Master and the addon's creator count too) also get:
 
-- **The loot window** (v0.18.12): a small, movable **Loot master** window for rolling loot out in the raid: pick the drop, Start / Stop, Post results, Re-roll, the rolls ranked (click one to pick the winner), Award, Disenchant. It opens by itself on Alt-click or "Roll with Short Royalty", or with `/sr lm`, so the Short Royalty window can stay closed; **Full view** opens the whole Loot night below. Esc closes it and it remembers where you put it (`/sr reset` centres it).
+- **The loot window** (v0.18.12): a small, movable **Loot master** window for rolling loot out in the raid: pick the drop, **Start** / **Stop**, **Clear**, the rolls ranked (click one to pick the winner), **Award** (posts the winner and, with the item in your bags, opens the trade), **Disenchant**. Since v0.18.13 the results go to raid chat **by themselves when the roll timer runs out**, and once a roll is over Start reads **Re-roll** (the old rolls are cleared); a **Next line** button appears only if the game refuses an automatic line. It opens by itself on Alt-click or "Roll with Short Royalty", or with `/sr lm`, so the Short Royalty window can stay closed; **Full view** opens the whole Loot night below. Esc closes it, it remembers where you put it (`/sr reset` centres it), and if you leave it open it comes back after a /reload or your next login.
 
 <p align="center"><img src="docs/images/loot-window.png" alt="The small loot window: the item, Start, the rolls ranked, Award" width="340"></p>
 

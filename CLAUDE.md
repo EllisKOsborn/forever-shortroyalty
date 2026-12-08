@@ -32,6 +32,28 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.13 (not released yet, on the branch; owner, 8 Dec, Gargul
+  screenshot: "The re-roll button could be removed … all that's needed is
+  start and stop (start triggers a reroll if I click it after the rolling
+  is done), post results should come automatically", "Like I click award it
+  will trigger the trade window event + announce winner in chat", "always
+  have up on my screen"):** small window buttons Start/Stop (`LW.START_W`
+  110), Clear (`LT:Clear`: LN:Stop, rolls of the item emptied, RollSync
+  Close, `LN:Select(e, nil)`), Award, Disenchant, close; `f.next` "Next
+  line (n)" only while `LT.chatQueue` has lines. Post results / Re-roll
+  buttons gone from the window (kept on the page). Pure `LT.RollDone(night)`
+  (timer for the current item stopped) and `LT.StartLabel(left, done)`
+  (Stop (n s) / Re-roll / Start; page and window); `LT:StartStop` empties
+  the item's rolls when RollDone. LOOTNIGHT_TIMEUP (handler gets itemID) →
+  `LT:TimeUp` (RollState, then `PostResults(true)`): `LT:Say(lines, auto)`
+  sends with `Compat.SendChat(…, auto)`; refused → queued, chat box NOT
+  opened, `LT:WaitingLines(why)` prints once. `LT:Award` calls `LN:Stop`
+  first. `settings.lootWindowOpen` (Open sets, Close/OnHide clear unless
+  `LW.loggingOut` from PLAYER_LOGOUT); `LW:OnLogin` reopens at
+  `REOPEN_DELAY` 3 s and `REOPEN_AGAIN` 15 s if OfficerView. Tests: second
+  describe in `tests/v01812_loot_window_spec.lua`; picture `loot-window.png`.
+  TESTING 169–170. Unverified in game: whether the game lets the automatic
+  results line through (a timer, not a key press).
 - **v0.18.12 also: the small loot window** (released 8 Dec on `main`, owner: "push to main"; owner, 8 Dec: "get the loot
   awarding tools in its separate window", then "It needs to be a small
   window that's movable and usable in-game … add a button to it which opens

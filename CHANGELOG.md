@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.18.13 (not released yet): the loot window like Gargul's
+
+- **The loot window, the way you use Gargul's** (owner, 8 Dec, with a
+  Gargul screenshot: "all that's needed is start and stop (start triggers a
+  reroll if I click it after the rolling is done), post results should come
+  automatically", "I … always have up on my screen"). The small Loot master
+  window now has **Start / Stop**, **Clear**, **Award**, **Disenchant** and
+  the close button:
+  - **Post results** and **Re-roll** are gone from it. The results go to
+    raid chat **by themselves when the roll timer runs out** (Stop still
+    posts them at once). If the game refuses a line it didn't get a button
+    press for, a **Next line** button appears and you're told once; the
+    chat box isn't opened behind your back.
+  - Once the roll is over, **Start reads Re-roll**: pressing it clears the
+    old rolls and starts again (also on the Loot page).
+  - **Clear** stops the roll and clears the item and its rolls.
+  - **Award** also ends a running roll; as before it posts the winner in
+    raid chat and, with the item in your bags, opens the trade.
+  - It **opens again after a /reload or your next login** if you left it
+    open. Closing it (×, Esc, /sr lm) stops that.
+
 ## v0.18.12 (8 Dec 2026): the loot window, Award opens the trade, "I gave [item] to Name"
 
 - **The loot window** (owner, 8 Dec: "a small window that's movable and

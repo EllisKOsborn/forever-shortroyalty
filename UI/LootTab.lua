@@ -725,7 +725,8 @@ function LT:BuildNight(nv)
 	self.startBtn = W.Button(nv, "Start", nil, S.control, function() LT:StartStop() end, "primary")
 	self.startBtn:SetPoint("TOPLEFT", rx, nTop - 46)
 	self.startBtn.tooltip = "Raid warning \"Roll for <item>: /roll for MS or /roll 99 for OS\" and who reserved it, " ..
-		"then a timer (Rules). Rolls after the timer don't count. Stop ends it early and posts the results."
+		"then a timer (Rules). Rolls after the timer don't count; when it runs out the results go to raid chat. " ..
+		"Stop ends it early and posts them. Once it's over, the button reads Re-roll: the rolls start again."
 	self.postBtn = W.Button(nv, "Post results", nil, S.control, function() LT:PostResults() end)
 	self.postBtn:SetPoint("LEFT", self.startBtn, "RIGHT", SP.s, 0)
 	self.postBtn.tooltip = "Raid chat, best first: \"Bob rolls 90 + 40 = 130 (MS, SR)\": the roll, the points, the total."
@@ -1060,7 +1061,11 @@ end
 -- straight away on the button press when allowed (Rules → Send chat
 -- lines); otherwise, or if the game refuses, typed into the chat box one
 -- at a time (the Post results button then reads "Next chat line").
-function LT:Say(lines)
+-- auto (v0.18.13): sent without a button press (the results when the roll
+-- timer runs out). The game may refuse those; then the lines wait for
+-- "Next line" and the chat box is NOT opened (it would take your keys
+-- mid-fight).
+function LT:Say(lines, auto)
 	local state = Compat.GroupState()
 	local canWarn = Compat.IsLeaderOrAssist()
 	local direct = SK.DB.settings.lootChatDirect ~= false
@@ -1076,18 +1081,30 @@ function LT:Say(lines)
 		else
 			local sent = false
 			if direct and #LT.chatQueue == 0 then
-				local wasBlocked = Compat.chat.blocked
-				sent = Compat.SendChat(l[1], kind) and not (Compat.chat.blocked and not wasBlocked)
+				local c = Compat.chat
+				local wasBlocked, wasAuto = c.blocked, c.autoBlocked
+				sent = Compat.SendChat(l[1], kind, nil, auto) and not (c.blocked and not wasBlocked)
+					and not (c.autoBlocked and not wasAuto)
 			end
 			if not sent then
 				if #LT.chatQueue == 0 then
-					LT:TypedIn(direct and (Compat.chat.lastWhy or "the game refused it") or "Send chat lines is off (Loot > Rules)")
+					local why = direct and (Compat.chat.lastWhy or "the game refused it") or "Send chat lines is off (Loot > Rules)"
+					if auto then LT:WaitingLines(why) else LT:TypedIn(why) end
 				end
 				LT.chatQueue[#LT.chatQueue + 1] = slash .. l[1]
 			end
 		end
 	end
+	if auto then return self:Refresh() end
 	self:NextLine()
+end
+
+-- v0.18.13: automatic lines the game didn't send wait for "Next line".
+function LT:WaitingLines(why)
+	LT.typedIn, LT.typedWhy = LT.typedIn + 1, why
+	if LT.typedTold["auto:" .. why] then return end
+	LT.typedTold["auto:" .. why] = true
+	SK:Print("The results weren't sent by themselves (%s): press Next line in the loot window.", why)
 end
 
 -- v0.18.10 (owner, 8 Dec: "I had to click enter for it to post in chat"):
@@ -1106,6 +1123,21 @@ function LT:NextLine()
 	self:Refresh()
 end
 
+-- v0.18.13: did this item's roll timer run out (or get stopped)? Then
+-- Start rolls it again (owner, 8 Dec: "start triggers a reroll if I click
+-- it after the rolling is done").
+function LT.RollDone(night)
+	local t = night and night.timer
+	return t ~= nil and t.i == night.current and t.stopped == true
+end
+
+-- The Start button's words: Stop with the seconds left, Re-roll once the
+-- roll is over, else Start. Pure; tested.
+function LT.StartLabel(left, done)
+	if left then return string.format("Stop (%d s)", math.ceil(left)) end
+	return done and "Re-roll" or "Start"
+end
+
 function LT:StartStop()
 	local night = LT.night
 	if not night or not night.current then return end
@@ -1114,6 +1146,7 @@ function LT:StartStop()
 		SK.RollSync:Close()
 		return self:PostResults()
 	end
+	if LT.RollDone(night) then night.rolls[night.current] = {} end
 	local secs = math.max(LN.TIMER_MIN, math.min(LN.TIMER_MAX, SK.DB.settings.lootTimer or LN.TIMER))
 	if not LN:Start(night.e, night.current, secs) then return end
 	LT.winner = nil
@@ -1146,14 +1179,38 @@ function LT:RollFromMenu(itemID)
 	return true
 end
 
-function LT:PostResults()
-	if LT.chatQueue and #LT.chatQueue > 0 then return self:NextLine() end
+function LT:PostResults(auto)
+	if not auto and LT.chatQueue and #LT.chatQueue > 0 then return self:NextLine() end
 	local night = LT.night
 	if not night or not night.current then return end
 	local msgs = LN.ResultMessages(itemName(night.current), LT.rankRows or {}, function(g) return (nameOf(g)) end)
 	local lines = {}
 	for _, m in ipairs(msgs) do lines[#lines + 1] = { m } end
-	self:Say(lines)
+	self:Say(lines, auto)
+end
+
+-- v0.18.13 (owner: "post results should come automatically"): the roll
+-- timer ran out on its own (Stop posts them on the press already).
+function LT:TimeUp(itemID)
+	self:RollState(R:State() or R.Replay(R.New()), Compat.Now())
+	local night = LT.night
+	if night and night.current == itemID then self:PostResults(true) end
+	self:Refresh()
+end
+
+-- v0.18.13 (owner's Gargul window: Start, Stop, Clear, Award, Disenchant):
+-- Clear stops the roll, forgets its rolls and the picked item.
+function LT:Clear()
+	local night = LT.night
+	if not night then return end
+	if night.current then
+		LN:Stop(night.e)
+		night.rolls[night.current] = {}
+		SK.RollSync:Close()
+	end
+	LT.winner, LT.chatQueue = nil, {}
+	LN:Select(night.e, nil)
+	self:Refresh()
 end
 
 function LT:Award()
@@ -1162,6 +1219,7 @@ function LT:Award()
 	local rows, row = LT.rankRows or {}, nil
 	for _, r in ipairs(rows) do if r.guid == LT.winner then row = r end end
 	local how = LN.WinRecord(LT.winner, rows, function(g) return (nameOf(g)) end)
+	LN:Stop(night.e) -- v0.18.13: an Award ends a running roll
 	local e = self:Result(LN:Award(night.e, night.current, LT.winner, how))
 	if e then
 		local name = itemName(night.current)
@@ -1609,7 +1667,7 @@ function LT:RefreshNight(st, now)
 	local queued = LT.chatQueue and #LT.chatQueue or 0
 	self.startBtn:SetDisabled(cur == nil)
 	self.deBtn:SetDisabled(cur == nil)
-	self.startBtn:SetText(left and string.format("Stop (%d s)", math.ceil(left)) or "Start")
+	self.startBtn:SetText(LT.StartLabel(left, LT.RollDone(night)))
 	self.postBtn:SetDisabled(cur == nil and queued == 0)
 	self.postBtn:SetText(queued > 0 and string.format("Next chat line (%d)", queued) or "Post results")
 	self.rerollBtn:SetDisabled(cur == nil)
@@ -1639,7 +1697,7 @@ function LT:RefreshNight(st, now)
 	self.awardBtn:SetDisabled(LT.winner == nil)
 	self.awardBtn:SetText(LT.winner and ("Award to " .. (nameOf(LT.winner))) or "Award")
 	local waiting, timeUp = rs.waiting, rs.timeUp
-	self.rollNote:SetText((timeUp and Theme.Paint("good", "Time's up: Post results, then Award.  ") or "") ..
+	self.rollNote:SetText((timeUp and Theme.Paint("good", "Time's up: results posted; Award, or Start to roll again.  ") or "") ..
 		(#waiting > 0 and ("Waiting for: " .. table.concat(waiting, ", ")) or
 		"/roll = MS, /roll 99 = OS. Points count on MS rolls. A second roll doesn't count."))
 end
@@ -1799,4 +1857,4 @@ SK:On("LOOTNIGHT_SHOW", function()
 	SK.LootWindow:Open()
 	LT:Refresh()
 end)
-SK:On("LOOTNIGHT_TIMEUP", function() LT:Refresh() end)
+SK:On("LOOTNIGHT_TIMEUP", function(itemID) LT:TimeUp(itemID) end)

@@ -131,3 +131,173 @@ describe("v0.18.12 the loot window", function()
 		assert.equal(0, #SK.errors)
 	end)
 end)
+
+-- v0.18.13 (owner, 8 Dec, Gargul screenshot): "The re-roll button could be
+-- removed, honestly all that's needed is start and stop (start triggers a
+-- reroll if I click it after the rolling is done), post results should
+-- come automatically", Clear like Gargul's, "always have up on my screen".
+describe("v0.18.13 the loot window, Gargul's way", function()
+	local sent
+	local function ready()
+		local SK, W = setup()
+		SK.DB.officer[ME] = true
+		raidTonight(SK, W)
+		W.raid = { { name = "Pip", guid = ME }, { name = "Cat Nip", guid = CAT } }
+		sent = {}
+		_G.C_ChatInfo.SendChatMessage = function(text, kind) sent[#sent + 1] = { kind, text } end
+		assert.is_true(SK.LootNight:AltClick(DEATHBRINGER))
+		SK.DB.settings.lootTimer = 10
+		return SK, W, SK.LootWindow.frame
+	end
+	after_each(function() _G.C_ChatInfo.SendChatMessage = nil end)
+
+	local function said(pattern)
+		for _, s in ipairs(sent) do if s[2]:find(pattern) then return true end end
+		return false
+	end
+
+	it("Start's words: Start, Stop (n s), Re-roll once it's over", function()
+		local LT = setup().LootTab
+		assert.equal("Start", LT.StartLabel(nil, false))
+		assert.equal("Stop (8 s)", LT.StartLabel(7.2, false))
+		assert.equal("Re-roll", LT.StartLabel(nil, true))
+		assert.is_false(LT.RollDone(nil))
+		assert.is_false(LT.RollDone({ current = 1, timer = { i = 1 } }))
+		assert.is_false(LT.RollDone({ current = 2, timer = { i = 1, stopped = true } }))
+		assert.is_true(LT.RollDone({ current = 1, timer = { i = 1, stopped = true } }))
+	end)
+
+	it("no Post results or Re-roll buttons; Start, Clear, Award, Disenchant, Close", function()
+		local _, _, f = ready()
+		assert.is_nil(rawget(f, "post"))
+		assert.is_nil(rawget(f, "reroll"))
+		assert.is_truthy(rawget(f, "clear"))
+		assert.is_truthy(rawget(f, "close"))
+		assert.is_false(f.next:IsShown()) -- only while a chat line waits
+	end)
+
+	it("the results go to raid chat by themselves when the timer runs out", function()
+		local SK, W, f = ready()
+		f.start:GetScript("OnClick")(f.start)
+		assert.equal(2, #sent) -- the raid warning and who reserved it
+		W.fire("CHAT_MSG_SYSTEM", "Cat Nip rolls 70 (1-100)")
+		W.advance(11)
+		assert.equal(3, #sent)
+		assert.truthy(said("^Deathbringer: Cat Nip rolls 70"))
+		assert.equal("RE-ROLL", f.start.label:GetText())
+		assert.truthy(f.status:GetText():find("time's up", 1, true))
+		-- Stop posts them on the press, and not a second time when the timer would have run out.
+		f.start:GetScript("OnClick")(f.start) -- Re-roll
+		W.advance(2)
+		f.start:GetScript("OnClick")(f.start) -- Stop
+		local n = #sent
+		assert.truthy(sent[n][2]:find("nobody rolled", 1, true))
+		W.advance(20)
+		assert.equal(n, #sent)
+		assert.equal(0, #SK.errors)
+	end)
+
+	it("Start after the roll is over rolls again: the old rolls are gone", function()
+		local SK, W, f = ready()
+		local LT, LN = SK.LootTab, SK.LootNight
+		f.start:GetScript("OnClick")(f.start)
+		W.fire("CHAT_MSG_SYSTEM", "Cat Nip rolls 70 (1-100)")
+		W.fire("CHAT_MSG_SYSTEM", "Pip rolls 70 (1-100)")
+		W.advance(11)
+		SK.LootWindow:Refresh()
+		assert.equal(2, #f.list.items)
+		f.start:GetScript("OnClick")(f.start)
+		assert.is_truthy(LN.TimeLeft(LT.night, W.now))
+		SK.LootWindow:Refresh()
+		assert.equal(0, #f.list.items)
+		assert.truthy(sent[#sent - 1][2]:find("^Roll for Deathbringer"))
+		W.fire("CHAT_MSG_SYSTEM", "Pip rolls 30 (1-100)")
+		SK.LootWindow:Refresh()
+		assert.equal(1, #f.list.items)
+		assert.equal(ME, LT.winner)
+		assert.equal(0, #SK.errors)
+	end)
+
+	it("Clear stops the roll and forgets the item and its rolls", function()
+		local SK, W, f = ready()
+		local LT, LN = SK.LootTab, SK.LootNight
+		f.start:GetScript("OnClick")(f.start)
+		W.fire("CHAT_MSG_SYSTEM", "Cat Nip rolls 70 (1-100)")
+		f.clear:GetScript("OnClick")(f.clear)
+		assert.is_nil(LT.night.current)
+		assert.is_nil(LT.winner)
+		assert.is_nil(LN.TimeLeft(LT.night, W.now))
+		assert.equal(0, #f.list.items)
+		assert.is_true(f.start.disabled)
+		assert.is_true(f.clear.disabled)
+		W.advance(20)
+		assert.equal(2, #sent) -- nothing posted for a cleared roll
+		assert.equal(0, #SK.errors)
+	end)
+
+	it("Award ends a running roll, posts the winner and opens the trade (item in my bags)", function()
+		local SK, W, f = ready()
+		local LT, LN = SK.LootTab, SK.LootNight
+		f.start:GetScript("OnClick")(f.start)
+		W.fire("CHAT_MSG_SYSTEM", "Cat Nip rolls 70 (1-100)")
+		SK.LootWindow:Refresh()
+		f.award:GetScript("OnClick")(f.award)
+		assert.is_nil(LN.TimeLeft(LT.night, W.now))
+		assert.truthy(said("^Deathbringer goes to Cat Nip"))
+		local n = #sent
+		W.advance(20)
+		assert.equal(n, #sent) -- no results after the award
+		assert.equal(0, #SK.errors)
+	end)
+
+	it("an automatic line the game refuses waits for Next line, without opening the chat box", function()
+		local SK, W, f = ready()
+		f.start:GetScript("OnClick")(f.start)
+		SK.Compat.chat.autoBlocked = true
+		local opened = #W.chat
+		W.advance(11)
+		assert.equal(2, #sent)
+		assert.equal(opened, #W.chat)
+		SK.LootWindow:Refresh()
+		assert.is_true(f.next:IsShown())
+		assert.equal("NEXT LINE (1)", f.next.label:GetText())
+		f.next:GetScript("OnClick")(f.next)
+		assert.equal("open", W.chat[#W.chat][1])
+		assert.truthy(W.chat[#W.chat][2]:find("^/ra Deathbringer: nobody rolled"))
+		SK.LootWindow:Refresh()
+		assert.is_false(f.next:IsShown())
+		local told = false
+		for _, p in ipairs(W.prints) do if tostring(p):find("press Next line", 1, true) then told = true end end
+		assert.is_true(told)
+		SK.Compat.chat.autoBlocked = false
+	end)
+
+	it("it opens again after a reload if it was open; not once you close it", function()
+		local SK, W, f = ready()
+		assert.is_true(SK.DB.settings.lootWindowOpen)
+		-- Reload: the window frame is gone; OnLogin opens it again.
+		f:Hide()
+		SK.DB.settings.lootWindowOpen = true
+		SK.LootWindow:OnLogin()
+		W.advance(SK.LootWindow.REOPEN_DELAY + 1)
+		assert.is_true(f:IsShown())
+		SK.LootWindow:Close()
+		W.advance(1)
+		assert.is_false(f:IsShown())
+		assert.is_nil(SK.DB.settings.lootWindowOpen)
+		SK.LootWindow:OnLogin()
+		W.advance(SK.LootWindow.REOPEN_DELAY + 1)
+		assert.is_false(f:IsShown())
+		-- Esc hides it (OnHide): closed by you too.
+		SK.LootWindow:Open()
+		f:Hide(); f:GetScript("OnHide")(f)
+		assert.is_nil(SK.DB.settings.lootWindowOpen)
+		-- Logging out with it open keeps it for next time.
+		SK.LootWindow:Open()
+		W.fire("PLAYER_LOGOUT")
+		f:Hide(); f:GetScript("OnHide")(f)
+		assert.is_true(SK.DB.settings.lootWindowOpen)
+		SK.LootWindow.loggingOut = nil
+		assert.equal(0, #SK.errors)
+	end)
+end)

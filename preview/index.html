@@ -1469,7 +1469,7 @@ function lootWinShot() {
   y += sz.control + GAP;
   out += at(y, `<span class="dim small">Reserved by 4  ·  waiting for ${esc(M[9].name)}</span>`, `width:${inner}px;white-space:nowrap;overflow:hidden`);
   y += 18 + GAP;
-  out += at(y, `<div style="display:flex;gap:${sp.s}px">${btn("Stop (4 s)", "primary")}${btn("Post results")}${btn("Re-roll")}</div>`);
+  out += at(y, `<div style="display:flex;gap:${sp.s}px">${btn("Stop (4 s)", "primary", 'style="width:110px"')}${btn("Clear")}</div>`);
   y += sz.control + sp.s;
   out += list([{ key: "n", t: "Name", w: 130 }, { key: "s", t: "Type", w: 104 }, { key: "t", t: "Total", w: inner - 130 - 104 - sp.m, r: 1 }], rolls,
     (r, c) => {
