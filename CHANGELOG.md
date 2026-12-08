@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.15 (not released yet): a second run of the same raid
+## v0.18.15 (8 Dec 2026): a second run of the same raid
 
 - **Runs** (owner, 8 Dec: "There's a high chance we'll run two groups for
   barrows (10man) and other 10 mans going forward. We need the option to
