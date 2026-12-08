@@ -40,7 +40,8 @@ local DEFAULTS = {
 		lootPoints = "mine",                      -- v0.9.0 Points tab: mine or all
 		lootHistory = "all",                      -- v0.9.0 History tab: all, mine, hand or (v0.17.0) loot
 		lootTimer = 10,                           -- v0.17.0 Loot night roll timer, seconds
-		tradeTimers = true,                       -- v0.18.7 the officer's trade timers window
+		lootMaster = true,                        -- v0.18.10 loot master tools (Alt-click, popup entry, rules, trade timers, epic line)
+		lootAnnounce = true,                      -- v0.18.10 "Looted to my bags: [epic]" in raid chat (master looter)
 		rollBar = true,                           -- v0.17.0 show the roll window when an officer starts a roll-out
 		lootChatDirect = true,                    -- v0.17.0 send roll lines to raid chat on the button press (else typed in)
 		planner = { role = "A" },                 -- v0.13.0 roster planner: role chip, status, needs, signups
@@ -48,6 +49,8 @@ local DEFAULTS = {
 	officer = {},   -- [guid] = true: /sr officer turned the officer tools on for this character (v0.8.0)
 	raidRole = {},  -- [guid] = "TANK" | "HEALER" | "DPS", the role picked for raid sign-ups (v0.8.0)
 	lootNight = {}, -- [raid id] = the loot officer's night: kills, drops, rolls, wins (v0.9.0, local)
+	tradeSeen = {},   -- [itemID] = when the trade timers last saw it while you were master looter in a raid (v0.18.10, local)
+	tradeHidden = {}, -- [row key] = when its x was pressed on the trade timers (v0.18.10, local)
 	own = {},             -- [guid] = full profile of our own characters (never sent)
 	cooldownSpells = {},  -- [guid] = { [recipeID] = true } recipes with cooldowns
 	account = {},  -- [guid] = true for characters seen on this account

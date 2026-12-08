@@ -29,6 +29,12 @@ local function raidTonight(SK, W)
 	return e.id
 end
 
+-- v0.18.10: the trade timers read the bags only as master looter in a raid.
+local savedParty = _G.C_PartyInfo
+local function masterLooter(off)
+	_G.C_PartyInfo = setmetatable({ GetLootMethod = function() return off and 0 or 2, 0, nil end }, { __index = savedParty })
+end
+
 -- Bags: slot -> { id, text = the trade line or nil }.
 local function stubBags(bags)
 	_G.C_Container = {
@@ -46,6 +52,7 @@ local function stubBags(bags)
 end
 
 describe("v0.18.7 trade timers", function()
+	after_each(function() _G.C_PartyInfo = savedParty end)
 	after_each(function() _G.C_Container, _G.C_TooltipInfo, _G.InitiateTrade, _G.CheckInteractDistance = nil, nil, nil, nil end)
 
 	it("pure: reading the game's time, the words, the rows", function()
@@ -95,6 +102,7 @@ describe("v0.18.7 trade timers", function()
 		SK.DB.officer[ME] = true
 		local id = raidTonight(SK, W)
 		W.raid = { { name = "Pip", guid = ME }, { name = "Cat Nip", guid = CAT } }
+		masterLooter()
 		local night = LN:Night(id, true)
 		local owed = SK.Handout:Owe(night, DEATHBRINGER, CAT, "win")
 		stubBags({ [2] = { id = DEATHBRINGER, text = "for the next 1 hour 52 min." }, [4] = { id = SHARD, text = "for the next 9 min." } })
@@ -144,12 +152,14 @@ describe("v0.18.7 trade timers", function()
 		stubBags({ [2] = { id = DEATHBRINGER, text = "for the next 1 hour" } })
 		SK.TradeTimers:Scan()
 		assert.is_falsy(SK.TradeTimers.box and SK.TradeTimers.box:IsShown())
-		local SK2 = setup()
+		local SK2, W2 = setup()
 		SK2.DB.officer[ME] = true
-		SK2.DB.settings.tradeTimers = false
+		W2.raid = { { name = "Pip", guid = ME } }
+		masterLooter()
+		SK2.DB.settings.lootMaster = false
 		SK2.TradeTimers:Scan()
 		assert.is_falsy(SK2.TradeTimers.box and SK2.TradeTimers.box:IsShown())
-		SK2.DB.settings.tradeTimers = true
+		SK2.DB.settings.lootMaster = true
 		SK2.TradeTimers:Scan()
 		assert.is_true(SK2.TradeTimers.box:IsShown())
 	end)

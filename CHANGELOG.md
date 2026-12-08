@@ -1,5 +1,39 @@
 # Changelog
 
+## v0.18.10 (not released yet): loot master tools behind one switch, only as master looter in a raid, epic loot announced
+
+- **Loot master tools have one on/off switch** (owner, 8 Dec: "put the
+  loot master stuff in its own module to be able to toggle on or off until
+  we are finished"). Settings → Display → **Loot master tools (officers)**,
+  on by default. It covers Alt-click to roll, "Roll with Short Royalty" in
+  the game's master-loot popup, Hand out and loot rules, the trade timers
+  and the new epic announcement. Switched off, Loot night still reads rolls
+  and records wins, so reserves and points keep working. It replaces the
+  Trade timers switch.
+- **They only wake up as master looter in a raid group** (owner: the trade
+  timers "and other windows popped up during my strat ud run"). Before,
+  any group counted on the evening of a raid or UBRS group, so a 5-player
+  Stratholme party opened windows and could even add Stratholme drops to
+  UBRS's loot list. Now Alt-click and the popup entry do nothing (and say
+  nothing) unless you're the master looter in a raid. Loot night only reads
+  rolls and loot in a raid group (UBRS is a 10-player raid group).
+- **Trade timers: a × on each row** (owner: "some kind of button to hide
+  items already given out/not relevant"), and the bags are only read as
+  master looter in a raid. After the raid the window keeps just the items
+  it saw then, for 5 hours, so dungeon loot never shows.
+- **Why a chat line was typed in** (owner: "I had to click enter for it to
+  post in chat"). When a line can't be sent and is typed into the chat box
+  instead, chat now says why, once per reason. `/sr debug` shows it on the
+  new "Chat lines" line. **Remind in raid chat** now sends like the roll
+  lines (it used to always type in).
+- **Epics you loot are announced** (owner: "Can the addon announce when I
+  pick up epics to my bag in raid?"). As master looter in a raid, epic or
+  better loot that lands in your bags goes in raid chat as one line:
+  "Looted to my bags: [item], [item]". Loot → Rules → Rolling →
+  **Announce epics I loot**. It's sent without a button press, so the game
+  may refuse it: then chat says so once, and your button lines aren't
+  affected.
+
 ## v0.18.9 (7 Dec 2026): trade timers read the right hours
 
 - **Trade timers read 1 hour or more too long** (owner, 7 Dec: the window

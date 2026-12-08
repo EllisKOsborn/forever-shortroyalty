@@ -10,8 +10,15 @@
 --     bags (bind on equip: no time limit).
 -- Each row says who it's for when Hand out knows; clicking it opens the
 -- trade (HO:Give). It shows by itself when there's something to list,
--- officers only; the x hides it until something new arrives. Settings →
--- Display → "Trade timers". Nothing here is sent to anyone.
+-- officers only; the x hides it until something new arrives. Nothing here
+-- is sent to anyone.
+-- v0.18.10 (owner, 8 Dec, after a Stratholme party: it "popped up during
+-- my strat ud run"; "some kind of button to hide items already given
+-- out/not relevant"): part of the loot master tools (SK.LootMaster, one
+-- switch in Settings → Display). It reads the bags only as master looter
+-- in a raid; afterwards it keeps listing just the items it saw then
+-- (SK.DB.tradeSeen, for TT.KEEP_FOR), so dungeon loot never shows. Each
+-- row has its own x (SK.DB.tradeHidden, by bag, slot and item).
 local _, SK = ...
 
 local TT = SK:NewModule("TradeTimers")
@@ -24,6 +31,7 @@ TT.SCAN_EVERY = 60       -- read the bags again at least this often (seconds)
 TT.TICK = 15             -- redraw the times this often
 TT.SCAN_DELAY = 2        -- after the bags change
 TT.SOON = 20 * 60        -- under 20 minutes left: shown in the alert colour
+TT.KEEP_FOR = 5 * 3600   -- seen / hidden items are forgotten after this (trades last up to 4 hours)
 
 TT.found = {}            -- last scan: { { bag, slot, itemID, left } }
 TT.scanAt = nil
@@ -47,9 +55,17 @@ end
 -- out list (or nil). Each found item takes the first owed entry for the
 -- same item (not given yet); owed entries put in my bags by master loot
 -- (e.bag) without a timer follow. Timed rows shortest first.
--- Row = { itemID, left = seconds or nil, entry = owed entry or nil }.
-function TT.Rows(found, elapsed, give)
+-- Row = { itemID, left = seconds or nil, entry = owed entry or nil, key }.
+-- v0.18.10: opt.keep = { [itemID] = … } lists only those bag items (nil =
+-- all; owed items always show); opt.hidden = { [key] = … } leaves rows out.
+function TT.RowKey(f, entry)
+	if f then return string.format("%s:%s:%d", tostring(f.bag), tostring(f.slot), f.itemID) end
+	return string.format("o:%s:%d", tostring(entry.at or 0), entry.i)
+end
+
+function TT.Rows(found, elapsed, give, opt)
 	local rows, used = {}, {}
+	local keep, hidden = opt and opt.keep, opt and opt.hidden or {}
 	for _, f in ipairs(found or {}) do
 		local entry
 		for _, e in ipairs(give or {}) do
@@ -57,7 +73,10 @@ function TT.Rows(found, elapsed, give)
 		end
 		if entry then used[entry] = true end
 		local left = f.left and math.max(0, f.left - (elapsed or 0)) or nil
-		if left == nil or left > 0 then rows[#rows + 1] = { itemID = f.itemID, left = left, timed = f.left ~= nil, entry = entry } end
+		local key = TT.RowKey(f)
+		if (left == nil or left > 0) and not hidden[key] and (entry or not keep or keep[f.itemID]) then
+			rows[#rows + 1] = { itemID = f.itemID, left = left, timed = f.left ~= nil, entry = entry, key = key }
+		end
 	end
 	table.sort(rows, function(a, b)
 		if a.timed ~= b.timed then return a.timed end
@@ -65,9 +84,23 @@ function TT.Rows(found, elapsed, give)
 		return a.itemID < b.itemID
 	end)
 	for _, e in ipairs(give or {}) do
-		if e.bag and not e.done and not used[e] then rows[#rows + 1] = { itemID = e.i, entry = e } end
+		local key = not used[e] and TT.RowKey(nil, e)
+		if e.bag and not e.done and key and not hidden[key] then rows[#rows + 1] = { itemID = e.i, entry = e, key = key } end
 	end
 	return rows
+end
+
+-- Forgets entries older than `age` seconds ({ [k] = when }).
+function TT.Prune(t, now, age)
+	for k, at in pairs(t or {}) do
+		if type(at) ~= "number" or now - at > age then t[k] = nil end
+	end
+end
+
+function TT.Count(t)
+	local n = 0
+	for _ in pairs(t or {}) do n = n + 1 end
+	return n
 end
 
 -- Identifies the list (so the x hides it until something new arrives).
@@ -82,7 +115,7 @@ end
 -- Reading the bags
 ---------------------------------------------------------------------------
 local function enabled()
-	return SK.DB and SK.DB.settings.tradeTimers ~= false and SK.RaidBoard.OfficerView()
+	return SK.DB and SK.LootMaster.On() and SK.RaidBoard.OfficerView()
 end
 
 local function night()
@@ -90,10 +123,30 @@ local function night()
 	return n
 end
 
+local function owedInBags(n)
+	for _, e in ipairs(n and n.give or {}) do
+		if e.bag and not e.done then return true end
+	end
+	return false
+end
+
 function TT:Scan()
 	if not enabled() then return self:HideBox() end
+	local now = Compat.Now()
+	TT.Prune(SK.DB.tradeSeen, now, TT.KEEP_FOR)
+	TT.Prune(SK.DB.tradeHidden, now, TT.KEEP_FOR)
+	local active = SK.LootMaster.Active()
+	-- Not master looter in a raid, and nothing from one to finish: don't
+	-- even read the bags.
+	if not active and not next(SK.DB.tradeSeen) and not owedInBags(night()) then
+		self.found, self.scanAt = {}, now
+		return self:HideBox()
+	end
 	local found, why = Compat.BagTradeTimes()
-	self.found, self.scanAt = found, Compat.Now()
+	if active then
+		for _, f in ipairs(found) do SK.DB.tradeSeen[f.itemID] = now end
+	end
+	self.found, self.scanAt = found, now
 	self.stats.scans, self.stats.lastCount, self.stats.lastWhy = self.stats.scans + 1, #found, why
 	self:Update()
 end
@@ -106,7 +159,8 @@ function TT:Update()
 	if not enabled() then return self:HideBox() end
 	local n = night()
 	local now = Compat.Now()
-	self.rows = TT.Rows(self.found, self.scanAt and (now - self.scanAt) or 0, n and n.give)
+	self.rows = TT.Rows(self.found, self.scanAt and (now - self.scanAt) or 0, n and n.give, {
+		keep = not SK.LootMaster.Active() and SK.DB.tradeSeen or nil, hidden = SK.DB.tradeHidden })
 	if #self.rows == 0 then return self:HideBox() end
 	local key = TT.Key(self.rows)
 	if self.dismissed and self.dismissed == key then return self:HideBox() end
@@ -171,8 +225,18 @@ local function line(f, i)
 	b.who = Theme.Text(b, "small", "dim")
 	b.who:SetPoint("LEFT", b.item, "RIGHT", SP.s, 0)
 	b.who:SetWordWrap(false)
+	-- v0.18.10: this row's own x (given out some other way, or not ours to hand out).
+	b.hide = W.CloseButton(b, function() TT:HideRow(b.row) end)
+	b.hide:SetSize(S.row, S.row)
+	b.hide:SetPoint("RIGHT")
+	b.hide:SetScript("OnEnter", function(btn)
+		GameTooltip:SetOwner(btn, "ANCHOR_TOP")
+		GameTooltip:SetText("Hide this item", Theme.RGB("text"))
+		Theme.TipLine(GameTooltip, "Given out already, or not one to hand out.", "dim")
+		GameTooltip:Show()
+	end)
 	b.time = Theme.Text(b, "small", "dim")
-	b.time:SetPoint("RIGHT")
+	b.time:SetPoint("RIGHT", b.hide, "LEFT", -SP.xs, 0)
 	b.time:SetJustifyH("RIGHT")
 	b:SetScript("OnClick", function(btn) TT:Click(btn.row) end)
 	b:SetScript("OnEnter", function(btn)
@@ -202,7 +266,7 @@ function TT:Draw()
 			b.who:SetText(forText(r))
 			b.time:SetText(Theme.Paint(r.left and r.left < TT.SOON and "spark" or "dim", TT.TimeText(r.left)))
 			b:Show()
-			width = math.max(width, SP.m * 2 + W.TextWidth(b.item) + SP.s + W.TextWidth(b.who) + SP.l + W.TextWidth(b.time))
+			width = math.max(width, SP.m * 2 + W.TextWidth(b.item) + SP.s + W.TextWidth(b.who) + SP.l + W.TextWidth(b.time) + SP.xs + S.row)
 		elseif f.lines[i] then
 			f.lines[i].row = nil
 			f.lines[i]:Hide()
@@ -222,7 +286,7 @@ function TT:Draw()
 	for i = 1, shown do
 		local b = f.lines[i]
 		-- What's left for the item's name after "for Name" and the time.
-		local room = width - SP.m * 2 - SP.s - W.TextWidth(b.who) - SP.l - W.TextWidth(b.time)
+		local room = width - SP.m * 2 - SP.s - W.TextWidth(b.who) - SP.l - W.TextWidth(b.time) - SP.xs - S.row
 		b.item:SetWidth(math.max(40, math.min(W.TextWidth(b.item), room)))
 	end
 	f:SetSize(width, math.max(S.tradeBox[2], SP.s * 2 + S.row + rowsH))
@@ -242,6 +306,12 @@ function TT:Click(r)
 	if not n then return end
 	SK.Handout:Give(n, r.entry)
 	if SK.Handout.last then SK:Print("%s", SK.Handout.last) end
+end
+
+function TT:HideRow(r)
+	if not r or not r.key then return end
+	SK.DB.tradeHidden[r.key] = Compat.Now()
+	self:Update()
 end
 
 function TT:Dismiss()

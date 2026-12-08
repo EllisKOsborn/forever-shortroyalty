@@ -1007,26 +1007,86 @@ end
 -- once this session (ADDON_ACTION_BLOCKED / FORBIDDEN naming it); then
 -- the caller types the line into the chat box instead (OpenChat).
 -- Returns true if handed to the game.
-Compat.chat = { sent = 0, failed = 0, blocked = false }
-function Compat.SendChat(text, kind, target)
-	if type(text) ~= "string" or text == "" or #text > 255 or text:find("[%c]") then return false end
-	if Compat.chat.blocked or Compat.InChatLockdown() then return false end
+-- v0.18.10: auto = sent without a button press (the epic announcement):
+-- the game refusing one of those (autoBlocked) never stops the button
+-- lines. chat.lastWhy = why the last line wasn't handed to the game, in
+-- words (the owner, 8 Dec: "I had to click enter for it to post"; shown
+-- in /sr debug and once in chat).
+Compat.chat = { sent = 0, failed = 0, blocked = false, autoBlocked = false, lastWhy = nil, lastAuto = false }
+local function refuse(why)
+	Compat.chat.lastWhy = why
+	return false
+end
+function Compat.SendChat(text, kind, target, auto)
+	local c = Compat.chat
+	if type(text) ~= "string" or text == "" or #text > 255 or text:find("[%c]") then return refuse("line too long or empty") end
+	if auto and c.autoBlocked then return refuse("the game blocked an automatic line earlier this session") end
+	if c.blocked then return refuse("the game blocked a chat line earlier this session") end
+	if Compat.InChatLockdown() then return refuse("chat lockdown (a boss fight)") end
 	local fn = has("C_ChatInfo", "SendChatMessage") and C_ChatInfo.SendChatMessage or SendChatMessage
-	if type(fn) ~= "function" then return false end
+	if type(fn) ~= "function" then return refuse("the game has no chat function for addons") end
 	-- v0.17.0: a whisper names its target (Gargul's "not in range" note).
-	if kind == "WHISPER" and (type(target) ~= "string" or target == "" or #target > 60 or target:find("[%c|]")) then return false end
-	local ok = pcall(fn, text, kind, nil, kind == "WHISPER" and target or nil)
-	if ok then Compat.chat.sent = Compat.chat.sent + 1 else Compat.chat.failed = Compat.chat.failed + 1 end
+	if kind == "WHISPER" and (type(target) ~= "string" or target == "" or #target > 60 or target:find("[%c|]")) then
+		return refuse("no one to whisper")
+	end
+	c.lastAuto = auto and true or false
+	local ok, err = pcall(fn, text, kind, nil, kind == "WHISPER" and target or nil)
+	if ok then
+		c.sent = c.sent + 1
+		c.lastWhy = nil
+	else
+		c.failed = c.failed + 1
+		c.lastWhy = "game error: " .. tostring(err):sub(1, 120)
+	end
 	return ok
 end
 
 -- Called with the blocked function's name (from the events below).
+-- Returns "auto" when the line refused was an automatic one.
 function Compat.ChatBlocked(fnName)
 	if type(fnName) == "string" and fnName:find("SendChatMessage", 1, true) then
+		if Compat.chat.lastAuto then
+			Compat.chat.autoBlocked = true
+			Compat.chat.lastWhy = "the game blocked an automatic line"
+			return "auto"
+		end
 		Compat.chat.blocked = true
+		Compat.chat.lastWhy = "the game blocked the line"
 		return true
 	end
 	return false
+end
+
+-- v0.18.10: the game's "You receive loot: [item]." (and "…x2.", "You
+-- receive item: …") → link, itemID; nil for anything else (other players'
+-- loot, secret messages, a link that isn't a plain item link). Patterns
+-- come from the client's own LOOT_ITEM_* texts, so they follow its language.
+local SELF_LOOT_KEYS = { "LOOT_ITEM_SELF", "LOOT_ITEM_SELF_MULTIPLE", "LOOT_ITEM_PUSHED_SELF", "LOOT_ITEM_PUSHED_SELF_MULTIPLE" }
+local selfLootPats
+local function lootPattern(s)
+	if type(s) ~= "string" or not s:find("%s", 1, true) then return nil end
+	local escaped = s:gsub("([%^%$%(%)%.%[%]%*%+%-%?%%])", "%%%1")
+	escaped = escaped:gsub("%%%%s", "(.+)", 1):gsub("%%%%d", "%%d+")
+	return "^" .. escaped .. "$"
+end
+function Compat.SelfLoot(msg)
+	if type(msg) ~= "string" or Compat.IsSecret(msg) or #msg > 400 then return nil end
+	if not selfLootPats then
+		selfLootPats = {}
+		for _, key in ipairs(SELF_LOOT_KEYS) do
+			local pat = lootPattern(rawget(_G, key))
+			if pat then selfLootPats[#selfLootPats + 1] = pat end
+		end
+	end
+	for _, pat in ipairs(selfLootPats) do
+		local link = msg:match(pat)
+		-- Only a whole, ordinary item link goes back into chat ("…x2." also
+		-- fits the single pattern, with "x2" stuck on: the next one takes it).
+		local ok = link and link:match("^|c[%w:]+|Hitem:[%-%d:]+|h%[[^|%]]+%]|h|r$")
+		local id = ok and tonumber(link:match("|Hitem:(%d+)"))
+		if id then return link, id end
+	end
+	return nil
 end
 
 -- v0.17.0: fn(itemID) when an item is Alt-clicked (no Shift or Ctrl) in

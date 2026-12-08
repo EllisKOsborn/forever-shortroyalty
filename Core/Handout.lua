@@ -329,7 +329,8 @@ end
 -- what they cover. An item someone reserved tonight is never handed out
 -- by a rule: it's rolled for.
 function HO:OnLootOpened()
-	if not Board.OfficerView() then return end
+	-- v0.18.10: only as master looter in a raid, tools switched on.
+	if not SK.LootMaster.Active() then return end
 	local rules = HO.Rules()
 	if not rules.on or HO.Mode(Compat.MasterLoot()) ~= "master" then return end
 	local ev, night = LN:Current(true)

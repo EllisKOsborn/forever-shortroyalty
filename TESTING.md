@@ -617,3 +617,22 @@ addon read.
      item: the window's time matches the tooltip's (never over 4 h). Then
      `/sr debug`: the line "Trade time, the game's words" shows the
      tooltip's text and "read as …" with the same time.
+
+## v0.18.10 Loot master tools
+
+157. [ ] In a 5-player dungeon party on the evening of a raid or UBRS
+     group: no trade timers, no Loot page opening on Alt-click, nothing
+     learned into the loot lists.
+158. [ ] In the raid, as master looter: Alt-click and the popup's "Roll with
+     Short Royalty" work as before. Not master looter: Alt-click does
+     nothing. `/sr debug` "Loot master tools" says active yes / why not.
+159. [ ] Settings → Display → Loot master tools off: no trade timers, no
+     Hand out button, no popup entry; Start, rolls and Award still work.
+160. [ ] Trade timers: the × on a row hides just that item (until /reload
+     or 5 hours). After leaving the raid, new dungeon loot doesn't show.
+161. [ ] Press Start: if a line is typed into the chat box instead of
+     sent, chat says why. Send the `/sr debug` "Chat lines" and "Roll-outs"
+     lines.
+162. [ ] As master looter in a raid, loot an epic to your own bags: raid
+     chat shows "Looted to my bags: [item]" (or chat says once why it
+     couldn't be posted).

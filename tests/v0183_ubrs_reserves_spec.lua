@@ -160,17 +160,18 @@ describe("v0.18.3 UBRS: the officer's loot night", function()
 		runNight()
 	end)
 
-	it("works in a 5-player party too (not converted to a raid)", function()
+	-- v0.18.10 (owner, 8 Dec: windows popped up in a Stratholme party on
+	-- the evening of a UBRS group): a 5-player party isn't Loot night any
+	-- more. UBRS is a 10-player raid group.
+	it("not in a 5-player party: no rolls read, no drops learned", function()
 		party({ "Bob Stout", "Cat Nip" })
 		assert.equal("party", SK.Compat.GroupState())
-		assert.is_true(LN.Active())
+		assert.is_false(LN.Active())
 		local members = LN.GroupMembers()
 		assert.equal(3, #members)
 		assert.equal(ME, members[1].guid)
-		runNight()
-		-- The lock's bench check sees the party as in the group.
-		local night = LN:Night(id)
-		assert.is_true(night.seen[CAT])
+		LN:OnLootOpened()
+		assert.is_nil(LN:Night(id))
 	end)
 end)
 

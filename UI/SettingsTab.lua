@@ -152,10 +152,12 @@ function Settings:Build(page)
 			s.rollBar = v
 			if not v then SK.RollBar:HideBar() end
 		end)
-	display:AddSwitch("Trade timers (officers)", "Loot in your bags still to trade, and how long is left.",
-		function() return s.tradeTimers ~= false end, function(v)
-			s.tradeTimers = v
+	-- v0.18.10: one switch for the master looter's helpers (SK.LootMaster).
+	display:AddSwitch("Loot master tools (officers)", "Master looter in a raid: Alt-click, trade timers.",
+		function() return s.lootMaster ~= false end, function(v)
+			s.lootMaster = v
 			if v then SK.TradeTimers:Scan() else SK.TradeTimers:HideBox() end
+			if SK.LootTab and SK.LootTab.page and SK.LootTab.page:IsShown() then SK.LootTab:Refresh() end
 		end)
 	display:Finish()
 	self.display = display

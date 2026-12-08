@@ -742,8 +742,12 @@ function LT:Build(page)
 	self.rollCard:AddSwitch("Send chat lines", "Off: typed into the chat box for you to press Enter.",
 		function() return SK.DB.settings.lootChatDirect ~= false end,
 		function(v) SK.DB.settings.lootChatDirect = v and true or false end)
+	-- v0.18.10: the master looter's epic line (SK.LootMaster).
+	self.rollCard:AddSwitch("Announce epics I loot", "Master looter: raid chat line for epics you loot.",
+		function() return SK.DB.settings.lootAnnounce ~= false end,
+		function(v) SK.DB.settings.lootAnnounce = v and true or false end)
 	self.rollCard:Finish()
-	self.rollCard:SetNote("/roll = MS, /roll 99 = OS. Points count on MS rolls. Order: MS + reserve, MS, OS + reserve, OS.")
+	self.rollCard:SetNote("/roll = MS, /roll 99 = OS. Points count on MS rolls.")
 	local ll = label(ru, "Add an item to a raid's loot list")
 	ll:SetPoint("TOPLEFT", 0, lootY)
 	self.lootRaidMenu = W.Menu(ru, {
@@ -1067,10 +1071,25 @@ function LT:Say(lines)
 				local wasBlocked = Compat.chat.blocked
 				sent = Compat.SendChat(l[1], kind) and not (Compat.chat.blocked and not wasBlocked)
 			end
-			if not sent then LT.chatQueue[#LT.chatQueue + 1] = slash .. l[1] end
+			if not sent then
+				if #LT.chatQueue == 0 then
+					LT:TypedIn(direct and (Compat.chat.lastWhy or "the game refused it") or "Send chat lines is off (Loot > Rules)")
+				end
+				LT.chatQueue[#LT.chatQueue + 1] = slash .. l[1]
+			end
 		end
 	end
 	self:NextLine()
+end
+
+-- v0.18.10 (owner, 8 Dec: "I had to click enter for it to post in chat"):
+-- say why, once per reason each session, and keep it for /sr debug.
+LT.typedIn, LT.typedTold = 0, {}
+function LT:TypedIn(why)
+	LT.typedIn, LT.typedWhy = LT.typedIn + 1, why
+	if LT.typedTold[why] then return end
+	LT.typedTold[why] = true
+	SK:Print("Chat line typed in for you to press Enter: %s.", why)
 end
 
 function LT:NextLine()
@@ -1235,9 +1254,10 @@ function LT:CopyLoot()
 	end))
 end
 
+-- v0.18.10: sent like the roll lines (it was always typed in).
 function LT:RemindRaid()
 	local text = SK.ReserveReminder.RaidChatText(LT.noReserve or {})
-	if text then Compat.OpenChat("/ra " .. text) end
+	if text then self:Say({ { text } }) end
 end
 
 function LT:Reroll()
@@ -1457,7 +1477,9 @@ function LT:RefreshNight(st, now)
 	LT.night = night
 	local store = R:Get()
 	local endMode = LT.endMode and night ~= nil
-	local giveMode = LT.giveMode and night ~= nil and not endMode
+	-- v0.18.10: Hand out belongs to the loot master tools (SK.LootMaster).
+	local lmOn = SK.LootMaster.On()
+	local giveMode = LT.giveMode and lmOn and night ~= nil and not endMode
 	for _, f in ipairs({ self.dropList, self.addBox, self.addBtn, self.checkHead, self.check, self.checkHover,
 		self.remindBtn, self.curTitle, self.curSub, self.startBtn,
 		self.postBtn, self.awardBtn, self.rerollBtn, self.rollList, self.rollNote, self.deBtn }) do
@@ -1467,7 +1489,7 @@ function LT:RefreshNight(st, now)
 	self.giveView:SetShown(giveMode)
 	self.lockBtn:SetShown(night ~= nil)
 	self.endBtn:SetShown(night ~= nil)
-	self.handBtn:SetShown(night ~= nil)
+	self.handBtn:SetShown(night ~= nil and lmOn)
 	if not night then
 		self.nightLine:SetText("No raid tonight. A loot night starts with a raid on the Raids page, from 3 hours before its start.")
 		return

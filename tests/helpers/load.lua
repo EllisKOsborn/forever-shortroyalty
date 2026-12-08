@@ -17,7 +17,7 @@ local FILES = {
 	"Core/RaidGroups.lua", "Core/Absences.lua", "Core/RaidAssign.lua", "Core/Attendance.lua",
 	"Core/OfficerDir.lua",
 	"Core/RosterPlan.lua", "Core/Promotion.lua",
-	"Core/Reserves.lua", "Core/LootNight.lua", "Core/Handout.lua",
+	"Core/Reserves.lua", "Core/LootNight.lua", "Core/Handout.lua", "Core/LootMaster.lua",
 	"Data/Professions.lua", "Data/Recipes.lua", "Data/Attunements.lua", "Data/Factions.lua", "Data/Enchants.lua", "Data/Words.lua",
 	"Data/Roles.lua", "Data/Loot.lua",
 	"Collect/Character.lua", "Collect/Talents.lua", "Collect/Professions.lua",

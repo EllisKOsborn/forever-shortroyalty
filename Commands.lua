@@ -517,6 +517,15 @@ function Commands.ReserveLines()
 		"master-loot popup entry (v0.18.6): %s",
 		chat.sent or 0, chat.failed or 0, yesno(chat.blocked), SK.DB.settings.lootChatDirect ~= false and "send" or "type in",
 		yesno(Compat.altClickHooked), yesno(Compat.lootMenuHooked))
+	-- v0.18.10: why lines were typed in, and the loot master switch.
+	add("Chat lines (v0.18.10): last not sent because: %s; automatic lines blocked: %s; typed in this session: %d (last why: %s)",
+		tostring(chat.lastWhy or "nothing refused"), yesno(chat.autoBlocked), SK.LootTab and SK.LootTab.typedIn or 0,
+		tostring(SK.LootTab and SK.LootTab.typedWhy or "none"))
+	local lm = SK.LootMaster
+	add("Loot master tools (v0.18.10): switch %s, active now: %s%s; epic line: %s, loot lines read %d, epics %d, posted %d, " ..
+		"not posted %d (last: %s)", lm.On() and "on" or "off", yesno(lm.Active()), lm.Why() and (" (" .. lm.Why() .. ")") or "",
+		SK.DB.settings.lootAnnounce ~= false and "on" or "off", lm.stats.seen, lm.stats.epics, lm.stats.sent, lm.stats.failed,
+		tostring(lm.stats.lastWhy or "none"))
 	add("Last Alt-click not taken (v0.18.7): %s", tostring(SK.LootNight.lastAltWhy or "none"))
 	-- v0.17.0 steps 2 and 3: the roll window message and handing loot out.
 	local ro, ho, calls = SK.RollSync.stats, Compat.handout, Compat.HandoutCalls()
@@ -529,8 +538,8 @@ function Commands.ReserveLines()
 		yesno(ml.me), tostring(ml.method or "?"), yesno(calls.roll), yesno(calls.masterLoot), yesno(calls.trade), yesno(calls.range),
 		ho.rolls, ho.given, ho.giveFailed, ho.trades, ho.putIn, ho.putFailed, SK.Handout.Rules().on and "on" or "off")
 	local tt = SK.TradeTimers
-	add("Trade timers (v0.18.7): switch %s, bag reads %d, items with a trade time at the last read %d%s, chat sent %d / failed %d%s",
-		SK.DB.settings.tradeTimers ~= false and "on" or "off", tt.stats.scans, tt.stats.lastCount,
+	add("Trade timers (v0.18.7): kept from raids %d, hidden %d, bag reads %d, items with a trade time at the last read %d%s, " ..
+		"chat sent %d / failed %d%s", tt.Count(SK.DB.tradeSeen), tt.Count(SK.DB.tradeHidden), tt.stats.scans, tt.stats.lastCount,
 		tt.stats.lastWhy and (" (" .. tt.stats.lastWhy .. ")") or "", SK.Compat.chat.sent, SK.Compat.chat.failed,
 		SK.Compat.chat.blocked and ", chat BLOCKED by the game this session" or "")
 	if Compat.lastTradeText then

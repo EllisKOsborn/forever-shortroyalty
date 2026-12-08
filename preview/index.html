@@ -293,6 +293,7 @@
   .tradebox .edge { position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent); }
   .tradebox .trow { display: flex; align-items: center; gap: 8px; height: 22px; white-space: nowrap; }
   .tradebox .trow .tl { margin-left: auto; padding-left: 16px; }
+  .tradebox .trow .tx { width: 22px; text-align: center; }
   .flightbox.remind .edge { background: var(--spark); }
   .flightbox.remind.calm .edge { background: var(--accent); }
   .flightbox.remind.calm .fi { color: var(--accent); }
@@ -930,7 +931,7 @@ function settings() {
       { name: "Window width", desc: "Room for names. After a reload.", ctl: widthMenu }, { name: "Window size", ctl: slider }, { name: "Minimap button", ctl: sw("minimap") }, { name: "Reduce motion", desc: "No window, tab or sync animations.", ctl: sw("reduce") },
       { name: "Short Words on flights", desc: "A small box offers a game on flight paths.", ctl: sw("flight") },
       { name: "Roll window in raids", desc: "MS, OS and Pass when an officer starts a roll.", ctl: sw("rollbar") },
-      { name: "Trade timers (officers)", desc: "Loot in your bags still to trade, and how long is left.", ctl: sw("trade") }],
+      { name: "Loot master tools (officers)", desc: "Master looter in a raid: Alt-click, trade timers.", ctl: sw("trade") }],
       `left:${x2}px;top:${t0}px;width:${W}px`);
 }
 
@@ -1274,8 +1275,9 @@ function loot() {
         { name: "Cap", desc: "None: points keep growing until you win.", ctl: '<span class="dim">None</span>' }], `left:${x2}px;top:${r0}px;width:${Wd}px`,
         "Changes count from now on, never backwards.")
       + setCard("Rolling", [{ name: "Roll timer", desc: "Seconds to roll after Start.", ctl: step(10) },
-        { name: "Send chat lines", desc: "Off: typed into the chat box for you to press Enter.", ctl: '<span class="sw on"></span>' }], `left:${x2}px;top:${r0 + 214}px;width:${Wd}px`,
-        "/roll = MS, /roll 99 = OS. Points count on MS rolls. Order: MS + reserve, MS, OS + reserve, OS.")
+        { name: "Send chat lines", desc: "Off: typed into the chat box for you to press Enter.", ctl: '<span class="sw on"></span>' },
+        { name: "Announce epics I loot", desc: "Master looter: raid chat line for epics you loot.", ctl: '<span class="sw on"></span>' }], `left:${x2}px;top:${r0 + 214}px;width:${Wd}px`,
+        "/roll = MS, /roll 99 = OS. Points count on MS rolls.")
       + `<div class="abs dim" style="left:0;top:${r0 + 214}px;font-size:12px">Add an item to a raid's loot list</div>`
       + menu("Barrow Deeps", `left:0;top:${r0 + 234}px;width:${Wd}px`)
       + `<div class="search" style="position:absolute;left:0;top:${r0 + 270}px;width:${Wd - 78}px"><input placeholder="Item link or ID"></div>${btn("Add", "", `style="position:absolute;left:${Wd - 70}px;top:${r0 + 270}px;width:70px"`)}`
@@ -1445,7 +1447,7 @@ function rollBarShot() {
 }
 // v0.18.7 the officer's trade timers (loot in the bags still to trade).
 function tradeShot() {
-  const row = (i, who, t, soon) => `<div class="trow"><span style="color:#a335ee">${esc(LOOT[i][0])}</span><span class="dim small">${who}</span><span class="tl small ${soon ? "spark" : "dim"}">${t}</span></div>`;
+  const row = (i, who, t, soon) => `<div class="trow"><span style="color:#a335ee">${esc(LOOT[i][0])}</span><span class="dim small">${who}</span><span class="tl small ${soon ? "spark" : "dim"}">${t}</span><span class="dim small tx">\u00d7</span></div>`;
   return `<div class="flightshot rollshot"><div><div class="cap">Loot in your bags (officers); click a row to open the trade</div>
     <div class="tradebox"><i class="edge"></i><div style="display:flex;justify-content:space-between;height:22px;align-items:center"><span>Trade timers</span><span class="dim">\u00d7</span></div>
     ${row(2, "for Fizzwick", "14 min", true)}${row(0, "for Tinkerbolt", "1 h 38 min")}${row(5, "not handed out", "1 h 52 min")}${row(1, "for Sprocket", "no time limit")}</div></div></div>`;

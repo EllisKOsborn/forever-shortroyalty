@@ -275,8 +275,11 @@ function LN:Night(raidID, create)
 end
 
 -- v0.18.3: any group, not just a raid group (a UBRS run may be a party).
+-- v0.18.10: a raid group again (owner, 8 Dec: windows popped up in a
+-- Stratholme party the evening of a UBRS group, and Stratholme drops were
+-- learned into UBRS's loot list). UBRS is a 10-player raid group.
 function LN.Active()
-	return Board.OfficerView() and Compat.GroupState() ~= "none"
+	return Board.OfficerView() and Compat.GroupState() == "raid"
 end
 
 -- v0.18.3: who's in the group: { { guid, name } } (raid, else you and the
@@ -448,12 +451,17 @@ end
 -- tonight's Loot night rolls for it. Returns true if it was taken.
 -- v0.18.7: fromHook = a real Alt-click: say why when it isn't taken, and a
 -- lead rank who is master looter gets the officer tools switched on.
+-- v0.18.10: a real Alt-click only counts for a master looter in a raid
+-- with the loot master tools on (SK.LootMaster); anywhere else it does
+-- nothing and says nothing.
 function LN:AltClick(itemID, fromHook)
 	if not R.IsItem(itemID) then return false end
+	if fromHook and not (SK.LootMaster.On() and Compat.GroupState() == "raid") then return false end
 	local ev = LN.Tonight(Board:Get(), Compat.Now())
 	if fromHook then
 		local me, isLead = Compat.PlayerGUID(), Board.IsLeadSelf()
 		local ml = Compat.MasterLoot().me
+		if not ml then return false end
 		if me and isLead and ml and not Board.OfficerView() then
 			SK.DB.officer[me] = true
 			SK:Print("Officer tools are on for this character (the same as /sr officer).")
@@ -498,7 +506,7 @@ end
 function LN:OnLogin()
 	Compat.OnItemAltClick(function(itemID) LN:AltClick(itemID, true) end)
 	Compat.OnMasterLootMenu(function(add, itemID)
-		if not R.IsItem(itemID) then return end
+		if not R.IsItem(itemID) or not SK.LootMaster.On() or Compat.GroupState() ~= "raid" then return end
 		local now = Compat.Now()
 		local ev = LN.Tonight(Board:Get(), now)
 		local night = ev and LN:Night(ev.id, false)
@@ -555,7 +563,11 @@ SK:RegisterEvent("ENCOUNTER_END", function(_, id, name, _, _, success) LN:OnEnco
 -- v0.17.0: if the game ever blocks our raid chat lines, type them into the
 -- chat box for the rest of the session (Compat.SendChat checks the flag).
 local function blocked(_, addon, fnName)
-	if addon == SK.ADDON_NAME and Compat.ChatBlocked(fnName) then
+	if addon ~= SK.ADDON_NAME then return end
+	local how = Compat.ChatBlocked(fnName)
+	if how == "auto" then
+		SK:Print("The game blocked Short Royalty's automatic raid chat line (the epic loot announcement). Button lines still go out.")
+	elseif how then
 		SK:Print("The game blocked Short Royalty's raid chat line: from now on lines are typed into the chat box for you to send.")
 	end
 end

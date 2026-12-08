@@ -104,12 +104,14 @@ describe("v0.18.6 the game's master-loot popup", function()
 	end)
 
 	it("no raid tonight: greyed out with the reason; members see nothing", function()
-		local SK = setup()
+		local SK, W = setup()
+		W.raid = { { name = "Pip", guid = ME }, { name = "Cat Nip", guid = CAT } }
 		local m = fakeMenu()
 		SK.LootNight:OnLogin()
 		local items = m.open(LINK)
 		assert.is_false(items[2].enabled)
-		local SK2 = setup({ rank = "Member", rankIndex = 4 })
+		local SK2, W2 = setup({ rank = "Member", rankIndex = 4 })
+		W2.raid = { { name = "Pip", guid = ME }, { name = "Cat Nip", guid = CAT } }
 		m = fakeMenu()
 		SK2.LootNight:OnLogin()
 		assert.same({}, m.open(LINK))
@@ -149,14 +151,15 @@ describe("v0.18.7 Alt-click says why it wasn't taken", function()
 		assert.is_nil(LN.AltClickWhy(true, true, true, false))
 	end)
 
-	it("officer tools off: told to type /sr officer; as master looter they switch on and it works", function()
+	-- v0.18.10: not master looter = not ours: nothing taken, nothing said.
+	it("officer tools off: quiet unless master looter; as master looter they switch on and it works", function()
 		local SK, W = setup()
 		local LN = SK.LootNight
 		local id = raidTonight(SK, W)
+		W.raid = { { name = "Pip", guid = ME }, { name = "Cat Nip", guid = CAT } }
 		masterLooter(false)
 		assert.is_false(LN:AltClick(DEATHBRINGER, true))
-		assert.is_true(printed(W, "type /sr officer"))
-		assert.truthy(LN.lastAltWhy:find("/sr officer", 1, true))
+		assert.is_false(printed(W, "/sr officer"))
 		masterLooter(true)
 		assert.is_true(LN:AltClick(DEATHBRINGER, true))
 		assert.is_true(SK.DB.officer[ME])
@@ -170,6 +173,7 @@ describe("v0.18.7 Alt-click says why it wasn't taken", function()
 		local SK, W = setup()
 		local LN = SK.LootNight
 		SK.DB.officer[ME] = true
+		W.raid = { { name = "Pip", guid = ME }, { name = "Cat Nip", guid = CAT } }
 		masterLooter(true)
 		assert.is_false(LN:AltClick(DEATHBRINGER, true))
 		local n = #W.prints
@@ -187,6 +191,7 @@ describe("v0.18.7 Alt-click says why it wasn't taken", function()
 		local SK, W = setup({ rank = "Member", rankIndex = 4 })
 		local LN = SK.LootNight
 		raidTonight(SK, W)
+		W.raid = { { name = "Pip", guid = ME }, { name = "Cat Nip", guid = CAT } }
 		masterLooter(false)
 		assert.is_false(LN:AltClick(DEATHBRINGER, true))
 		assert.is_false(printed(W, "Loot night"))
@@ -200,11 +205,16 @@ end)
 -- v0.18.7 (7 Dec, an officer's screenshot: "The start isn't there?"): the
 -- Loot night page was still on Hand out, which hides Start.
 describe("v0.18.7 Alt-click always shows Start", function()
+	local saved
+	before_each(function() saved = _G.C_PartyInfo end)
+	after_each(function() _G.C_PartyInfo = saved end)
 	it("leaves Hand out / End of night for the roll view; their buttons say Back to rolls", function()
 		local SK, W = setup()
 		local LT, LN = SK.LootTab, SK.LootNight
 		SK.DB.officer[ME] = true
 		raidTonight(SK, W)
+		W.raid = { { name = "Pip", guid = ME }, { name = "Cat Nip", guid = CAT } }
+		_G.C_PartyInfo = setmetatable({ GetLootMethod = function() return 2, 0, nil end }, { __index = saved })
 		LT:Show("night")
 		LT.giveMode = true
 		LT:Refresh()
