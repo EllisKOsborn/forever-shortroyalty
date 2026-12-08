@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.12 (not released yet): the loot window, Award opens the trade, "I gave [item] to Name"
+## v0.18.12 (8 Dec 2026): the loot window, Award opens the trade, "I gave [item] to Name"
 
 - **The loot window** (owner, 8 Dec: "a small window that's movable and
   usable in-game … add a button to it which opens the full module"). A
