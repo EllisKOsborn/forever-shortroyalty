@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.13 (not released yet): the loot window like Gargul's
+## v0.18.13 (8 Dec 2026): the loot window like Gargul's
 
 - **The loot window, the way you use Gargul's** (owner, 8 Dec, with a
   Gargul screenshot: "all that's needed is start and stop (start triggers a
