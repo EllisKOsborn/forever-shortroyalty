@@ -734,4 +734,6 @@ addon read.
      group: a box "Bonus not saved: …" shows. Check & save opens the End of
      night list for that raid; Save the bonus gives the points. The next
      day (no raid tonight) the Loot night page still shows it until saved.
-
+184. [ ] Signed up for Thursday's Barrow Deeps or Hyjal (no loot known yet):
+     no "reserve" pop-up at login or on raid day. Once an officer loots or
+     adds a named item, it comes back.

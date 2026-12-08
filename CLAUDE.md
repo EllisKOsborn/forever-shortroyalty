@@ -59,6 +59,10 @@ bridged to the addon only by copy and paste.
   TESTING 182–183. No new picture (the box looks like the reserve
   reminder). Points vanished the owner's way because the bonus was never
   saved (it only exists after Save the bonus).
+  Also (owner: "remove the pop up for reserving for the upcoming raids as
+  we don't know what the items are yet"): `Rem.Raids` `empty` = not
+  `Rem.HasNamedLoot(items, R.ItemLook)` (pure; an ID with no name doesn't
+  count). TESTING 184.
 - **v0.18.16 (released 8 Dec on `main`, owner: "push all of this to main"; owner, 8 Dec: an officer's second Barrow
   run and Hyjal groups "the guy that made it can see it - but the rest of
   us can't"; "dragging names … causes the names to disappear", "should

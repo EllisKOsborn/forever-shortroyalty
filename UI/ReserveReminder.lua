@@ -55,6 +55,19 @@ function Rem.Pick(raids, now, inRaid, tonightID, inCombat)
 	return login
 end
 
+-- v0.18.17 (owner, 8 Dec: "remove the pop up for reserving for the
+-- upcoming raids as we don't know what the items are yet, the page is
+-- totally blank"): a raid only counts as having loot to reserve once at
+-- least one item on its list has a name (from the game or our bundled
+-- list). Pure: items = item IDs, look(id) -> { name }.
+function Rem.HasNamedLoot(items, look)
+	for _, i in ipairs(items or {}) do
+		local l = look(i)
+		if l and l.name then return true end
+	end
+	return false
+end
+
 -- The raids to look at, for Pick: upcoming ones, with this character's
 -- sign-up and reserves.
 function Rem.Raids(now, me)
@@ -67,7 +80,7 @@ function Rem.Raids(now, me)
 		local lock = store.locks[ev.id]
 		out[#out + 1] = { ev = ev, signed = su ~= nil and (su.s == "y" or su.s == "t"), mine = R:MyPicks(ev.id),
 			limit = R.EventPicks(st, ev), locked = lock ~= nil and not lock.x,
-			empty = #R.EventLoot(st, ev) == 0 }
+			empty = not Rem.HasNamedLoot(R.EventLoot(st, ev), R.ItemLook) }
 	end
 	return out
 end

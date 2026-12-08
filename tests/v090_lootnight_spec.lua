@@ -577,6 +577,13 @@ describe("v0.9.1 reserve reminders", function()
 		assert.is_falsy(Rem.box and Rem.box:IsShown())
 		-- The first drop an officer loots (or adds) puts it on the list: the box comes back.
 		local R = SK.Reserves
+		-- v0.18.17: items nobody can name yet still count as no list (the
+		-- page would show nothing to pick).
+		R.journal = { hyjal = { NEW_ITEM } }
+		assert.is_nil(R.ItemLook(NEW_ITEM).name)
+		assert.is_true(Rem.Raids(W.now, ME)[1].empty)
+		Rem:Check("login")
+		assert.is_falsy(Rem.box and Rem.box:IsShown())
 		R.journal = { hyjal = { SHARD } }
 		assert.is_false(Rem.Raids(W.now, ME)[1].empty)
 		R.journal = {}

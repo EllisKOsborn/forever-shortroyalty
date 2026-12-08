@@ -27,6 +27,13 @@
   officer already saved it, Save says so.
 - Saving an earlier night's bonus no longer adds the people in your raid
   group now.
+- **No reserve pop-up while a raid's loot is unknown** (owner, 8 Dec:
+  "remove the pop up for reserving for the upcoming raids as we don't know
+  what the items are yet, the page is totally blank"). The reminder now
+  waits until at least one item on the raid's list has a name, not just
+  any item ID. (Since v0.18.2 it already skipped raids with no list at all,
+  so a player still getting it for Barrow Deeps or Hyjal is probably on an
+  older version.)
 
 ## v0.18.16 (8 Dec 2026): runs for everyone, drag swaps, Loot off, raid-only reserves
 
