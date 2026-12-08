@@ -32,6 +32,22 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.16 (not released yet; owner, 8 Dec: an officer's second Barrow
+  run and Hyjal groups "the guy that made it can see it - but the rest of
+  us can't"; "dragging names … causes the names to disappear", "should
+  just swap with wherever the mouse is let go"):** cause of the first: a
+  pre-v0.18.15 relay stores the event at the same `u` without `ru`, and
+  `Board.Digest` didn't include `ru`, so nobody re-sent it. Now Digest adds
+  "R<key>=<runs>"; `MergeEvent` at equal `u` takes `ru` when ours has none
+  (never drops it); `RS:HandleRB` hearing an equal-u copy without `ru`
+  while ours has it clears `heard` and answers. Drag: group slot buttons
+  and calendar day lines anchor TOPLEFT + TOPRIGHT (was TOPLEFT + RIGHT,
+  which also pins the side's vertical centre), `box.title` TOPRIGHT to
+  count's TOPLEFT; `RT:StopDrag` on a box (not a slot) picks the row level
+  with the cursor (`RT.RowAt(top, y, row, size)` pure, `RT.CursorY(frame)`
+  in the frame's scale) so the drop swaps. The stub couldn't reproduce the
+  disappearing: unconfirmed that the anchors were the cause. Tests
+  `tests/v01816_groups_fix_spec.lua`. TESTING 175–176.
 - **v0.18.15 (released 8 Dec on `main`, owner: "push"; owner, 8 Dec, Groups screenshot: "a high chance
   we'll run two groups for barrows (10man) and other 10 mans … the option to
   create a 'group 2 run' in this view"):** runs. Event field `ru = { [key] =

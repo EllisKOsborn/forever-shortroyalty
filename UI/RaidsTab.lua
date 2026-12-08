@@ -1185,7 +1185,7 @@ function RT:BuildGroups(page, top)
 		box.count:SetPoint("TOPRIGHT", -SP.s, -SP.xxs - 1)
 		box.title = Theme.Text(box, "label", "dim")
 		box.title:SetPoint("TOPLEFT", SP.s, -SP.xxs - 1)
-		box.title:SetPoint("RIGHT", box.count, "LEFT", -SP.xs, 0)
+		box.title:SetPoint("TOPRIGHT", box.count, "TOPLEFT", -SP.xs, 0)
 		box.title:SetJustifyH("LEFT")
 		box.title:SetWordWrap(false)
 		box.title:SetText("Group " .. g)
@@ -1197,8 +1197,10 @@ function RT:BuildGroups(page, top)
 		for i = 1, SK.RaidGroups.SIZE do
 			local b = CreateFrame("Button", nil, box)
 			b:SetHeight(RT.GRP_ROW)
+			-- v0.18.16: top corners only, so each row is its own strip
+			-- (a side point would pin it to the box's middle too).
 			b:SetPoint("TOPLEFT", SP.xs, -(RT.GRP_ROW * i))
-			b:SetPoint("RIGHT", -SP.xs, 0)
+			b:SetPoint("TOPRIGHT", -SP.xs, -(RT.GRP_ROW * i))
 			b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 			b:RegisterForDrag("LeftButton")
 			b.hl = b:CreateTexture(nil, "BACKGROUND")
@@ -1312,11 +1314,36 @@ function RT:StopDrag()
 		if f:IsVisible() and f:IsMouseOver() and (not best or (f.drop.slot and not best.drop.slot)) then best = f end
 	end
 	if best then
-		RT:DropOn(best.drop, type(best.item) == "table" and best.item.guid or nil)
+		local onto = type(best.item) == "table" and best.item.guid or nil
+		if best.drop.kind == "group" and not best.drop.slot and type(best.slots) == "table" then
+			-- v0.18.16: on a group but not on a row: the row level with the
+			-- cursor, so letting go over a player swaps with them.
+			local i = RT.RowAt(best:GetTop(), RT.CursorY(best), RT.GRP_ROW, #best.slots)
+			local r = i and best.slots[i].item
+			if type(r) == "table" then onto = r.guid end
+		end
+		RT:DropOn(best.drop, onto)
 	else
 		RT:CancelCarry()
 		RT:Refresh()
 	end
+end
+
+-- v0.18.16: which row of a group box is level with y (screen units, the
+-- box's top at `top`, rows of `row` from one row below the top), or nil.
+-- Pure.
+function RT.RowAt(top, y, row, size)
+	if type(top) ~= "number" or type(y) ~= "number" or not row or row <= 0 then return nil end
+	local i = math.floor((top - y) / row)
+	if i < 1 then return nil end
+	return math.min(i, size)
+end
+
+-- The cursor's height in `frame`'s units (the window may be scaled).
+function RT.CursorY(frame)
+	local _, y = GetCursorPosition()
+	local sc = frame:GetEffectiveScale()
+	return y and sc and sc > 0 and y / sc or nil
 end
 
 function RT:DropOn(target, onto)
@@ -1716,7 +1743,7 @@ function RT:BuildCalendar(page, top)
 			local b = CreateFrame("Button", nil, c)
 			b:SetHeight(14)
 			b:SetPoint("TOPLEFT", SP.xs, -(SP.xxs + 15 + (j - 1) * 14))
-			b:SetPoint("RIGHT", -SP.xxs, 0)
+			b:SetPoint("TOPRIGHT", -SP.xxs, -(SP.xxs + 15 + (j - 1) * 14))
 			b.text = Theme.Text(b, "micro", "text")
 			b.text:SetPoint("LEFT")
 			b.text:SetPoint("RIGHT")

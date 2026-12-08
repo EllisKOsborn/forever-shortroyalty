@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.18.16 (not released yet): runs reach everyone, drag swaps
+
+- **Everyone sees the second run** (owner, 8 Dec: "one of the officers
+  created an additional group for barrow deeps, but the rest of us can't
+  see it … the guy that made it can see it"). A copy of the raid passed on
+  by an older version (before v0.18.15) has the same time but no runs, and
+  the addon thought that copy was up to date, so the runs never arrived and
+  run 2's players were missing. Now the runs count when two copies are
+  compared, a copy without them takes them from one that has them, and an
+  officer's game answers an older copy with its own. Everyone needs
+  v0.18.16; the runs arrive within a couple of minutes of logging in.
+- **Dragging a name onto another swaps them** (owner: "dragging names of
+  people already assigned to groups … causes the names to disappear",
+  "should just swap with wherever the mouse is let go"). Each name row in a
+  group box is now pinned by its own top corners (it was also tied to the
+  middle of the box, which can stack the rows on top of each other in
+  game), and letting go over a group, even between rows, swaps with the
+  player level with the mouse instead of saying the group is full.
+
 ## v0.18.15 (8 Dec 2026): a second run of the same raid
 
 - **Runs** (owner, 8 Dec: "There's a high chance we'll run two groups for

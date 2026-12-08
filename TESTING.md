@@ -696,3 +696,13 @@ addon read.
      uses the run you're in) and invites and arranges only that run, into
      the game's groups 1 and 2. Runs: 2 → *One run*: run 2's players go back
      to Available as In.
+
+## v0.18.16 Runs for everyone, drag swaps
+
+175. [ ] An officer adds a second run (Raids → Groups, **+ Run**). Everyone
+     else on v0.18.16 sees **Run 2 · Group 1/2** within a couple of minutes
+     (after a /reload at most), with the same names in them.
+176. [ ] On Groups, drag a name from run 1 group 2 onto a name in run 1
+     group 1: the two swap places. Every name is still on the page
+     (in a group, Available or Bench), none disappears.
+

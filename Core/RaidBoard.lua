@@ -405,6 +405,13 @@ function Board.MergeEvent(board, e, now, isLead, isMember)
 		if e.eb and e.eb ~= e.by and not isLead(e.eb) then return false, "not the group's maker" end
 	end
 	local have = board.events[e.id]
+	-- v0.18.16: the same version of a raid, but this copy carries its runs
+	-- and ours lost them (a copy relayed by a version before v0.18.15
+	-- has the same time without them): take the runs.
+	if have and have.u == e.u and have.ru == nil and e.ru ~= nil then
+		have.ru = Board.CopyRuns(e.ru)
+		return true
+	end
 	if have and have.u >= e.u then return false, "not newer" end
 	if not have then
 		if SK.Count(board.events) >= Board.MAX_STORED then return false, "too many raids" end
@@ -537,6 +544,11 @@ function Board.Digest(board)
 	local out = {}
 	for id, e in pairs(board.events) do
 		local parts = { string.format("%d", e.u) }
+		-- v0.18.16: runs too, so a copy that lost them gets them again.
+		local runKeys = {}
+		for k in pairs(e.ru or {}) do runKeys[#runKeys + 1] = k end
+		table.sort(runKeys)
+		for _, k in ipairs(runKeys) do parts[#parts + 1] = "R" .. k .. "=" .. tostring(e.ru[k]) end
 		local guids = {}
 		for guid in pairs(board.signups[id] or {}) do guids[#guids + 1] = guid end
 		table.sort(guids)

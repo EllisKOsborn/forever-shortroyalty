@@ -158,7 +158,15 @@ function RS:HandleRB(msg, from)
 		if ok then changed = true; self.stats.accepted = self.stats.accepted + 1
 		elseif why ~= "not newer" then self.stats.rejected = self.stats.rejected + 1; self.lastReject = why end
 		if type(e) == "table" and type(e.id) == "string" and (ok or why == "not newer") then
-			note(eventKey(e.id), e.u, board.events[e.id])
+			local have = board.events[e.id]
+			if have and have.u == e.u and have.ru and e.ru == nil then
+				-- v0.18.16: an older version's copy without the runs: answer
+				-- with ours, even though the times are equal.
+				self.heard[eventKey(e.id)] = nil
+				ours[#ours + 1] = eventKey(e.id)
+			else
+				note(eventKey(e.id), e.u, have)
+			end
 		end
 	end
 	for _, s in ipairs(type(msg.su) == "table" and msg.su or {}) do
