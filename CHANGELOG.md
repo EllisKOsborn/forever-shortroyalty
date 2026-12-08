@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.16 (not released yet): runs reach everyone, drag swaps
+## v0.18.16 (8 Dec 2026): runs for everyone, drag swaps, Loot off, raid-only reserves
 
 - **Everyone sees the second run** (owner, 8 Dec: "one of the officers
   created an additional group for barrow deeps, but the rest of us can't
