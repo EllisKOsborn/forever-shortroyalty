@@ -185,8 +185,56 @@ end
 
 -- The whisper when the winner is too far away to trade (the officers'
 -- doc: Gargul says "I tried to trade you X but you were not in range").
-function HO.RangeText(itemName)
-	return string.format("I tried to trade you %s but you're not in trade range. Come closer, or open a trade with me.", itemName)
+-- v0.18.12 (owner's Gargul screenshot, 8 Dec): the same whisper when the
+-- trade didn't open; `item` is the item's link when the game has it.
+function HO.RangeText(item)
+	return string.format("I tried to trade you %s, but it didn't work. Open a trade with me for it as soon as you can.", item)
+end
+
+-- v0.18.12: the raid line once an item has reached its winner (owner:
+-- "the auto-message 'I gave X to Y'").
+function HO.GaveText(item, name)
+	return string.format("I gave %s to %s.", item, name)
+end
+
+HO.TRADE_WAIT = 4 -- seconds for a trade window to open before whispering
+HO.ANNOUNCE_KINDS = { win = true, de = true } -- loot rules' greens stay quiet
+HO.chat = { gave = 0, gaveFailed = 0, tried = 0 }
+
+-- The item's link for chat (the game's own), else "[Name]".
+local function chatItem(itemID)
+	local link = Compat.ItemLink(itemID)
+	if type(link) == "string" and #link < 200 and link:find("|Hitem:", 1, true) then return link end
+	local name = SK.LootTab and SK.LootTab.ItemName and SK.LootTab.ItemName(itemID)
+	return "[" .. (type(name) == "string" and name:gsub("|", "") or ("item " .. itemID)) .. "]"
+end
+HO.ChatItem = chatItem
+
+-- "I gave [item] to Name." in raid (or party) chat for each entry handed
+-- over. pressed = from a button press (master loot on Award); a trade
+-- finishing isn't one, so the game may refuse it: then chat says so once.
+function HO:AnnounceGiven(entries, pressed)
+	if SK.DB.settings.lootAnnounce == false then return end
+	local state = Compat.GroupState()
+	local kind = state == "raid" and "RAID" or state == "party" and "PARTY" or nil
+	if not kind then return end
+	for _, e in ipairs(entries) do
+		if HO.ANNOUNCE_KINDS[e.k] then
+			local m = SK.Identity:Member(e.g)
+			local who = m and m.name
+			if who then
+				if Compat.SendChat(HO.GaveText(chatItem(e.i), who), kind, nil, not pressed) then
+					HO.chat.gave = HO.chat.gave + 1
+				else
+					HO.chat.gaveFailed = HO.chat.gaveFailed + 1
+					if not HO.gaveTold then
+						HO.gaveTold = true
+						SK:Print("Couldn't post \"I gave …\" in raid chat (%s).", tostring(Compat.chat.lastWhy or "the game refused it"))
+					end
+				end
+			end
+		end
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -243,6 +291,8 @@ local function giveSlot(night, slot, c, entry)
 	if not Compat.GiveMasterLoot(slot, c.index) then return false end
 	if entry then entry.done = "ml" end
 	night.rr = c.name
+	-- v0.18.12: the Award (or Disenchant) press handed it over.
+	if entry then HO:AnnounceGiven({ entry }, true) end
 	return true
 end
 
@@ -290,13 +340,23 @@ function HO:Give(night, entry)
 		HO.last = who .. " isn't in your group."
 	elseif Compat.InTradeRange(unit) == false then
 		HO.last = who .. " isn't in trade range: whispered them."
-		local text = HO.RangeText(item)
-		if not Compat.SendChat(text, "WHISPER", who) then
+		HO.chat.tried = HO.chat.tried + 1
+		if not Compat.SendChat(HO.RangeText(chatItem(entry.i)), "WHISPER", who) then
 			Compat.SendTell(who)
 			HO.last = who .. " isn't in trade range."
 		end
 	elseif Compat.InitiateTrade(unit) then
-		HO.last = "Trade opened with " .. who .. ": their items go in, then press Trade."
+		HO.last = "Opening a trade with " .. who .. ": their items go in, then press Trade."
+		-- v0.18.12: no trade window after a few seconds = whisper them.
+		local asked = Compat.Now()
+		SK.After(HO.TRADE_WAIT, function()
+			local shown = HO.tradeShown
+			if shown and shown.at >= asked then return end
+			if entry.done then return end
+			HO.chat.tried = HO.chat.tried + 1
+			Compat.SendChat(HO.RangeText(chatItem(entry.i)), "WHISPER", who, true)
+			SK:Print("The trade with %s didn't open: whispered them to trade you.", who)
+		end)
 	else
 		HO.last = "Couldn't open a trade with " .. who .. "."
 	end
@@ -429,6 +489,7 @@ end
 -- A trade window opened: put in what we owe that player.
 function HO:OnTradeShow()
 	HO.offered = nil
+	HO.tradeShown = { at = Compat.Now() }
 	if not Board.OfficerView() then return end
 	local _, night = LN:Current(false)
 	if not night then return end
@@ -460,7 +521,15 @@ function HO:OnTradeClosed()
 	HO.offered = nil
 	if not offered then return end
 	SK.After(HO.SETTLE_DELAY, function()
-		if HO.Settle(offered, Compat.BagCount) > 0 then LN:Changed() end
+		if HO.Settle(offered, Compat.BagCount) > 0 then
+			LN:Changed()
+			-- v0.18.12: "I gave [item] to Name." for what the trade handed over.
+			local given = {}
+			for _, x in ipairs(offered.items) do
+				if x.entry.done == "trade" then given[#given + 1] = x.entry end
+			end
+			HO:AnnounceGiven(given, false)
+		end
 	end)
 end
 

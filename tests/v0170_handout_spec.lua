@@ -306,7 +306,7 @@ describe("v0.17.0 handing loot out (Loot night)", function()
 		assert.equal(night.give[1], LT.giveSel)
 		assert.equal("TRADE", LT.giveGo.label:GetText())
 		LT:GiveSelected()
-		assert.same({ "Cat Nip", "I tried to trade you Deathbringer but you're not in trade range. Come closer, or open a trade with me." },
+		assert.same({ "Cat Nip", "I tried to trade you [Deathbringer], but it didn't work. Open a trade with me for it as soon as you can." },
 			calls.whispers[1])
 		_G.CheckInteractDistance = function() return true end
 		LT:GiveSelected()
@@ -447,5 +447,90 @@ describe("v0.18.7 master loot: tradeable items to my bags, then a trade", functi
 		assert.is_nil(night.give[1].bag)
 		assert.is_nil(SK.Compat.ItemBind(LINEN)) -- not cached: unknown
 		assert.equal(0, #SK.errors)
+	end)
+end)
+
+-- v0.18.12 (owner's Gargul screenshot, 8 Dec: "auto-open a trade window,
+-- and … send that whisper", "then get the auto-message 'I gave X to Y'").
+describe("v0.18.12 Award opens the trade, whispers, says who got it", function()
+	local SK, W, LN, LT, HO, id
+	before_each(function()
+		SK, W = setup()
+		LN, HO = SK.LootNight, SK.Handout
+		H.loadUI(SK)
+		LT = SK.LootTab
+		id = raidTonight(SK, W)
+		SK.DB.officer[ME] = true
+		W.raid = RAID()
+		SK.DB.settings.lootView = "night"
+		SK.MainFrame:Open("loot")
+	end)
+	after_each(unstub)
+
+	local function rollFor(item)
+		LN:AddItem(id, item)
+		LT:Refresh()
+		W.fire("CHAT_MSG_SYSTEM", "Cat Nip rolls 90 (1-100)")
+		LT:Refresh()
+	end
+
+	it("item in my bags (Take all): Award opens the trade; it finishes: 'I gave … to Cat Nip.'", function()
+		stubGame(W, { bagSlots = { [3] = DEATHBRINGER } })
+		W.bags[DEATHBRINGER] = 1
+		rollFor(DEATHBRINGER)
+		LT:Award()
+		assert.same({ "raid3" }, calls.trades)
+		local realGUID = _G.UnitGUID
+		_G.UnitGUID = function(u) if u == "NPC" then return CAT end return realGUID(u) end
+		W.fire("TRADE_SHOW")
+		W.advance(HO.TRADE_WAIT + 1)
+		assert.same({}, calls.whispers) -- the trade opened: no whisper
+		W.bags[DEATHBRINGER] = 0
+		W.fire("TRADE_CLOSED")
+		W.advance(HO.SETTLE_DELAY + 0.5)
+		_G.UnitGUID = realGUID
+		assert.equal("trade", LN:Night(id).give[1].done)
+		local last = calls.chat[#calls.chat]
+		assert.same({ "RAID", "I gave [Deathbringer] to Cat Nip." }, last)
+		assert.equal(0, #SK.errors)
+	end)
+
+	it("no trade window within a few seconds: the whisper", function()
+		stubGame(W, { bagSlots = { [3] = DEATHBRINGER } })
+		W.bags[DEATHBRINGER] = 1
+		rollFor(DEATHBRINGER)
+		LT:Award()
+		assert.same({ "raid3" }, calls.trades)
+		assert.same({}, calls.whispers)
+		W.advance(HO.TRADE_WAIT + 1)
+		assert.same({ "Cat Nip", "I tried to trade you [Deathbringer], but it didn't work. Open a trade with me for it as soon as you can." },
+			calls.whispers[1])
+	end)
+
+	it("master loot from the window: 'I gave' at once; switch off: quiet", function()
+		stubGame(W, { master = true })
+		W.loot = { { itemID = DEATHBRINGER, quality = 4 } }
+		rollFor(DEATHBRINGER)
+		LT:Award()
+		assert.same({ "RAID", "I gave [Deathbringer] to Cat Nip." }, calls.chat[#calls.chat])
+		local n = #calls.chat
+		SK.DB.settings.lootAnnounce = false
+		HO:AnnounceGiven({ { i = DEATHBRINGER, g = CAT, k = "win" } }, true)
+		assert.equal(n, #calls.chat)
+		SK.DB.settings.lootAnnounce = true
+		HO:AnnounceGiven({ { i = LINEN, g = CAT, k = "rule" } }, true) -- loot rules stay quiet
+		assert.equal(n, #calls.chat)
+	end)
+
+	it("I won it myself, already in my bags: done, no trade", function()
+		stubGame(W, { bagSlots = { [3] = DEATHBRINGER } })
+		LN:AddItem(id, DEATHBRINGER)
+		LT:Refresh()
+		W.fire("CHAT_MSG_SYSTEM", "Pip rolls 99 (1-100)")
+		LT:Refresh()
+		assert.equal(ME, LT.winner)
+		LT:Award()
+		assert.same({}, calls.trades)
+		assert.equal("hand", LN:Night(id).give[1].done)
 	end)
 end)

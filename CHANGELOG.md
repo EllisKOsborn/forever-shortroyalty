@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.18.12 (not released yet): Award opens the trade, "I gave [item] to Name"
+
+- **Award opens the trade by itself** (owner, 8 Dec, with a Gargul
+  screenshot: "Would it be possible to auto-open a trade window, and to
+  send that whisper?"). When the item is in your bags (after Take all to my
+  bags), Award now opens a trade with the winner straight away, and the
+  item goes in; you press Trade. If they're out of trade range, or no
+  trade window opens within 4 seconds, they get a whisper: "I tried to
+  trade you [item], but it didn't work. Open a trade with me for it as
+  soon as you can." If you won it yourself, it's simply marked as given.
+- **"I gave [item] to Name." in raid chat** (owner: "then get the
+  auto-message 'I gave X to Y'"): once an awarded or disenchanted item
+  reaches its player, by master loot or a finished trade. Loot rules'
+  greens stay quiet. The Rules switch is now **Announce loot in raid chat**
+  (epics you loot, and these lines). A line after a trade isn't from a
+  button press, so the game may refuse it: then chat says so once.
+  `/sr debug` counts them.
+
 ## v0.18.11 (8 Dec 2026): Take all to my bags
 
 - **"Take all to my bags" in the game's master-loot popup** (owner, 8 Dec:

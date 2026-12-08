@@ -20,7 +20,8 @@
 -- to my bag in raid?"): the game's own "You receive loot: [item]." lines
 -- (CHAT_MSG_LOOT) for epic or better items, gathered for a moment, then
 -- one raid chat line "Looted to my bags: [A], [B]". Rules → Rolling →
--- "Announce epics I loot". Sent without a button press, so the game may
+-- "Announce loot in raid chat" (v0.18.12: also "I gave [item] to Name",
+-- Handout:AnnounceGiven). Sent without a button press, so the game may
 -- refuse it: then it says so in your chat, once, and nothing else changes
 -- (Compat.SendChat keeps that refusal apart from the button-press lines).
 local _, SK = ...

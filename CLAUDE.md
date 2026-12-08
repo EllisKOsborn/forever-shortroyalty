@@ -32,6 +32,19 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.12 (not released yet, on the branch; owner's Gargul screenshot,
+  8 Dec: "auto-open a trade window, and … send that whisper", "then get
+  the auto-message 'I gave X to Y'"):** `LT:Award` with the item in my bags
+  (`Compat.FindBagItem`) and Loot master tools on calls `HO:Give` (trade
+  or out-of-range whisper); my own win in my bags = `MarkGiven`.
+  `HO:Give` after `InitiateTrade` waits `HO.TRADE_WAIT` 4 s: no TRADE_SHOW
+  since (`HO.tradeShown`) = whisper (auto). `HO.RangeText(item)` new
+  wording with the item link (`HO.ChatItem`: `Compat.ItemLink` or
+  "[Name]"). `HO.GaveText`, `HO:AnnounceGiven(entries, pressed)` (kinds
+  win/de, `settings.lootAnnounce`, RAID/PARTY) from `giveSlot` (pressed)
+  and `OnTradeClosed` after Settle (auto). Stats `HO.chat`, `/sr debug`.
+  Rules switch renamed "Announce loot in raid chat". Tests at the end of
+  `tests/v0170_handout_spec.lua`. TESTING 165–166.
 - **v0.18.11 (released 8 Dec on `main`, owner: "push to main"; "yes, add take all to my
   bags"; the guild's way: the master looter takes all the loot, rolls it
   out from the bags between bosses, trades within the trade time):**

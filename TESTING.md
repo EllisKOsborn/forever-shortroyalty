@@ -647,3 +647,11 @@ addon read.
 164. [ ] Then Alt-click one of those items in your bags, Start, Award: the
      trade timers show it "for <winner>"; click the row, the trade opens
      with the item in.
+
+## v0.18.12 Award opens the trade
+
+165. [ ] Take all to my bags, roll an item out, Award: a trade opens with
+     the winner with the item in; press Trade. Raid chat then shows "I gave
+     [item] to <winner>."
+166. [ ] Award to someone out of trade range (or who doesn't accept): they
+     get the whisper "I tried to trade you [item], but it didn't work …".

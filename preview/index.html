@@ -1276,7 +1276,7 @@ function loot() {
         "Changes count from now on, never backwards.")
       + setCard("Rolling", [{ name: "Roll timer", desc: "Seconds to roll after Start.", ctl: step(10) },
         { name: "Send chat lines", desc: "Off: typed into the chat box for you to press Enter.", ctl: '<span class="sw on"></span>' },
-        { name: "Announce epics I loot", desc: "Master looter: raid chat line for epics you loot.", ctl: '<span class="sw on"></span>' }], `left:${x2}px;top:${r0 + 214}px;width:${Wd}px`,
+        { name: "Announce loot in raid chat", desc: "Epics you loot, and \"I gave [item] to Name\".", ctl: '<span class="sw on"></span>' }], `left:${x2}px;top:${r0 + 214}px;width:${Wd}px`,
         "/roll = MS, /roll 99 = OS. Points count on MS rolls.")
       + `<div class="abs dim" style="left:0;top:${r0 + 214}px;font-size:12px">Add an item to a raid's loot list</div>`
       + menu("Barrow Deeps", `left:0;top:${r0 + 234}px;width:${Wd}px`)

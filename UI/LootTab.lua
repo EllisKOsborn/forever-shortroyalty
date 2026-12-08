@@ -743,7 +743,7 @@ function LT:Build(page)
 		function() return SK.DB.settings.lootChatDirect ~= false end,
 		function(v) SK.DB.settings.lootChatDirect = v and true or false end)
 	-- v0.18.10: the master looter's epic line (SK.LootMaster).
-	self.rollCard:AddSwitch("Announce epics I loot", "Master looter: raid chat line for epics you loot.",
+	self.rollCard:AddSwitch("Announce loot in raid chat", "Epics you loot, and \"I gave [item] to Name\".",
 		function() return SK.DB.settings.lootAnnounce ~= false end,
 		function(v) SK.DB.settings.lootAnnounce = v and true or false end)
 	self.rollCard:Finish()
@@ -1161,7 +1161,16 @@ function LT:Award()
 		SK.RollSync:Close()
 		-- v0.17.0: on the "still to hand out" list; master loot gives it now.
 		local entry = HO:Owe(night, night.current, LT.winner, "win")
-		if HO.Mode(Compat.MasterLoot()) == "master" and Compat.LootSlotOf(night.current) then HO:Give(night, entry) end
+		if HO.Mode(Compat.MasterLoot()) == "master" and Compat.LootSlotOf(night.current) then
+			HO:Give(night, entry)
+		elseif LT.winner == Compat.PlayerGUID() and Compat.FindBagItem(night.current) then
+			HO:MarkGiven(entry) -- won it myself, already in my bags
+		elseif SK.LootMaster.On() and Compat.FindBagItem(night.current) then
+			-- v0.18.12 (owner's Gargul screenshot): in my bags (Take all), so
+			-- open the trade with the winner now, or whisper them.
+			HO:Give(night, entry)
+			if HO.last then SK:Print("%s", HO.last) end
+		end
 		LT.winner = nil
 	end
 end
