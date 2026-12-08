@@ -1057,7 +1057,7 @@ end
 function LT:Reservers(night, itemID)
 	local rs, st = R:Get(), R:State()
 	local ev = R.Event(night.e)
-	local picks = R.PicksOf(rs, night.e, ev and R.EventPicks(st, ev))
+	local picks = R.PicksOf(rs, night.e, ev and R.EventPicks(st, ev), ev and R.EventLootSet(st, ev))
 	local out = {}
 	for _, r in ipairs(R.ReservedBy(picks, itemID)) do
 		out[#out + 1] = { guid = r.guid, name = (nameOf(r.guid)), points = R.PointsOf(st, r.guid, itemID) }
@@ -1467,7 +1467,7 @@ function LT:RefreshReserves(st, me, now)
 	local mine = R:MyPicks(ev.id)
 	local lock = store.locks[ev.id]
 	local locked = lock and not lock.x
-	local picks = R.PicksOf(store, ev.id, limit)
+	local picks = R.PicksOf(store, ev.id, limit, R.EventLootSet(st, ev))
 	self.mineLine:SetText(string.format("Your %s (%d of %d): %s%s", limit == 1 and "reserve" or "reserves", #mine, limit,
 		#mine > 0 and LT.PicksText(mine) or Theme.Paint("spark", "none yet"),
 		Theme.Paint("dim", locked and "  ·  locked by an officer" or "  ·  you can change it until an officer locks reserves")))
@@ -1616,7 +1616,7 @@ function LT:RefreshNight(st, now)
 	self.handBtn:Paint("rest")
 	if giveMode then return self:RefreshGive(night) end
 	local limit = R.EventPicks(st, ev)
-	local picks = R.PicksOf(store, ev.id, limit)
+	local picks = R.PicksOf(store, ev.id, limit, R.EventLootSet(st, ev))
 	if endMode then
 		local rows, grants = LN.EndRows(night, picks, lock)
 		table.sort(rows, function(a, b) return (nameOf(a.guid)) < (nameOf(b.guid)) end)
@@ -1736,7 +1736,7 @@ function LT:RollState(st, now, night, picks)
 		night = ev and LN:Night(ev.id, true)
 		LT.night = night
 		if not night then return out end
-		picks = R.PicksOf(R:Get(), ev.id, R.EventPicks(st, ev))
+		picks = R.PicksOf(R:Get(), ev.id, R.EventPicks(st, ev), R.EventLootSet(st, ev))
 		out.ev = ev
 	end
 	out.night, out.picks = night, picks

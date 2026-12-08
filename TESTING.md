@@ -714,4 +714,9 @@ addon read.
      window): the roll stops, no results go to chat, raiders' roll pop-ups
      close. Start, Award and Alt-click do nothing but say loot is off; no
      trade window or whisper. /reload: still off. **Loot on**: all back.
+180. [ ] Reserve an item that isn't from the raid (by its item ID, for
+     example in the Loot page search): it's refused with "doesn't drop in
+     this raid". Officers: a player's old reserve on such an item no
+     longer shows in Reserves or the raid check, and End of night gives
+     it no points.
 

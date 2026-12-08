@@ -71,6 +71,14 @@ bridged to the addon only by copy and paste.
   on purpose: GUILD sync is paused inside instances, and the raiders' roll
   pop-ups only come from the officer who starts the roll. Tests at the end
   of `v0170_handout_spec.lua`. TESTING 179.
+  And **only the raid's loot is reservable** (owner: "they shouldn't be
+  reservable full stop"): `R.EventLootSet(st, ev)`, pure `R.NotFromRaid
+  (items, allowed)`; `R:SetMyPicks` refuses off-list items; `R:MyPicks`
+  and the lock copy keep only listed items; `R.PicksOf(store, id, limit,
+  allowed)` skips off-list items (they don't use up the limit), every
+  caller passes the set. Received picks are still stored as they come
+  (another game may know a learned drop first) and only filtered where
+  they count. Tests `tests/v01816_reserve_check_spec.lua`. TESTING 180.
 - **v0.18.15 (released 8 Dec on `main`, owner: "push"; owner, 8 Dec, Groups screenshot: "a high chance
   we'll run two groups for barrows (10man) and other 10 mans … the option to
   create a 'group 2 run' in this view"):** runs. Event field `ru = { [key] =

@@ -414,7 +414,7 @@ function HO:OnLootOpened()
 	local ev, night = LN:Current(true)
 	if not night then return end
 	local st, rs = R:State(), R:Get()
-	local picks = R.PicksOf(rs, ev.id, R.EventPicks(st, ev))
+	local picks = R.PicksOf(rs, ev.id, R.EventPicks(st, ev), R.EventLootSet(st, ev))
 	local used = {}
 	for _, it in ipairs(Compat.LootItems()) do
 		local target = HO.RuleFor(rules, it.itemID, it.quality)

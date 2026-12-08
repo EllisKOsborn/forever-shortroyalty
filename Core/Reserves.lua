@@ -353,6 +353,23 @@ function R.EventLoot(st, ev, journal)
 	return out
 end
 
+-- v0.18.16: the night's loot list as a set { [itemID] = true }.
+function R.EventLootSet(st, ev, journal)
+	local set = {}
+	for _, i in ipairs(R.EventLoot(st, ev, journal)) do set[i] = true end
+	return set
+end
+
+-- v0.18.16: the items of `items` that aren't on the night's loot list.
+-- Pure.
+function R.NotFromRaid(items, allowed)
+	local out = {}
+	for _, i in ipairs(items or {}) do
+		if not allowed[i] then out[#out + 1] = i end
+	end
+	return out
+end
+
 function R.PointsOf(st, g, i)
 	return st.points[g] and st.points[g][i] or 0
 end
@@ -560,7 +577,13 @@ end
 -- Tonight's reserves as { [guid] = { [itemID] = count } }: the copy taken
 -- at the lock when the raid is locked, else the live picks. `limit` (the
 -- raid's reserves per player) keeps only the first `limit` of each.
-function R.PicksOf(store, raidID, limit)
+-- allowed (v0.18.16; owner: reserves on items not from the raid
+-- "shouldn't be reservable full stop") = the night's loot list as a set
+-- (R.EventLootSet): items outside it are left out and don't use up a
+-- reserve. nil = no check (tests of the old rules). Reserves are kept as
+-- received (another game may know a drop this one hasn't heard of yet)
+-- and only checked here, where they count.
+function R.PicksOf(store, raidID, limit, allowed)
 	local lock = store.locks and store.locks[raidID]
 	local src = {}
 	if lock and not lock.x then
@@ -573,8 +596,10 @@ function R.PicksOf(store, raidID, limit)
 		local set, n = {}, 0
 		for _, i in ipairs(items) do
 			if limit and n >= limit then break end
-			n = n + 1
-			set[i] = (set[i] or 0) + 1
+			if not allowed or allowed[i] then
+				n = n + 1
+				set[i] = (set[i] or 0) + 1
+			end
 		end
 		if n > 0 then out[g] = set end
 	end
@@ -793,10 +818,15 @@ function R.Event(raidID)
 end
 
 -- My reserves for a raid night: a list of item IDs (may be empty).
+-- v0.18.16: only items on the night's loot list.
 function R:MyPicks(raidID)
 	local store, g = self:Get(), me()
 	local p = store and g and store.picks[raidID] and store.picks[raidID][g]
-	return p and p.i or {}
+	local ev = R.Event(raidID)
+	if not p or not ev then return {} end
+	local allowed, out = R.EventLootSet(self:State(), ev), {}
+	for _, i in ipairs(p.i) do if allowed[i] then out[#out + 1] = i end end
+	return out
 end
 
 -- Sets my reserves for a raid night. items = list of item IDs (the same one
@@ -807,6 +837,13 @@ function R:SetMyPicks(raidID, items)
 	if not store or not g or not ev or ev.x then return nil, "unknown raid" end
 	local limit = R.EventPicks(self:State(), ev)
 	if #items > limit then return nil, "this raid allows " .. limit .. (limit == 1 and " reserve" or " reserves") end
+	-- v0.18.16 (owner: "they shouldn't be reservable full stop"): only the
+	-- night's loot list, whatever item ID is typed or scripted in.
+	local bad = R.NotFromRaid(items, R.EventLootSet(self:State(), ev))
+	if #bad > 0 then
+		local name = SK.CraftIndex.ItemName(bad[1]) or ("item " .. bad[1])
+		return nil, name .. " doesn't drop in this raid, so it can't be reserved"
+	end
 	local lock = store.locks[raidID]
 	local officer = canLead(g)
 	if lock and not lock.x and not officer then return nil, "reserves are locked" end
@@ -834,8 +871,13 @@ function R:Lock(raidID, unlock, inRaid, online)
 		l.x = true
 	else
 		local picks = store.picks[raidID] or {}
+		-- v0.18.16: the lock keeps only reserves on the night's loot list.
+		local ev = R.Event(raidID)
+		local allowed = ev and R.EventLootSet(self:State(), ev) or {}
 		for g, p in pairs(picks) do
-			if #p.i > 0 then l.s[g] = p.i end
+			local items = {}
+			for _, i in ipairs(p.i) do if allowed[i] then items[#items + 1] = i end end
+			if #items > 0 then l.s[g] = items end
 		end
 		-- Bench: signed up (or reserved), not in the raid group.
 		local board = SK.RaidBoard:Get()

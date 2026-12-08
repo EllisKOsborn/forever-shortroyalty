@@ -18,6 +18,16 @@
   middle of the box, which can stack the rows on top of each other in
   game), and letting go over a group, even between rows, swaps with the
   player level with the mouse instead of saying the group is full.
+- **Only the raid's loot can be reserved** (owner: someone reserved an
+  item that doesn't drop in the raid by typing its item ID; "they
+  shouldn't be reservable full stop"). Reserving checks the night's loot
+  list (the addon's list, drops learned on the night, items officers
+  added) whatever item ID is asked for, and says "… doesn't drop in this
+  raid". A reserve like that from another game (an older version, or a
+  script) is kept but never counts: it isn't shown, doesn't use up a
+  reserve, isn't in the officer's lock, gets no roll bonus and no
+  end-of-night points. Points already given for one stay until an officer
+  changes them on the Points page.
 - **Loot off: the panic switch** (owner, 8 Dec: "we need a panic turn off
   button for loot in case something goes wrong and we just want to turn
   the loot system off"). A **Loot off** button on the Loot page (right of

@@ -557,7 +557,7 @@ function LN:SaveNight(raidID)
 	if LN.Active() then self:NoteRaid(night) end
 	local st, rs = R:State(), R:Get()
 	local ev = R.Event(raidID)
-	local picks = R.PicksOf(rs, raidID, ev and R.EventPicks(st, ev))
+	local picks = R.PicksOf(rs, raidID, ev and R.EventPicks(st, ev), ev and R.EventLootSet(st, ev))
 	local _, grants = LN.EndRows(night, picks, rs.locks[raidID])
 	if not next(grants) then return nil, "nobody gets a bonus" end
 	local e, why = R:Night(raidID, grants)

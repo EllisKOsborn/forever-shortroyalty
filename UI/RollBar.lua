@@ -128,7 +128,7 @@ function Bar:ShowBar(info)
 	local st, rs = R:State(), R:Get()
 	local ev = R.Event(info.e)
 	if rs and ev then
-		local picks = R.PicksOf(rs, info.e, R.EventPicks(st, ev))
+		local picks = R.PicksOf(rs, info.e, R.EventPicks(st, ev), R.EventLootSet(st, ev))
 		for _, r in ipairs(R.ReservedBy(picks, info.i)) do if r.guid == me then count = r.count end end
 	end
 	f.text:SetText(Bar.MineText(count, st and me and R.PointsOf(st, me, info.i) or 0))
