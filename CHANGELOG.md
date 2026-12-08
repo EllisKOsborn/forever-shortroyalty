@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.18.11 (not released yet): Take all to my bags
+
+- **"Take all to my bags" in the game's master-loot popup** (owner, 8 Dec:
+  "it speeds it up by the loot master just taking it all and then rolling
+  it out as we're moving to the next boss"). Click any item in the loot
+  window as master looter: under "Roll with Short Royalty" there's now
+  **Take all to my bags**, which assigns everything in that loot window to
+  you in one click (officer and raid leader ranks). Then, on the way to the
+  next boss, Alt-click an item in your bags to roll it out, Award it, and
+  the trade timers show who it's for and how long you have to trade it.
+  If the game doesn't let an addon assign loot, chat says so and you assign
+  with Assign Loot as before. `/sr debug` has a "Take all to my bags" line.
+
 ## v0.18.10 (8 Dec 2026): loot master tools behind one switch, only as master looter in a raid, epic loot announced
 
 - **Loot master tools have one on/off switch** (owner, 8 Dec: "put the

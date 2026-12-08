@@ -32,6 +32,17 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.11 (not released yet, on the branch; owner: "yes, add take all to my
+  bags"; the guild's way: the master looter takes all the loot, rolls it
+  out from the bags between bosses, trades within the trade time):**
+  `HO.TakeAllPlan(items)` (pure, last slot first), `HO:TakeAll()` (Mode
+  master; lead rank gets `SK.DB.officer`; `GiveMasterLoot` each slot to
+  my candidate; `TAKE_CHECK` 1 s later: items still there = the game
+  refused, said in chat; stats `HO.take`), entry `LN.TAKE_TEXT` "Take all
+  to my bags" in the master-loot popup (lead rank, Loot master tools on,
+  raid). `Compat.LootItems` rows carry `slot`. `/sr debug` line. Tests in
+  `tests/v01810_loot_master_spec.lua`. TESTING 163–164. Unverified:
+  whether Forever lets an addon call GiveMasterLoot.
 - **v0.18.10 (released 8 Dec on `main`, owner: "push to main"; owner, 8 Dec: "put the loot
   master stuff in its own module to be able to toggle on or off", trade
   timers "popped up during my strat ud run", "a button to hide items",

@@ -526,6 +526,9 @@ function Commands.ReserveLines()
 		"not posted %d (last: %s)", lm.On() and "on" or "off", yesno(lm.Active()), lm.Why() and (" (" .. lm.Why() .. ")") or "",
 		SK.DB.settings.lootAnnounce ~= false and "on" or "off", lm.stats.seen, lm.stats.epics, lm.stats.sent, lm.stats.failed,
 		tostring(lm.stats.lastWhy or "none"))
+	local take = SK.Handout.take
+	add("Take all to my bags (v0.18.11): pressed %d, handed to the game %d, refused %d, stayed in the loot window %d (last: %s)",
+		take.presses, take.taken, take.refused, take.stayed, tostring(take.last or "none"))
 	add("Last Alt-click not taken (v0.18.7): %s", tostring(SK.LootNight.lastAltWhy or "none"))
 	-- v0.17.0 steps 2 and 3: the roll window message and handing loot out.
 	local ro, ho, calls = SK.RollSync.stats, Compat.handout, Compat.HandoutCalls()

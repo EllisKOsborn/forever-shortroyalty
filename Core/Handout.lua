@@ -354,6 +354,78 @@ function HO:OnLootOpened()
 	end
 end
 
+-- v0.18.11 "Take all to my bags" (owner, 8 Dec: "it speeds it up by the
+-- loot master just taking it all and then rolling it out as we're moving
+-- to the next boss"). Pure: the loot window's items, last slot first (so
+-- a slot emptied by the game never moves the ones still to go). Tested.
+function HO.TakeAllPlan(items)
+	local out = {}
+	for _, it in ipairs(items or {}) do
+		if it.itemID and it.slot then out[#out + 1] = { slot = it.slot, itemID = it.itemID } end
+	end
+	table.sort(out, function(a, b) return a.slot > b.slot end)
+	return out
+end
+
+HO.TAKE_CHECK = 1 -- seconds before checking the loot window emptied
+HO.take = { presses = 0, taken = 0, refused = 0, stayed = 0, last = nil }
+
+-- From the game's master-loot popup (a click, so the game may allow it):
+-- every item in the loot window goes to me with GiveMasterLoot. Roll them
+-- out later from the bags (Alt-click); Award then puts them on the trade
+-- list and the trade timers show who they're for.
+function HO:TakeAll()
+	local t = HO.take
+	t.presses = t.presses + 1
+	if HO.Mode(Compat.MasterLoot()) ~= "master" then
+		t.last = "you're not the master looter"
+		SK:Print("Take all: you're not the master looter.")
+		return 0
+	end
+	local me = Compat.PlayerGUID()
+	if me and not Board.OfficerView() and Board.CanLead(me) then
+		SK.DB.officer[me] = true -- Loot night and the trade timers need them
+	end
+	local plan = HO.TakeAllPlan(Compat.LootItems())
+	local taken, refused, notMe = 0, 0, 0
+	for _, p in ipairs(plan) do
+		local c = HO.MatchCandidate(Compat.MasterLootCandidates(p.slot), myName())
+		if not c then
+			notMe = notMe + 1
+		elseif Compat.GiveMasterLoot(p.slot, c.index) then
+			taken = taken + 1
+		else
+			refused = refused + 1
+		end
+	end
+	t.taken, t.refused = t.taken + taken, t.refused + refused
+	if notMe > 0 then
+		t.last = notMe .. " not lootable by you"
+		SK:Print("Take all: you can't take %d item(s) (you aren't on their loot list).", notMe)
+	end
+	if refused > 0 then
+		t.last = "the game refused " .. refused
+		SK:Print("Take all: the game refused %d item(s). Assign them with Assign Loot instead.", refused)
+	end
+	if taken == 0 then return 0 end
+	-- pcall succeeding doesn't prove the game did it: look again.
+	local before = #plan
+	SK.After(HO.TAKE_CHECK, function()
+		local left = #Compat.LootItems()
+		if left > 0 and left >= before then
+			t.stayed = t.stayed + 1
+			t.last = "items stayed in the loot window"
+			SK:Print("Take all: the items are still in the loot window, so the game didn't let Short Royalty assign them. " ..
+				"Use Assign Loot on each item instead.")
+		else
+			t.last = "ok"
+			SK:Print("Took %d item(s) to your bags. Alt-click one in your bags to roll it out; Award puts it on the trade list.",
+				before - left)
+		end
+	end)
+	return taken
+end
+
 -- A trade window opened: put in what we owe that player.
 function HO:OnTradeShow()
 	HO.offered = nil

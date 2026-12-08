@@ -488,6 +488,7 @@ end
 --   isLead = an officer or raid leader rank; tonight = LN.Tonight(...);
 --   rolling = a roll-out is running now.
 LN.MENU_TEXT = "Roll with Short Royalty"
+LN.TAKE_TEXT = "Take all to my bags"
 function LN.MenuEntry(isLead, tonight, rolling)
 	if not isLead then return nil end
 	if not tonight then
@@ -512,6 +513,12 @@ function LN:OnLogin()
 		local night = ev and LN:Night(ev.id, false)
 		local e = LN.MenuEntry(Board.IsLeadSelf(), ev, night ~= nil and LN.TimeLeft(night, now) ~= nil)
 		if e then add(e.text, function() SK.LootTab:RollFromMenu(itemID) end, e.title, e.tip, e.disabled) end
+		-- v0.18.11: everything in the loot window to my bags, rolled out later.
+		if Board.IsLeadSelf() then
+			add(LN.TAKE_TEXT, function() SK.Handout:TakeAll() end, "Every item to your bags",
+				"Assigns everything in this loot window to you. Roll them out later from your bags (Alt-click), " ..
+				"then trade them before their trade time runs out: the trade timers show who each is for.")
+		end
 	end)
 end
 

@@ -636,3 +636,14 @@ addon read.
 162. [ ] As master looter in a raid, loot an epic to your own bags: raid
      chat shows "Looted to my bags: [item]" (or chat says once why it
      couldn't be posted).
+
+## v0.18.11 Take all to my bags
+
+163. [ ] As master looter in the raid, click an item in a boss's loot
+     window: the popup has "Take all to my bags". Click it: every item
+     lands in your bags and chat says "Took N item(s)". If chat says the
+     items stayed in the loot window, the game doesn't allow it: send the
+     `/sr debug` line "Take all to my bags".
+164. [ ] Then Alt-click one of those items in your bags, Start, Award: the
+     trade timers show it "for <winner>"; click the row, the trade opens
+     with the item in.

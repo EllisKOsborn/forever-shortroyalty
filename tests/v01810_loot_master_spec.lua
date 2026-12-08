@@ -359,3 +359,83 @@ describe("v0.18.10 why chat lines are typed in", function()
 		assert.equal("RAID", sent[1][1])
 	end)
 end)
+
+-- v0.18.11 (owner, 8 Dec: "it speeds it up by the loot master just taking
+-- it all and then rolling it out as we're moving to the next boss").
+describe("v0.18.11 Take all to my bags", function()
+	local given
+	after_each(function()
+		_G.C_PartyInfo = savedParty
+		_G.GetMasterLootCandidate, _G.GiveMasterLoot, _G.Menu, _G.LootFrame = nil, nil, nil, nil
+	end)
+
+	local function ready(blocked)
+		local SK, W = setup()
+		raidTonight(SK, W)
+		inRaid(W)
+		masterLooter()
+		given = {}
+		_G.GetMasterLootCandidate = function(_, i) local m = W.raid and W.raid[i]; return m and m.name end
+		_G.GiveMasterLoot = function(slot, i)
+			given[#given + 1] = { slot, i }
+			if not blocked then table.remove(W.loot, slot) end
+		end
+		W.loot = { { itemID = DEATHBRINGER }, { itemID = SHARD }, { itemID = BOE, quality = 3 } }
+		return SK, W
+	end
+
+	it("pure: last slot first", function()
+		local HO = setup().Handout
+		assert.same({ { slot = 3, itemID = 7 }, { slot = 1, itemID = 5 } },
+			HO.TakeAllPlan({ { slot = 1, itemID = 5 }, { slot = 3, itemID = 7 }, { slot = 2 } }))
+	end)
+
+	it("every item to me, last slot first, and it says how many", function()
+		local SK, W = ready()
+		assert.equal(3, SK.Handout:TakeAll())
+		assert.same({ { 3, 1 }, { 2, 1 }, { 1, 1 } }, given) -- Pip is raid member 1
+		assert.is_true(SK.DB.officer[ME]) -- turned on for Loot night and the trade timers
+		W.advance(SK.Handout.TAKE_CHECK + 0.5)
+		assert.is_true(printed(W, "Took 3 item(s) to your bags"))
+		assert.equal(0, #SK.errors)
+	end)
+
+	it("says so when the game didn't move them", function()
+		local SK, W = ready(true)
+		SK.Handout:TakeAll()
+		W.advance(SK.Handout.TAKE_CHECK + 0.5)
+		assert.is_true(printed(W, "the game didn't let Short Royalty assign them"))
+		assert.equal(1, SK.Handout.take.stayed)
+	end)
+
+	it("not the master looter: nothing given", function()
+		local SK, W = ready()
+		masterLooter(true)
+		assert.equal(0, SK.Handout:TakeAll())
+		assert.same({}, given)
+		assert.is_true(printed(W, "not the master looter"))
+	end)
+
+	it("is in the game's master-loot popup for officers", function()
+		local SK, W = ready()
+		local cbs = {}
+		_G.Menu = { ModifyMenu = function(tag, fn) cbs[tag] = fn; return {} end }
+		_G.LootFrame = { selectedItemLink = EPIC, selectedSlot = 1 }
+		SK.LootNight:OnLogin()
+		local root = { items = {} }
+		function root:CreateDivider() self.items[#self.items + 1] = { divider = true } end
+		function root:CreateButton(text, onClick)
+			local b = { text = text, onClick = onClick }
+			function b:SetEnabled() end
+			function b:SetTooltip() end
+			self.items[#self.items + 1] = b
+			return b
+		end
+		cbs.MENU_GROUP_LOOT(nil, root)
+		local take = root.items[#root.items]
+		assert.equal("Take all to my bags", take.text)
+		take.onClick()
+		assert.equal(3, #given)
+		assert.equal(0, #W.loot)
+	end)
+end)

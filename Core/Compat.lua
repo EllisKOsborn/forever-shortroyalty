@@ -1339,7 +1339,7 @@ function Compat.LootItems()
 				local okI, _, _, _, _, q = pcall(GetLootSlotInfo, slot)
 				quality = okI and clean(q) or nil
 			end
-			out[#out + 1] = { itemID = id, quality = type(quality) == "number" and quality or nil }
+			out[#out + 1] = { itemID = id, slot = slot, quality = type(quality) == "number" and quality or nil }
 		end
 	end
 	return out
