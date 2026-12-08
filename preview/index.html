@@ -1017,20 +1017,28 @@ function raids() {
   if (view === "groups") {
     // v0.11.0: Onyxia's Lair, 8 groups of five; Available and Bench on the right.
     const GW = T.sizes.contentW - 200 - 16, CW = Math.floor(GW / 4), RH = 18, BH = RH * 6 + 4, y0 = t0 + 24 + 8 + 16 + 8;
+    // v0.18.15 (runs=1): Barrow Deeps run by two teams, groups 1-2 and 3-4.
+    const runs = S.runs === "1", nBox = runs ? 4 : 8;
     let boxes = "";
-    for (let g = 0; g < 8; g++) {
-      const from = Math.min(g, 6) * 5, ms = M.slice(from, from + (g < 6 ? 5 : g === 6 ? 3 : 0));
+    for (let g = 0; g < nBox; g++) {
+      const from = Math.min(g, 6) * 5, ms = M.slice(from, from + (runs ? (g === 3 ? 4 : 5) : g < 6 ? 5 : g === 6 ? 3 : 0));
+      const title = runs ? `Run ${Math.floor(g / 2) + 1} · Group ${g % 2 + 1}` : `Group ${g + 1}`;
       boxes += `<div class="abs" style="left:${(g % 4) * CW}px;top:${y0 + Math.floor(g / 4) * (BH + 8)}px;width:${CW - 4}px;height:${BH}px;background:var(--surface);border:1px solid var(--${g === 1 ? "accent" : "line"})">
-        <div class="dim" style="font-size:12px;padding:2px 8px">Group ${g + 1}  ${ms.length}/5</div>
+        <div class="dim" style="font-size:12px;padding:2px 8px;display:flex;justify-content:space-between;white-space:nowrap"><span>${title}</span><span>${ms.length}/5</span></div>
         ${[0, 1, 2, 3, 4].map((i) => `<div class="small" style="height:${RH}px;line-height:${RH}px;padding:0 6px;white-space:nowrap;overflow:hidden">${slot(ms[i], g === 3 && i === 1 ? ' <span class="spark">late</span>' : g === 5 && i === 0 ? ' <span class="bad">away</span>' : "")}</div>`).join("")}</div>`;
     }
-    const avail = M.slice(33, 40), bench = M.slice(40, 43);
+    const avail = runs ? M.slice(19, 22) : M.slice(33, 40), bench = runs ? M.slice(22, 24) : M.slice(40, 43);
     // v0.14.0: a night with Hyjal and Onyxia has groups per instance (chips on the right).
-    const keyChips = S.multi ? `<div class="abs" style="right:0;top:${t0 + 28}px;display:flex;gap:2px"><span class="chip">Hyjal</span><span class="chip on">Onyxia</span></div>` : "";
-    return head + keyChips + `<div class="menu abs" style="left:0;top:${t0}px;width:260px">${btn(S.multi ? "Today 20:00  Hyjal + Onyxia" : "Today 20:00  Onyxia's Lair").replace("</span>", '<i class="arrow"></i></span>')}</div>
-      <div class="abs dim small ell" style="left:272px;right:${officer ? 250 : 0}px;top:${t0 + 5}px;text-align:right">In 33 / 40: Tanks 4  ·  Healers 9  ·  DPS 20  ·  Bench 3  ·  Late 1</div>
-      ${officer ? btn("Auto-fill", "", `style="position:absolute;right:140px;top:${t0}px"`) + btn("Invite & arrange", "primary", `style="position:absolute;right:0;top:${t0}px"`) : ""}
-      <div class="abs faint small ell" style="left:0;right:${S.multi ? 130 : 0}px;top:${t0 + 32}px">${officer ? "Drag a name into a group, onto the Bench or back to Available (or click it, then click where it goes). Right-click: late, leaving early, absent." : "You're in group 2."}</div>
+    const keyChips = runs ? (officer ? `<div class="abs" style="right:0;top:${t0 + 28}px;display:flex;gap:2px"><span class="chip on">Runs: 2</span></div>` : "")
+      : S.multi ? `<div class="abs" style="right:0;top:${t0 + 28}px;display:flex;gap:2px"><span class="chip">Hyjal</span><span class="chip on">Onyxia</span></div>` : "";
+    const raidName = runs ? "Thu 10 Dec 20:00  Barrow Deeps" : S.multi ? "Today 20:00  Hyjal + Onyxia" : "Today 20:00  Onyxia's Lair";
+    const counts = runs ? "In 19 / 20: Tanks 4  ·  Healers 6  ·  DPS 9  ·  Bench 2" : "In 33 / 40: Tanks 4  ·  Healers 9  ·  DPS 20  ·  Bench 3  ·  Late 1";
+    const setup = runs ? "Invite & arrange run 1" : "Invite & arrange";
+    const mine = runs ? "You're in run 1, group 2." : "You're in group 2.";
+    return head + keyChips + `<div class="menu abs" style="left:0;top:${t0}px;width:260px">${btn(raidName).replace("</span>", '<i class="arrow"></i></span>')}</div>
+      <div class="abs dim small ell" style="left:272px;right:${officer ? (runs ? 300 : 250) : 0}px;top:${t0 + 5}px;text-align:right">${counts}</div>
+      ${officer ? btn("Auto-fill", "", `style="position:absolute;right:${runs ? 196 : 140}px;top:${t0}px"`) + btn(setup, "primary", `style="position:absolute;right:0;top:${t0}px"`) : ""}
+      <div class="abs faint small ell" style="left:0;right:${S.multi || (runs && officer) ? 130 : 0}px;top:${t0 + 32}px">${officer ? "Drag a name into a group, onto the Bench or back to Available (or click it, then click where it goes). Right-click: late, leaving early, absent." : mine}</div>
       ${boxes}
       ${list([{ key: "n", t: "Available", w: 188 }], avail, (m) => slot(m), { click: true, style: `left:${GW + 16}px;right:0;top:${y0}px;height:230px` })}
       ${list([{ key: "n", t: "Bench", w: 188 }], bench, (m) => slot(m), { click: true, style: `left:${GW + 16}px;right:0;top:${y0 + 238}px;bottom:0` })}`;
@@ -1631,7 +1639,7 @@ function seg(id) {
 try { Object.assign(S, JSON.parse(localStorage.getItem("skPreview") || "{}")); } catch (e) { /* ignore */ }
 // ?screen=roster&data=worst&view=before&raid=ony  (and &shot=1 for the README pictures: window only, no chrome)
 const Q = new URLSearchParams(location.search);
-for (const k of ["screen", "data", "view", "raid", "prof", "profView", "start", "crafter", "remind", "model", "accent", "font", "setView", "wordsView", "wordsBoard", "wordsDone", "wordsCB", "raidsView", "attView", "officer", "lootView", "lootMode", "rosterView", "planSel", "planRole", "offCard", "charIdx", "noteOpen", "planMenu", "planAway", "dayBox", "multi", "lineTip"]) if (Q.get(k)) S[k] = Q.get(k);
+for (const k of ["screen", "data", "view", "raid", "prof", "profView", "start", "crafter", "remind", "model", "accent", "font", "setView", "wordsView", "wordsBoard", "wordsDone", "wordsCB", "raidsView", "attView", "officer", "lootView", "lootMode", "rosterView", "planSel", "planRole", "offCard", "charIdx", "noteOpen", "planMenu", "planAway", "dayBox", "multi", "lineTip", "runs"]) if (Q.get(k)) S[k] = Q.get(k);
 const SHOT = Q.get("shot");
 if (SHOT) {
   document.body.classList.add("shot"); S.view = SHOT === "compare" ? "before" : "after"; S.reduce = true;

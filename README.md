@@ -170,9 +170,11 @@ people who were offline get them when they log in. `/sr raids` opens the page.
 - **Groups** (v0.11.0): the raid as groups of five, with **Available** and **Bench** beside them. Everyone sees the groups ("You're in group 3"). Officers drag a name into a group, onto the Bench or back to Available (or click, then click where it goes); a full group swaps the two players; right-click marks **late**, **leaving early** or **absent**.
   - **Auto-fill** fills the empty spots the guild's way (v0.18.14): enough tanks and healers (officer-set mains for the role first), then guild rank (Raider, Trial Raider, Member), then who signed up first; signed up before tentative, healers spread over the groups and nobody marked away. What's already placed stays.
   - **Invite & arrange** (while leading the group) invites everyone In who's online, makes it a raid, invites the rest and moves everyone into their group. Press it again after each step: the game only makes a raid on a button press.
+  - **Runs** (v0.18.15): two teams for the same raid on one night (two Barrow Deeps tens, say). Officers press **+ Run** and pick *2 runs*: the page shows Run 1 and Run 2, each with its own groups; Auto-fill gives each run its tanks and healers; Invite & arrange sets up the run you lead (it asks once, or uses the run you're in). Up to 4 runs of a ten, 2 of Hyjal.
 
 <p align="center"><img src="docs/images/raids-groups.png" alt="Groups: eight groups of five, Available and Bench" width="100%"></p>
 <p align="center"><img src="docs/images/raids-groups-multi.png" alt="Groups on a Hyjal + Onyxia night: chips choose the instance" width="100%"></p>
+<p align="center"><img src="docs/images/raids-groups-runs.png" alt="Groups for Barrow Deeps run by two teams: Run 1 and Run 2" width="100%"></p>
 
 - **Assignments** (v0.11.0): officers add a boss (a name they type, or "Trash") and jobs from a list (Main tank, Off tank, Tank healer, Raid healer, Interrupt, Dispel, Decurse, Kite, Cooldowns, Soak, Marks, Pull), each with up to five players; **Copy last raid** brings the last raid's jobs over. Everyone sees them, and your own jobs show on the Raids page.
 

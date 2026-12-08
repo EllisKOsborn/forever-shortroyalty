@@ -15,7 +15,14 @@
 -- one instance in the v0.8.0 shape (no ev.rs) keeps board.slots[id]. In /
 -- Bench stay per night.
 --
--- Pure parts (tested): Groups, SlotId, ValidSlot, MergeSlot, SlotOf, Layout.
+-- v0.18.15: runs. An instance can be run by more than one team the same
+-- night (two Barrow Deeps tens): the event's `ru[key]` = runs, and run k
+-- uses groups (k-1)*Groups+1 .. k*Groups of the same slot list (Barrow run
+-- 2 = groups 3-4), so it stays within MAX_GROUPS and older clients keep
+-- the slots (they show run 2's players as In without a group).
+--
+-- Pure parts (tested): Groups, SlotId, ValidSlot, MergeSlot, SlotOf, Layout,
+-- MaxRuns, Runs, RunOf, RunLayout.
 local _, SK = ...
 
 local RG = SK:NewModule("RaidGroups")
@@ -35,6 +42,27 @@ function RG.Groups(raidKey)
 	local raid = SK.RaidBoard.Raid(raidKey)
 	local n = raid and raid.size and math.floor(raid.size / RG.SIZE) or RG.MAX_GROUPS
 	return math.max(1, math.min(RG.MAX_GROUPS, n))
+end
+
+-- v0.18.15: how many runs an instance can have on one night (its groups
+-- times runs within MAX_GROUPS; Barrow 4, Hyjal 2, Onyxia 1).
+RG.MAX_RUNS = 4
+function RG.MaxRuns(raidKey)
+	return math.max(1, math.min(RG.MAX_RUNS, math.floor(RG.MAX_GROUPS / RG.Groups(raidKey))))
+end
+
+-- Runs of an instance on this night (1 unless officers added one).
+function RG.Runs(ev, key)
+	key = key or SK.RaidBoard.Keys(ev)[1]
+	local n = key and type(ev.ru) == "table" and ev.ru[key]
+	if type(n) ~= "number" then return 1 end
+	return math.max(1, math.min(RG.MaxRuns(key), math.floor(n)))
+end
+
+-- Group number n (1..) -> run, group within the run.
+function RG.RunOf(n, per)
+	if not n or n < 1 then return nil, nil end
+	return math.floor((n - 1) / per) + 1, (n - 1) % per + 1
 end
 
 -- Where one instance's groups live. key = nil: the night's first instance.
@@ -106,9 +134,10 @@ end
 function RG.Layout(board, ev, rows, key)
 	key = key or SK.RaidBoard.Keys(ev)[1]
 	local sid = RG.SlotId(ev, key)
-	local count = RG.Groups(key)
-	local out = { count = count, key = key, sid = sid, groups = {}, unplaced = {}, bench = {}, available = {}, declined = {},
-		marks = { l = 0, e = 0, a = 0 } }
+	local per, runs = RG.Groups(key), RG.Runs(ev, key)
+	local count = per * runs
+	local out = { count = count, per = per, runs = runs, key = key, sid = sid, groups = {}, unplaced = {}, bench = {},
+		available = {}, declined = {}, marks = { l = 0, e = 0, a = 0 } }
 	for i = 1, count do out.groups[i] = {} end
 	for _, r in ipairs(rows) do
 		r.group, r.mark = RG.SlotOf(board, sid, r.guid)
@@ -124,6 +153,18 @@ function RG.Layout(board, ev, rows, key)
 			table.insert(out.declined, r)
 		end
 	end
+	return out
+end
+
+-- v0.18.15: one run's part of a layout, for Invite & arrange (the game's
+-- raid holds one run: run 2's groups become the game's groups 1..per).
+-- With one run it's the layout itself. Pure.
+function RG.RunLayout(L, run)
+	if (L.runs or 1) <= 1 then return L end
+	run = math.max(1, math.min(L.runs, run or 1))
+	local out = { count = L.per, per = L.per, runs = 1, run = run, key = L.key, sid = L.sid, groups = {}, unplaced = {},
+		bench = L.bench, available = L.available, declined = L.declined, marks = L.marks }
+	for g = 1, L.per do out.groups[g] = L.groups[(run - 1) * L.per + g] or {} end
 	return out
 end
 
@@ -178,7 +219,7 @@ function RG:Move(id, guid, target, swap, key)
 	local fromN = RG.SlotOf(board, sid, guid)
 	local fromPlace = B.PlaceOf(board, id, guid)
 	if target.kind == "group" then
-		if target.n < 1 or target.n > RG.Groups(key) then return false, "no such group" end
+		if target.n < 1 or target.n > RG.Groups(key) * RG.Runs(ev, key) then return false, "no such group" end
 		if not swap then
 			local inGroup = 0
 			for g, s in pairs(board.slots and board.slots[sid] or {}) do
@@ -209,6 +250,35 @@ function RG:Move(id, guid, target, swap, key)
 			if s ~= sid and RG.SlotOf(board, s, guid) > 0 then keys[#keys + 1] = setSlot(board, s, guid, 0, nil, officer, now) end
 		end
 		keys[#keys + 1] = setSlot(board, sid, guid, 0, nil, officer, now)
+	end
+	SK:Fire("RAIDS_UPDATED")
+	if SK.RaidSync then SK.RaidSync:Queue(keys) end
+	return true
+end
+
+-- v0.18.15: officers set how many runs an instance has tonight. Fewer
+-- runs: the players of the runs taken away go back to In without a group.
+-- Returns ok, why.
+function RG:SetRuns(id, key, runs)
+	local B = SK.RaidBoard
+	local board, officer, now = B:Get(), Compat.PlayerGUID(), Compat.Now()
+	local ev = board and board.events[id]
+	if not ev or ev.x then return false, "unknown raid" end
+	if not B.CanManage(id, officer) then return false, "only officers and raid leaders can add runs" end
+	key = key or B.Keys(ev)[1]
+	local found = false
+	for _, k in ipairs(B.Keys(ev)) do if k == key then found = true end end
+	if not found then return false, "pick the night's instance first" end
+	if type(runs) ~= "number" or runs < 1 or runs > RG.MaxRuns(key) then return false, "no room for that many runs" end
+	runs = math.floor(runs)
+	local ru = B.CopyRuns(ev.ru) or {}
+	ru[key] = runs > 1 and runs or nil
+	ev.ru = next(ru) and ru or nil
+	ev.eb, ev.u = officer, math.max(now, ev.u + 1)
+	local keys = { "E:" .. id }
+	local sid, last = RG.SlotId(ev, key), RG.Groups(key) * runs
+	for guid, s in pairs(board.slots and board.slots[sid] or {}) do
+		if s.n > last then keys[#keys + 1] = setSlot(board, sid, guid, 0, nil, officer, now) end
 	end
 	SK:Fire("RAIDS_UPDATED")
 	if SK.RaidSync then SK.RaidSync:Queue(keys) end
@@ -285,20 +355,30 @@ function RG.Members()
 	return out
 end
 
-function RG:Plan(id, key)
+-- run (v0.18.15): which run's groups (nil = run 1).
+function RG:Plan(id, key, run)
 	local B = SK.RaidBoard
 	local board = B:Get()
 	local ev = board and board.events[id]
 	if not ev then return nil end
-	return RG.Layout(board, ev, B.LineUp(board, ev, B.Ctx()), key)
+	return RG.RunLayout(RG.Layout(board, ev, B.LineUp(board, ev, B.Ctx()), key), run)
 end
 
--- The button. Returns the sentence to show.
-function RG:Setup(id, key)
+-- v0.18.15: the run I'm placed in (nil when not in one, or one run only).
+function RG:MyRun(id, key)
+	local B = SK.RaidBoard
+	local board, me = B:Get(), Compat.PlayerGUID()
+	local ev = board and board.events[id]
+	if not ev or not me or RG.Runs(ev, key) <= 1 or B.PlaceOf(board, id, me) ~= "i" then return nil end
+	return (RG.RunOf(RG.SlotOf(board, RG.SlotId(ev, key), me), RG.Groups(key or B.Keys(ev)[1])))
+end
+
+-- The button. Returns the sentence to show. run (v0.18.15): the run I lead.
+function RG:Setup(id, key, run)
 	local B = SK.RaidBoard
 	if not B.CanManage(id, Compat.PlayerGUID()) then return "Only officers and raid leaders can set the raid up." end
 	if Compat.InCombat() then return "Not in combat." end
-	local L = self:Plan(id, key)
+	local L = self:Plan(id, key, run)
 	if not L then return "Pick a raid first." end
 	local state = Compat.GroupState()
 	if state ~= "none" and not Compat.IsLeaderOrAssist() then return "You need to lead the group (or be an assistant)." end
@@ -329,12 +409,12 @@ function RG:Setup(id, key)
 		return invited > 0 and ("Invited " .. invited .. ". When one has joined, press again.") or "Nobody In is online to invite."
 	end
 	if state == "party" then return "Invited " .. invited .. "." end
-	self:StartArrange(id, key)
+	self:StartArrange(id, key, run)
 	return (invited > 0 and ("Invited " .. invited .. ". ") or "") .. "Arranging the groups…"
 end
 
-function RG:StartArrange(id, key)
-	self.arranging = { id = id, key = key, moves = 0, until_ = Compat.Now() + RG.ARRANGE_FOR }
+function RG:StartArrange(id, key, run)
+	self.arranging = { id = id, key = key, run = run, moves = 0, until_ = Compat.Now() + RG.ARRANGE_FOR }
 	self:ArrangeStep()
 end
 
@@ -346,7 +426,7 @@ function RG:ArrangeStep()
 		self.arranging = nil
 		return SK:Print("Stopped arranging the groups (combat or it took too long). Press Invite & arrange again.")
 	end
-	local L = self:Plan(a.id, a.key)
+	local L = self:Plan(a.id, a.key, a.run)
 	local op = L and RG.NextMove(RG.Members(), RG.Want(L))
 	if not op then
 		self.arranging = nil
@@ -393,8 +473,12 @@ local PLAN_STATUS = { r = 1, b = 3, s = 4 } -- v0.14.0 Social after Backups
 local PLAN_TIER = { m = 1, b = 2 }
 function RG.AutoFill(L, raidKey, pct, plan)
 	local raid = SK.RaidBoard.Raid(raidKey)
-	local size = raid and raid.size or L.count * RG.SIZE
-	local target = RG.TARGETS[size] or { TANK = math.max(1, math.floor(size / 10)), HEALER = math.ceil(size / 4) }
+	local runs = L.runs or 1
+	local per = L.per or L.count
+	local size = raid and raid.size or per * RG.SIZE
+	local one = RG.TARGETS[size] or { TANK = math.max(1, math.floor(size / 10)), HEALER = math.ceil(size / 4) }
+	-- v0.18.15: each run needs its own tanks and healers.
+	local target = { TANK = one.TANK * runs, HEALER = one.HEALER * runs }
 	pct = pct or {}
 	-- What's already decided.
 	local filled, have = {}, { TANK = 0, HEALER = 0, DPS = 0 }
@@ -462,10 +546,18 @@ function RG.AutoFill(L, raidKey, pct, plan)
 		if (r.role or "DPS") ~= "TANK" and (r.role or "DPS") ~= "HEALER" then take(r) else bench[#bench + 1] = r end
 	end
 	-- Groups: healers round-robin, tanks from group 1, then DPS by kind.
+	-- v0.18.15: with several runs, each goes to the runs in turn (and the
+	-- healers to group 1 of every run before group 2).
 	local function firstOpen(from)
 		for n = from or 1, L.count do if filled[n] < RG.SIZE then return n end end
 		for n = 1, L.count do if filled[n] < RG.SIZE then return n end end
 	end
+	local function openInRun(k)
+		for n = (k - 1) * per + 1, k * per do if filled[n] < RG.SIZE then return n end end
+		return firstOpen(1)
+	end
+	local healOrder = {}
+	for j = 1, per do for k = 1, runs do healOrder[#healOrder + 1] = (k - 1) * per + j end end
 	local function put(r, n)
 		filled[n] = filled[n] + 1
 		moves[#moves + 1] = { guid = r.guid, kind = "group", n = n }
@@ -476,18 +568,18 @@ function RG.AutoFill(L, raidKey, pct, plan)
 	end
 	local rr = 1
 	for _, r in ipairs(heal) do
-		local n = firstOpen(rr)
+		local n = filled[healOrder[rr]] < RG.SIZE and healOrder[rr] or firstOpen(healOrder[rr])
 		put(r, n)
-		rr = rr % L.count + 1
+		rr = rr % #healOrder + 1
 	end
-	for _, r in ipairs(tank) do put(r, firstOpen(1)) end
+	for i, r in ipairs(tank) do put(r, openInRun((i - 1) % runs + 1)) end
 	local order = { melee = 1, ranged = 2, caster = 3 }
 	table.sort(dps, function(a, b)
 		local ka, kb = order[RG.DpsKind(a)], order[RG.DpsKind(b)]
 		if ka ~= kb then return ka < kb end
 		return a.name:lower() < b.name:lower()
 	end)
-	for _, r in ipairs(dps) do put(r, firstOpen(1)) end
+	for i, r in ipairs(dps) do put(r, openInRun((i - 1) % runs + 1)) end
 	for _, r in ipairs(bench) do moves[#moves + 1] = { guid = r.guid, kind = "bench" } end
 	return moves
 end

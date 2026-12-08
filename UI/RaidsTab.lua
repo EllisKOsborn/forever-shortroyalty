@@ -1013,14 +1013,51 @@ function RT.SlotText(r)
 	return Theme.ClassText(r.name, r.class) .. " " .. Theme.Paint(r.roleGuess and "faint" or "dim", ROLE_LETTER[r.role or ""] or "?") .. mark
 end
 
--- What the line under the menu says.
-function RT.GroupsHint(officer, mine)
+-- What the line under the menu says. per/runs (v0.18.15): groups per run.
+function RT.GroupsHint(officer, mine, per, runs)
 	if officer then
 		return "Drag a name into a group, onto the Bench or back to Available (or click it, then click where it goes). " ..
 			"Right-click: late, leaving early, absent."
 	end
+	if mine and mine > 0 and (runs or 1) > 1 then
+		local run, g = SK.RaidGroups.RunOf(mine, per)
+		return "You're in run " .. run .. ", group " .. g .. "."
+	end
 	if mine and mine > 0 then return "You're in group " .. mine .. "." end
 	return "Officers and raid leaders arrange the groups; you'll see yours here."
+end
+
+-- v0.18.15: a group box's title. Pure.
+function RT.GroupTitle(g, L)
+	if (L.runs or 1) > 1 then
+		local run, n = SK.RaidGroups.RunOf(g, L.per)
+		return "Run " .. run .. " · Group " .. n
+	end
+	return "Group " .. g
+end
+
+-- v0.18.15: the Runs menu (officers): how many runs, and which one I lead
+-- for Invite & arrange. Pure apart from the callbacks.
+function RT.RunItems(ev, key, lead, setRuns, setLead)
+	local G = SK.RaidGroups
+	local raid = Board.Raid(key)
+	local runs, out = G.Runs(ev, key), {}
+	for n = 1, G.MaxRuns(key) do
+		out[#out + 1] = { text = n == 1 and "One run" or (n .. " runs, " .. n * (raid and raid.size or G.Groups(key) * G.SIZE) ..
+			" players"), checked = n == runs, onClick = function() setRuns(n) end }
+	end
+	if runs > 1 then
+		for k = 1, runs do
+			out[#out + 1] = { text = "I lead run " .. k .. " (Invite & arrange)", checked = lead == k, onClick = function() setLead(k) end }
+		end
+	end
+	return out
+end
+
+-- The run Invite & arrange works on: the one picked, else the one I'm in.
+function RT:LeadRun(sid)
+	local pick = RT.grpLead and RT.grpLead[sid]
+	return pick or SK.RaidGroups:MyRun(RT.selected, RT.grpKey)
 end
 
 -- The upcoming raids, for the Groups and Assignments menus.
@@ -1052,7 +1089,26 @@ function RT:BuildGroups(page, top)
 	})
 	self.grpMenu:SetPoint("TOPLEFT", 0, 0)
 	-- Officers: set the game's group up from the plan, one step per press.
-	self.grpSetup = W.Button(gp, "Invite & arrange", nil, S.control, function()
+	self.grpSetup = W.Button(gp, "Invite & arrange", nil, S.control, function(b)
+		-- v0.18.15: with several runs, the run I lead (ask once).
+		local L = RT.grpLayout
+		if L and L.runs > 1 then
+			local run = RT:LeadRun(L.sid)
+			if not run then
+				local items = {}
+				for k = 1, L.runs do
+					items[#items + 1] = { text = "I lead run " .. k, onClick = function()
+						RT.grpLead = RT.grpLead or {}
+						RT.grpLead[L.sid] = k
+						RT.setupMsg = SK.RaidGroups:Setup(RT.selected, RT.grpKey, k)
+						RT:Refresh()
+					end }
+				end
+				return RT.runMenu:Open(b or RT.grpSetup, items)
+			end
+			RT.setupMsg = SK.RaidGroups:Setup(RT.selected, RT.grpKey, run)
+			return RT:Refresh()
+		end
 		RT.setupMsg = SK.RaidGroups:Setup(RT.selected, RT.grpKey)
 		RT:Refresh()
 	end, "primary")
@@ -1093,6 +1149,23 @@ function RT:BuildGroups(page, top)
 		kprev = c
 	end
 	self.grpKeysLeft = kprev
+	-- v0.18.15: Runs (officers): a second team for the same instance.
+	RT.runMenu = W.PopMenu(gp, 250)
+	self.grpRuns = W.Chip(gp, "+ Run", function(c)
+		local L, ev = RT.grpLayout, RT.selected and (Board:Get() or Board.New()).events[RT.selected]
+		if not L or not ev then return end
+		RT.runMenu:Open(c or self.grpRuns, RT.RunItems(ev, L.key, RT:LeadRun(L.sid), function(n)
+			local ok, why = SK.RaidGroups:SetRuns(RT.selected, L.key, n)
+			RT.setupMsg = not ok and why or nil
+			RT:Refresh()
+		end, function(k)
+			RT.grpLead = RT.grpLead or {}
+			RT.grpLead[L.sid] = k
+			RT:Refresh()
+		end))
+	end)
+	self.grpRuns.tooltip = "Run this instance with more than one team tonight (two Barrow Deeps tens, say). " ..
+		"Each run gets its own groups; Auto-fill shares tanks and healers between them."
 	self.grpHint = Theme.Text(gp, "small", "faint")
 	self.grpHint:SetPoint("TOPLEFT", 0, -(S.control + SP.s))
 	self.grpHint:SetPoint("RIGHT", 0, 0)
@@ -1108,8 +1181,13 @@ function RT:BuildGroups(page, top)
 		box:SetPoint("TOPLEFT", ((g - 1) % RT.GRP_COLS) * colW, -(y0 + math.floor((g - 1) / RT.GRP_COLS) * (boxH + SP.s)))
 		Theme.Panel(box, { bg = "surface", border = "line" })
 		box:EnableMouse(true)
+		box.count = Theme.Text(box, "label", "dim")
+		box.count:SetPoint("TOPRIGHT", -SP.s, -SP.xxs - 1)
 		box.title = Theme.Text(box, "label", "dim")
 		box.title:SetPoint("TOPLEFT", SP.s, -SP.xxs - 1)
+		box.title:SetPoint("RIGHT", box.count, "LEFT", -SP.xs, 0)
+		box.title:SetJustifyH("LEFT")
+		box.title:SetWordWrap(false)
 		box.title:SetText("Group " .. g)
 		box:SetScript("OnMouseUp", function(selfBox, button)
 			if button == "LeftButton" and RT.carry then RT:DropOn(selfBox.drop) end
@@ -1296,9 +1374,23 @@ function RT:RefreshGroups(now)
 		c:SetShown(#keys > 1 and want[c.value] == true)
 		c:SetActive(c.value == RT.grpKey)
 	end
+	-- v0.18.15: the Runs chip sits left of the instance chips.
+	local G = SK.RaidGroups
+	local showRuns = ev ~= nil and officer and RT.grpKey ~= nil and G.MaxRuns(RT.grpKey) > 1
+	self.grpRuns:ClearAllPoints()
+	if #keys > 1 then self.grpRuns:SetPoint("RIGHT", self.grpKeysLeft, "LEFT", -SP.s, 0)
+	else self.grpRuns:SetPoint("TOPRIGHT", 0, -(S.control + SP.xs)) end
+	self.grpRuns:SetShown(showRuns)
+	if showRuns then
+		local runs = G.Runs(ev, RT.grpKey)
+		self.grpRuns:SetText(runs > 1 and ("Runs: " .. runs) or "+ Run")
+		self.grpRuns:SetActive(runs > 1)
+	end
 	self.grpHint:ClearAllPoints()
 	self.grpHint:SetPoint("TOPLEFT", 0, -(S.control + SP.s))
-	if #keys > 1 then self.grpHint:SetPoint("RIGHT", self.grpKeysLeft, "LEFT", -SP.s, 0) else self.grpHint:SetPoint("RIGHT", 0, 0) end
+	if showRuns then self.grpHint:SetPoint("RIGHT", self.grpRuns, "LEFT", -SP.s, 0)
+	elseif #keys > 1 then self.grpHint:SetPoint("RIGHT", self.grpKeysLeft, "LEFT", -SP.s, 0)
+	else self.grpHint:SetPoint("RIGHT", 0, 0) end
 	if ev and #keys == 0 then
 		-- To be decided: groups come once the night's instances are picked.
 		self.grpAvail:Hide()
@@ -1312,6 +1404,7 @@ function RT:RefreshGroups(now)
 		self.grpEmptyText = nil
 	end
 	if not ev then
+		RT.grpLayout = nil
 		self.grpSetup:Hide()
 		self.grpFill:Hide()
 		self.grpCounts:SetText("")
@@ -1321,6 +1414,12 @@ function RT:RefreshGroups(now)
 	end
 	local rows, sum = Board.LineUp(board, ev, RT.Ctx())
 	local L = SK.RaidGroups.Layout(board, ev, rows, RT.grpKey)
+	RT.grpLayout = L
+	if L.runs > 1 then
+		-- v0.18.15: room for every run of this instance.
+		local raid = Board.Raid(L.key)
+		sum.size = (raid and raid.size or L.per * G.SIZE) * L.runs
+	end
 	local marks = {}
 	for _, k in ipairs({ "l", "e", "a" }) do
 		if L.marks[k] > 0 then marks[#marks + 1] = SK.RaidGroups.MARK_NAME[k] .. " " .. L.marks[k] end
@@ -1331,14 +1430,17 @@ function RT:RefreshGroups(now)
 	if Board.PlaceOf(board, ev.id, me or "") ~= "i" then mine = 0 end
 	self.grpSetup:SetShown(officer)
 	self.grpFill:SetShown(officer)
+	local lead = L.runs > 1 and RT:LeadRun(L.sid)
+	self.grpSetup:SetText(lead and ("Invite & arrange run " .. lead) or "Invite & arrange")
 	self.grpHint:SetText(RT.carry and Theme.Paint("accent", "Moving " .. RT.carry.name ..
 		": click a group, the Bench or Available. Click them again to stop.")
-		or (officer and RT.setupMsg and Theme.Paint("text", RT.setupMsg)) or RT.GroupsHint(officer, mine))
+		or (officer and RT.setupMsg and Theme.Paint("text", RT.setupMsg)) or RT.GroupsHint(officer, mine, L.per, L.runs))
 	for g = 1, L.count do
 		local box = self.grpBoxes[g]
 		box:Show()
 		local list = L.groups[g]
-		box.title:SetText("Group " .. g .. "  " .. #list .. "/" .. SK.RaidGroups.SIZE)
+		box.title:SetText(RT.GroupTitle(g, L))
+		box.count:SetText(#list .. "/" .. SK.RaidGroups.SIZE)
 		Theme.SetBorderColor(box, (g == mine) and "accent" or "line")
 		for i, b in ipairs(box.slots) do
 			local r = list[i]

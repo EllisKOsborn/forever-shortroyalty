@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.18.15 (not released yet): a second run of the same raid
+
+- **Runs** (owner, 8 Dec: "There's a high chance we'll run two groups for
+  barrows (10man) and other 10 mans going forward. We need the option to
+  create a 'group 2 run' in this view"). On Raids → Groups, officers (and a
+  group's maker) get a **+ Run** chip: pick *2 runs, 20 players* and the
+  page shows four groups, **Run 1 · Group 1/2** and **Run 2 · Group 1/2**.
+  Drag people into either run as before. Barrow Deeps and UBRS can have up
+  to 4 runs, Hyjal 2, Onyxia 1 (the game's raid holds 40).
+- **Auto-fill** gives each run its own tanks and healers (2 and 3 for a
+  ten) and shares the DPS between them.
+- **Invite & arrange** works for one run, the one you lead: the run you're
+  placed in, or it asks once (*I lead run 2*); the Runs menu changes it.
+  The button then reads *Invite & arrange run 2*.
+- Members see "You're in run 2, group 1."
+- Going back to fewer runs puts the players of the runs taken away back
+  to *In* without a group. In / Bench, reserves and attendance stay one
+  list for the night.
+- Older versions keep the groups but show run 2's players as In without a
+  group, until they update.
+
 ## v0.18.14 (8 Dec 2026): when people signed up, and the guild's picking order
 
 - **When each player signed up, and their rank** (owner, 8 Dec: "Need to

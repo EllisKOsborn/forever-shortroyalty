@@ -263,7 +263,32 @@ function Board.ValidEvent(e, now)
 	if e.sr ~= nil and not str(e.sr, 80) then return false, "bad series" end
 	if e.g ~= nil and e.g ~= true then return false, "bad group flag" end
 	if e.tt ~= nil and (not str(e.tt, Board.TITLE_MAX) or e.tt:find("[%c|]")) then return false, "bad name" end
+	if e.ru ~= nil and not Board.ValidRuns(e.ru, e) then return false, "bad runs" end
 	return true
+end
+
+-- v0.18.15: ev.ru = { [instance key] = runs } for an instance run by more
+-- than one team on the night (two Barrow Deeps tens). Only the night's own
+-- instances, 2 up to RaidGroups.MaxRuns. Pure.
+function Board.ValidRuns(ru, e)
+	if type(ru) ~= "table" then return false end
+	local keys, n = {}, 0
+	for _, k in ipairs(Board.Keys(e)) do keys[k] = true end
+	for k, v in pairs(ru) do
+		n = n + 1
+		if type(k) ~= "string" or not keys[k] or type(v) ~= "number" or v ~= math.floor(v) or v < 2
+			or v > SK.RaidGroups.MaxRuns(k) then
+			return false
+		end
+	end
+	return n > 0
+end
+
+function Board.CopyRuns(ru)
+	if type(ru) ~= "table" then return nil end
+	local out = {}
+	for k, v in pairs(ru) do out[k] = v end
+	return out
 end
 
 function Board.ValidSignup(s, now)
@@ -389,7 +414,7 @@ function Board.MergeEvent(board, e, now, isLead, isMember)
 		end
 	end
 	board.events[e.id] = { id = e.id, by = e.by, c = e.c, raid = e.raid, rs = e.rs, at = e.at, u = e.u, x = e.x, eb = e.eb,
-		sr = e.sr, g = e.g, tt = e.tt }
+		sr = e.sr, g = e.g, tt = e.tt, ru = Board.CopyRuns(e.ru) }
 	return true
 end
 
@@ -1144,6 +1169,12 @@ function Board:SetRaids(id, keys)
 	local before = { id = e.id, raid = e.raid, rs = e.rs }
 	e.raid, e.rs = Board.RaidFields(keys)
 	if member then e.g = not Board.IsDungeon(probe) or nil end
+	-- v0.18.15: runs only for instances the night still has.
+	if e.ru then
+		local keep = {}
+		for _, k in ipairs(keys) do keep[k] = e.ru[k] end
+		e.ru = next(keep) and keep or nil
+	end
 	e.eb, e.u = guid, math.max(now, e.u + 1)
 	local out = { "E:" .. id }
 	for _, k in ipairs(SK.RaidGroups.Rehome(board, before, e, guid, now)) do out[#out + 1] = k end

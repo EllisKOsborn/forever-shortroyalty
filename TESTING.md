@@ -684,3 +684,15 @@ addon read.
      first, then Trial Raiders, then Members, each by who signed up first.
      Raids → Groups → Auto-fill with more sign-ups than room: Raiders are
      placed before Trial Raiders, and the earlier sign-up wins a tie.
+
+## v0.18.15 Runs
+
+173. [ ] Raids → Groups on a Barrow Deeps raid (as an officer): press
+     **+ Run** → *2 runs, 20 players*. Four boxes show (Run 1 and Run 2);
+     drag people into Run 2. Another officer sees the same; a member sees
+     "You're in run 2, group 1" in their run.
+174. [ ] With 2 runs: **Auto-fill** puts 2 tanks and 3 healers in each run.
+     Lead run 2's raid: **Invite & arrange** asks which run you lead (or
+     uses the run you're in) and invites and arranges only that run, into
+     the game's groups 1 and 2. Runs: 2 → *One run*: run 2's players go back
+     to Available as In.

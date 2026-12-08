@@ -32,6 +32,28 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.15 (not released; owner, 8 Dec, Groups screenshot: "a high chance
+  we'll run two groups for barrows (10man) and other 10 mans … the option to
+  create a 'group 2 run' in this view"):** runs. Event field `ru = { [key] =
+  runs }` (`Board.ValidRuns`: only the night's keys, integer 2..
+  `RG.MaxRuns(key)` = floor(MAX_GROUPS 8 / Groups) capped `RG.MAX_RUNS` 4:
+  Barrow/UBRS 4, Hyjal 2, Ony 1; `Board.CopyRuns`; MergeEvent/RB carry it;
+  `SetRaids` drops runs of removed keys). Run k = groups (k-1)*per+1..k*per
+  of the same slot list (older clients accept n ≤ 8, show run 2 as In
+  without a group). `RG.Runs(ev, key)`, `RG.RunOf(n, per)`, Layout `per/
+  runs`, count = per × runs; `RG.RunLayout(L, run)` (run's groups as 1..per,
+  no unplaced) for `Plan/Setup/StartArrange(…, run)`; `RG:SetRuns(id, key,
+  n)` (CanManage; fewer runs → slots beyond set to 0); `RG:MyRun`. AutoFill:
+  targets × runs, healers interleaved by run (g1 of each run first), tanks
+  and DPS round-robin by run (one run = same as before). UI: chip
+  `RT.grpRuns` ("+ Run" / "Runs: N", officers, MaxRuns > 1) → `RT.runMenu`
+  (`RT.RunItems`: "N runs, M players", "I lead run k (Invite & arrange)");
+  `RT.grpLead[sid]`, `RT:LeadRun(sid)` (picked, else MyRun); Invite &
+  arrange asks "I lead run k" when unknown, reads "Invite & arrange run k";
+  boxes `box.count` right + `RT.GroupTitle` "Run 2 · Group 1"; `RT.GroupsHint
+  (officer, mine, per, runs)`; counts size = raid size × runs. Tests
+  `tests/v01815_runs_spec.lua`; picture `raids-groups-runs.png` (preview
+  `runs=1`). TESTING 173–174.
 - **v0.18.14 (released 8 Dec on `main`, owner: "push"; owner, 8 Dec: "Need to add
   date and time a person signed to a raid", plus the guild's roster rule:
   1 composition/performance, 2 guild rank Raider > Trial Raider > Member,
