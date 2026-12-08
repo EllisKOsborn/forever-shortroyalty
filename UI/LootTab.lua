@@ -49,7 +49,7 @@ local function itemText(id, noIcon)
 	end
 	return text
 end
-LT.ItemName, LT.ItemText = itemName, itemText
+LT.ItemName, LT.ItemText, LT.Who = itemName, itemText, who
 
 -- Hovering an item: the game's own tooltip when it knows the item, else
 -- what the loot list says (name, slot, and that Forever may still change it).
@@ -164,7 +164,6 @@ end
 function LT.View(officer)
 	local v = SK.DB.settings.lootView
 	if LT.OFFICER_VIEWS[v] and not officer then return "reserves" end
-	if v == "night" then return "reserves" end -- v0.18.12: its own window (a saved choice from before)
 	for _, x in ipairs(LT.VIEWS) do if x[1] == v then return v end end
 	return "reserves"
 end
@@ -397,13 +396,7 @@ function LT:Build(page)
 	self.page = page
 	local s = SK.DB.settings
 	self.views = W.SubTabs(page, LT.VIEWS, function(k)
-		-- v0.18.12: Loot night is its own window; the tab opens it and the
-		-- page stays where it was.
-		if k == "night" then
-			LT:Show("night")
-		else
-			s.lootView = k
-		end
+		s.lootView = k
 		LT:Refresh()
 	end)
 	self.views:SetPoint("TOPLEFT", 0, 0)
@@ -550,6 +543,13 @@ function LT:Build(page)
 
 
 	-------------------------------------------------------------------------
+	-- Loot night (officers): the full view. v0.18.12: the small loot window
+	-- (UI/LootWindow.lua) does the rolling and awarding; its "Full view"
+	-- button opens this.
+	-------------------------------------------------------------------------
+	self:BuildNight(frame(page, top))
+
+	-------------------------------------------------------------------------
 	-- Rules (officers)
 	-------------------------------------------------------------------------
 	local ru = frame(page, top + -SP.xs)
@@ -634,13 +634,11 @@ function LT:Build(page)
 	SK:On("RESERVES_UPDATED", function() if shown() then LT:Refresh() end end)
 	SK:On("LOOTNIGHT_UPDATED", function() if shown() then LT:Refresh() end end)
 	SK:On("RAIDS_UPDATED", function() if shown() then LT:Refresh() end end)
-	SK:On("NAMES_LOADED", function() if page:IsShown() then LT:Refresh() end end)
-	SK:On("ROSTER_UPDATED", function() if page:IsShown() then SK:Debounce("loottab", 1, function() LT:Refresh() end) end end)
+	SK:On("NAMES_LOADED", function() if shown() then LT:Refresh() end end)
+	SK:On("ROSTER_UPDATED", function() if shown() then SK:Debounce("loottab", 1, function() LT:Refresh() end) end end)
 end
 
--- Loot night (officers). v0.18.12 (owner, 8 Dec: "get the loot awarding
--- tools in its separate window"): built inside the loot window
--- (UI/LootWindow.lua) the first time it opens, not on the Loot page.
+-- Loot night (officers), the full view on the Loot page.
 function LT:BuildNight(nv)
 	self.nightPage = nv
 	self.nightLine = line(nv)
@@ -792,10 +790,6 @@ function LT:BuildNight(nv)
 	self.endNote:SetPoint("LEFT", self.saveBtn, "RIGHT", SP.m, 0)
 	self.endNote:SetPoint("RIGHT")
 	self:BuildGive(nv, nTop, rx)
-	SK:On("NAMES_LOADED", function() LT:RefreshWindow() end)
-	SK:On("ROSTER_UPDATED", function()
-		if LT:WindowShown() then SK:Debounce("lootwindow", 1, function() LT:RefreshWindow() end) end
-	end)
 end
 
 -- v0.17.0 Hand out (Loot night): the disenchanter and loot rules on the
@@ -1130,7 +1124,7 @@ function LT:StartStop()
 	if LT.ticker then LT.ticker:Cancel() end
 	LT.ticker = SK.NewTicker(1, function()
 		if not (LT.night and LN.TimeLeft(LT.night, Compat.Now())) then LT.ticker:Cancel(); LT.ticker = nil end
-		if self:WindowShown() then self:RefreshWindow() end
+		if (self.page and self.page:IsShown()) or self:WindowShown() then self:Refresh() end
 	end)
 end
 
@@ -1190,7 +1184,9 @@ function LT:Award()
 end
 
 -- v0.17.0: nobody wants it: to tonight's disenchanter (asked once a night).
-function LT:Disenchant()
+-- anchor, pop: where to ask who disenchants (v0.18.12: the small window
+-- passes its own button and menu).
+function LT:Disenchant(anchor, pop)
 	local night = LT.night
 	if not night or not night.current then return end
 	if not night.de then
@@ -1200,7 +1196,7 @@ function LT:Disenchant()
 			if it.value then
 				items[#items + 1] = { text = it.text, onClick = function()
 					HO:SetDisenchanter(night, it.value)
-					LT:Disenchant()
+					LT:Disenchant(anchor, pop)
 				end }
 			end
 		end
@@ -1208,7 +1204,8 @@ function LT:Disenchant()
 			SK:Print("Nobody in your group to disenchant.")
 			return
 		end
-		self.dePick:Open(self.deBtn, items)
+		local menu = pop or self.dePick
+		menu:Open(anchor or self.deBtn, items)
 		return
 	end
 	LN:Stop(night.e)
@@ -1626,15 +1623,12 @@ function LT:RefreshNight(st, now)
 		self.rollNote:SetText("")
 		return
 	end
-	local reservers = self:Reservers(night, cur)
+	local rs = self:RollState(st, now, night, picks)
+	local reservers, rows, ignored = rs.reservers, rs.rows, rs.ignored
 	self.curTitle:SetText(itemText(cur))
 	-- v0.18.7: one short line (the rules ran into the buttons below);
 	-- the order is in the roll list's empty text and Start's tooltip.
 	self.curSub:SetText(#reservers == 0 and "Nobody reserved it" or string.format("Reserved by %d", #reservers))
-	local rows, ignored = R.Rank(cur, night.rolls[cur] or {}, picks, st)
-	LT.rankRows = rows
-	if rows[1] then rows[1].first = not rows[1].tie end
-	if not LT.winner and rows[1] and not rows[1].tie then LT.winner = rows[1].guid end
 	local shown = {}
 	for _, r in ipairs(rows) do shown[#shown + 1] = r end
 	for _, x in ipairs(ignored) do
@@ -1644,15 +1638,47 @@ function LT:RefreshNight(st, now)
 	self.rollList:SetSelected(function(r) return not r.extra and r.guid == LT.winner end)
 	self.awardBtn:SetDisabled(LT.winner == nil)
 	self.awardBtn:SetText(LT.winner and ("Award to " .. (nameOf(LT.winner))) or "Award")
-	local waiting = {}
-	local rolled = {}
-	for _, r in ipairs(rows) do rolled[r.guid] = true end
-	for _, r in ipairs(reservers) do if not rolled[r.guid] then waiting[#waiting + 1] = r.name end end
-	local t = night.timer
-	local timeUp = t and t.i == cur and t.stopped
+	local waiting, timeUp = rs.waiting, rs.timeUp
 	self.rollNote:SetText((timeUp and Theme.Paint("good", "Time's up: Post results, then Award.  ") or "") ..
 		(#waiting > 0 and ("Waiting for: " .. table.concat(waiting, ", ")) or
 		"/roll = MS, /roll 99 = OS. Points count on MS rolls. A second roll doesn't count."))
+end
+
+-- v0.18.12: tonight's roll-out for the Loot night page and the small loot
+-- window: { ev, night, picks, cur, left, reservers, rows, ignored, waiting,
+-- timeUp }. Sets LT.night, LT.rankRows and (the top roll) LT.winner, which
+-- Start, Award and Post results use. night/picks: already read (the page).
+function LT:RollState(st, now, night, picks)
+	local out = {}
+	if not night then
+		local ev = LN.Tonight(Board:Get(), now)
+		night = ev and LN:Night(ev.id, true)
+		LT.night = night
+		if not night then return out end
+		picks = R.PicksOf(R:Get(), ev.id, R.EventPicks(st, ev))
+		out.ev = ev
+	end
+	out.night, out.picks = night, picks
+	local cur = night.current
+	out.cur, out.left = cur, LN.TimeLeft(night, now)
+	if not cur then
+		LT.rankRows = {}
+		out.rows, out.ignored, out.reservers, out.waiting = {}, {}, {}, {}
+		return out
+	end
+	local rows, ignored = R.Rank(cur, night.rolls[cur] or {}, picks, st)
+	LT.rankRows = rows
+	if rows[1] then rows[1].first = not rows[1].tie end
+	if not LT.winner and rows[1] and not rows[1].tie then LT.winner = rows[1].guid end
+	out.rows, out.ignored = rows, ignored
+	out.reservers = self:Reservers(night, cur)
+	local waiting, rolled = {}, {}
+	for _, r in ipairs(rows) do rolled[r.guid] = true end
+	for _, r in ipairs(out.reservers) do if not rolled[r.guid] then waiting[#waiting + 1] = r.name end end
+	out.waiting = waiting
+	local t = night.timer
+	out.timeUp = t and t.i == cur and t.stopped or false
+	return out
 end
 
 -- v0.17.0 Hand out view.
@@ -1687,21 +1713,18 @@ function LT:RefreshGive(night)
 		"A trade with someone on this list puts their items in. Loot rules only work with master loot.")
 end
 
--- v0.18.12: the loot window (UI/LootWindow.lua) holds Loot night.
+-- v0.18.12: the small loot window (UI/LootWindow.lua).
 function LT:WindowShown()
 	local f = SK.LootWindow and SK.LootWindow.frame
 	return f ~= nil and f:IsShown() and true or false
 end
 
 function LT:RefreshWindow()
-	if not self.nightPage or not self:WindowShown() then return end
-	self:RefreshNight(R:State() or R.Replay(R.New()), Compat.Now())
-	if SK.LootWindow.Update then SK.LootWindow:Update() end
+	if self:WindowShown() then SK.LootWindow:Refresh() end
 end
 
 function LT:Refresh()
-	self:RefreshWindow()
-	if not self.page then return end
+	if not self.page then return self:RefreshWindow() end
 	if SK.MainFrame.current == "loot" then SK.MainFrame:UpdateHeader() end -- v0.18.0: the bonus figure
 	local officer = Board.OfficerView()
 	for _, t in ipairs(self.views.tabs) do t:SetShown(not LT.OFFICER_VIEWS[t.key] or officer) end
@@ -1710,18 +1733,21 @@ function LT:Refresh()
 	self.resPage:SetShown(view == "reserves")
 	self.ptsPage:SetShown(view == "points")
 	self.histPage:SetShown(view == "history")
+	self.nightPage:SetShown(view == "night")
 	self.rulesPage:SetShown(view == "rules")
 	local st = R:State() or R.Replay(R.New())
 	local me, now = Compat.PlayerGUID(), Compat.Now()
 	if view == "reserves" then self:RefreshReserves(st, me, now)
 	elseif view == "points" then self:RefreshPoints(st, me, officer)
 	elseif view == "history" then self:RefreshHistory(st, me)
+	elseif view == "night" then self:RefreshNight(st, now)
 	else
 		self.picksCard:Refresh()
 		self.pointsCard:Refresh()
 		self.rollCard:Refresh()
 		self.lootRaidMenu:Refresh()
 	end
+	self:RefreshWindow()
 end
 
 -- v0.16.0: the Reserves page on one raid (the Raids page's Reserve loot).
@@ -1734,12 +1760,7 @@ end
 -- the Raids page's Reserve loot button). v0.18.5: Open, not Select: Select
 -- only switches pages, so from outside the window (the reminder box, with
 -- the window closed) the button did nothing you could see.
--- v0.18.12: "night" opens the loot window instead (the page stays put).
 function LT:Show(view)
-	if view == "night" then
-		SK.LootWindow:Open()
-		return
-	end
 	if view then SK.DB.settings.lootView = view end
 	SK.MainFrame:Open("loot")
 end
@@ -1771,10 +1792,11 @@ SK.MainFrame:AddTab("loot", "Loot", LT, { group = "guild", icon = Theme.TEX.loot
 -- v0.18.7 (7 Dec, an officer's screenshot: "The start isn't there?"): the
 -- page was still on Hand out, which hides Start; an item picked to roll for
 -- always shows the roll view.
--- v0.18.12: in the loot window, not the main window.
+-- v0.18.12 (owner: "a small window that's movable and usable in-game"):
+-- the small loot window, not the main window.
 SK:On("LOOTNIGHT_SHOW", function()
 	LT.giveMode, LT.endMode = false, false
-	LT:Show("night")
+	SK.LootWindow:Open()
 	LT:Refresh()
 end)
 SK:On("LOOTNIGHT_TIMEUP", function() LT:Refresh() end)

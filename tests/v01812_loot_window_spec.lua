@@ -26,63 +26,91 @@ local function raidTonight(SK, W)
 end
 
 describe("v0.18.12 the loot window", function()
-	it("is as wide as a page and as tall as the Loot page's content was", function()
+	it("is small: 340 wide, fits a 6-roll list, shrinks to fit the screen", function()
 		local SK = setup()
-		local S, SP = SK.Theme.SIZES, SK.Theme.SPACE
-		local w, h, body = SK.LootWindow.Size()
-		assert.equal(S.contentW + SP.l * 2, w)
-		assert.equal(S.window[2] - S.pageHead - SP.xs - SP.l - S.subTabs - SP.m, body)
-		assert.equal(SK.LootWindow.HEAD + body + SP.l, h)
+		local LW = SK.LootWindow
+		local w, h, inner = LW.Size()
+		assert.equal(340, w)
+		assert.is_true(h <= 420)
+		assert.equal(w - SK.Theme.SPACE.m * 2, inner)
+		local sum = 0
+		for _, c in ipairs(LW.COLUMNS) do sum = sum + c.width end
+		assert.is_true(sum <= inner)
+		assert.equal(1, LW.FitScale(1, w, h, 1920, 1080))
+		assert.equal(0.8, LW.FitScale(0.8, w, h, 1920, 1080))
+		assert.equal(0.5, LW.FitScale(1, w, h, 100, 100))
 	end)
 
-	it("shrinks to fit a small screen, never above the chosen scale", function()
+	it("status line: no raid, no item, waiting, time's up", function()
 		local LW = setup().LootWindow
-		assert.equal(1, LW.FitScale(1, 776, 542, 1920, 1080))
-		assert.equal(0.8, LW.FitScale(0.8, 776, 542, 1920, 1080))
-		assert.is_true(LW.FitScale(1, 776, 542, 700, 500) < 1)
-		assert.equal(0.5, LW.FitScale(1, 776, 542, 100, 100))
+		assert.truthy(LW.StatusText({}):find("No raid tonight", 1, true))
+		assert.truthy(LW.StatusText({ night = {} }):find("Alt-click", 1, true))
+		assert.equal("Reserved by 2  ·  waiting for Bob, Cat", LW.StatusText({ night = {}, cur = 1,
+			reservers = { {}, {} }, rows = {}, waiting = { "Bob", "Cat" } }))
+		assert.equal("Nobody reserved it", LW.StatusText({ night = {}, cur = 1, reservers = {}, rows = {}, waiting = {} }))
+		assert.truthy(LW.StatusText({ night = {}, cur = 1, reservers = {}, rows = {}, waiting = {}, timeUp = true })
+			:find("time's up", 1, true))
 	end)
 
-	it("officers: the Loot night tab opens it; the main window stays where it was", function()
+	it("Alt-click opens it alone; Start, pick a roll, Award; Full view opens Loot night on the Loot page", function()
 		local SK, W = setup()
-		local LT = SK.LootTab
+		local LT, LN = SK.LootTab, SK.LootNight
 		SK.DB.officer[ME] = true
-		raidTonight(SK, W)
-		SK.DB.settings.lootView = "points"
-		SK.MainFrame:Open("loot")
-		assert.is_falsy(SK.LootWindow.frame)
-		LT.views.tabs[4]:GetScript("OnClick")(LT.views.tabs[4])
-		assert.is_true(SK.LootWindow.frame:IsShown())
-		assert.equal("points", SK.DB.settings.lootView)
-		assert.is_true(LT.ptsPage:IsShown())
-		-- Loot night lives in the window: drops, Start, the roll list.
-		SK.LootNight:AddItem(LT.night.e, DEATHBRINGER)
-		LT:Refresh()
-		assert.is_true(LT.startBtn:IsShown())
-		assert.is_false(LT.startBtn.disabled == true)
-		assert.equal(SK.LootWindow.frame.body, LT.nightPage)
-		-- An old saved "night" reads as Reserves on the page.
-		SK.DB.settings.lootView = "night"
-		assert.equal("reserves", LT.View(true))
-		assert.equal(0, #SK.errors)
-	end)
-
-	it("works with the main window closed; Loot page button opens it; Esc list; close", function()
-		local SK, W = setup()
-		SK.DB.officer[ME] = true
-		raidTonight(SK, W)
-		assert.is_true(SK.LootWindow:Open())
-		assert.is_falsy(SK.MainFrame.frame and SK.MainFrame.frame:IsShown())
+		local id = raidTonight(SK, W)
+		W.raid = { { name = "Pip", guid = ME }, { name = "Cat Nip", guid = CAT } }
+		assert.is_true(LN:AltClick(DEATHBRINGER))
 		local f = SK.LootWindow.frame
+		assert.is_true(f:IsShown())
+		assert.is_falsy(SK.MainFrame.frame and SK.MainFrame.frame:IsShown())
+		assert.equal(DEATHBRINGER, LT.night.current)
+		assert.is_false(f.start.disabled)
+		f.start:GetScript("OnClick")(f.start)
+		assert.is_truthy(LN.TimeLeft(LN:Night(id), W.now))
+		W.fire("CHAT_MSG_SYSTEM", "Cat Nip rolls 70 (1-100)")
+		W.fire("CHAT_MSG_SYSTEM", "Pip rolls 20 (1-100)")
+		SK.LootWindow:Refresh()
+		assert.equal(2, #f.list.items)
+		assert.equal(CAT, LT.winner)
+		assert.equal("AWARD TO CAT NIP", f.award.label:GetText())
+		f.list.opts.onClick(f.list.items[2])
+		assert.equal(ME, LT.winner)
+		f.list.opts.onClick(f.list.items[1])
+		f.award:GetScript("OnClick")(f.award)
+		assert.is_truthy(LN:Night(id).won[CAT])
+		-- Full view: the main window on Loot night (the small window stays).
+		f.full:GetScript("OnClick")(f.full)
+		assert.is_true(SK.MainFrame.frame:IsShown())
+		assert.equal("loot", SK.MainFrame.current)
+		assert.equal("night", SK.DB.settings.lootView)
+		assert.is_true(LT.nightPage:IsShown())
+		assert.is_true(f:IsShown())
+		-- Hand out goes straight to the Hand out list.
+		f.hand:GetScript("OnClick")(f.hand)
+		assert.is_true(LT.giveMode)
 		local found = false
 		for _, n in ipairs(_G.UISpecialFrames) do if n == SK.LootWindow.FRAME_NAME then found = true end end
 		assert.is_true(found)
-		f.page:GetScript("OnClick")(f.page)
-		assert.is_true(SK.MainFrame.frame:IsShown())
-		assert.equal("loot", SK.MainFrame.current)
 		SK.LootWindow:Close()
 		assert.is_false(f:IsShown())
 		assert.equal(0, #SK.errors)
+	end)
+
+	it("Disenchant asks who, from the small window, then sends it there", function()
+		local SK, W = setup()
+		local LT, LN = SK.LootTab, SK.LootNight
+		SK.DB.officer[ME] = true
+		local id = raidTonight(SK, W)
+		W.raid = { { name = "Pip", guid = ME }, { name = "Cat Nip", guid = CAT } }
+		assert.is_true(LN:AltClick(DEATHBRINGER))
+		local f = SK.LootWindow.frame
+		f.de:GetScript("OnClick")(f.de)
+		assert.is_true(f.dePick:IsShown())
+		f.dePick.items[1].onClick()
+		local night = LN:Night(id)
+		assert.is_truthy(night.de)
+		assert.equal("de", night.give[#night.give].k)
+		assert.equal(0, #SK.errors)
+		assert.is_truthy(LT.night)
 	end)
 
 	it("/sr lm toggles it; members are told it's for officers; /sr reset centres it", function()

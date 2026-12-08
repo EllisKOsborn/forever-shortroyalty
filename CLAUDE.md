@@ -32,20 +32,25 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
-- **v0.18.12 also: the loot window** (owner, 8 Dec: "get the loot awarding
-  tools in its separate window … just a separate window"):
-  `UI/LootWindow.lua` (`SK.LootWindow`, frame `ShortRoyaltyLootWindow`,
-  title "Loot master", `LW.HEAD` 52, pure `LW.Size()` = contentW + 2·SP.l ×
-  the old Loot page content height, `LW.FitScale`, position in
-  `settings.lootWindow`, Esc, `/sr lm` toggle, `/sr reset` centres, "Loot
-  page" button). Officer tools only. `LT:BuildNight(body)` (was inside
-  `LT:Build`) builds Loot night into it on first open; `LT:WindowShown/
-  RefreshWindow`; `LT:Refresh` refreshes the window first, then the page.
-  The Loot page keeps the "Loot night" tab but clicking it opens the
-  window (lootView unchanged); a saved lootView "night" reads as reserves.
-  `LT:Show("night")` and LOOTNIGHT_SHOW open the window, not the main
-  window. Tests `tests/v01812_loot_window_spec.lua`; pictures loot-night*
-  are now the window (preview `shot=lootwin`, `S.lootWin`). TESTING 167–168.
+- **v0.18.12 also: the small loot window** (owner, 8 Dec: "get the loot
+  awarding tools in its separate window", then "It needs to be a small
+  window that's movable and usable in-game … add a button to it which opens
+  the full module, but the bulk should be doable via the separate small
+  window"): `UI/LootWindow.lua` (`SK.LootWindow`, frame
+  `ShortRoyaltyLootWindow`, 340 wide, pure `LW.Size/FitScale/StatusText`,
+  `LW.COLUMNS` Name/Type/Total, `LW.DE_W`): title "Loot master", Full view
+  (→ `LT:Show("night")`), close; drop menu (`LW:DropItems`, LN:Select),
+  status line, Start/Stop, Post results (Next line), Re-roll, roll list
+  (click = `LT.winner`), Award to Name, Disenchant (`LT:Disenchant(anchor,
+  pop)` asks with the window's own PopMenu), "N to hand out" + Hand out
+  (→ Full view with giveMode). Position `settings.lootWindow`, Esc, `/sr lm`,
+  `/sr reset` centres. Officer tools only. LOOTNIGHT_SHOW (Alt-click, popup)
+  opens it instead of the main window; Loot night stays on the Loot page as
+  the full view. Shared: `LT:RollState(st, now, night, picks)` (sets
+  LT.night/rankRows/winner; used by RefreshNight and the window),
+  `LT.Who`, `LT:Refresh` ends with `LT:RefreshWindow()`. Tests
+  `tests/v01812_loot_window_spec.lua`; picture `loot-window.png` (preview
+  `shot=lootwin`). TESTING 167–168.
 - **v0.18.12 (not released yet, on the branch; owner's Gargul screenshot,
   8 Dec: "auto-open a trade window, and … send that whisper", "then get
   the auto-message 'I gave X to Y'"):** `LT:Award` with the item in my bags

@@ -1169,9 +1169,8 @@ function loot() {
   let view = S.lootView || "reserves";
   if (!officer && (view === "night" || view === "rules")) view = "reserves";
   const tabs = [["reserves", "Reserves"], ["points", "Points"], ["history", "History"]].concat(officer ? [["night", "Loot night"], ["rules", "Rules"]] : []);
-  // v0.18.12: Loot night is drawn inside its own window (lootWinShot): no tabs there.
-  const t0 = S.lootWin ? 0 : T.sizes.subTabs + T.space.m;
-  const head = S.lootWin ? "" : subtabs(tabs, view, "data-lv");
+  const t0 = T.sizes.subTabs + T.space.m;
+  const head = subtabs(tabs, view, "data-lv");
   HF = [{ figure: "+10", caption: "Bonus a night, no cap" }]; // v0.18.0: LT:HeadFigures
   const M = G.members, nm = (m) => cls(m), me = M[0];
   const pts = (n) => n < 0 ? `<span class="bad">${n}</span>` : n ? `<span class="acc">${n}</span>` : DASH;
@@ -1453,22 +1452,39 @@ function tradeShot() {
     <div class="tradebox"><i class="edge"></i><div style="display:flex;justify-content:space-between;height:22px;align-items:center"><span>Trade timers</span><span class="dim">\u00d7</span></div>
     ${row(2, "for Fizzwick", "14 min", true)}${row(0, "for Tinkerbolt", "1 h 38 min")}${row(5, "not handed out", "1 h 52 min")}${row(1, "for Sprocket", "no time limit")}</div></div></div>`;
 }
-// v0.18.12: the loot window (UI/LootWindow.lua): Loot night on its own, movable.
+// v0.18.12: the small loot window (UI/LootWindow.lua), as LW:Build lays it out.
 function lootWinShot() {
-  const sp = T.space, sz = T.sizes, HEAD = 52;
-  const body = sz.windowH - sz.pageHead - sp.xs - sp.l - sz.subTabs - sp.m;
-  const w = sz.contentW + sp.l * 2, h = HEAD + body + sp.l;
-  S.lootWin = true; S.screen = "loot"; S.officer = "1"; S.lootView = "night";
-  const inner = loot();
-  return `<div class="win" style="width:${w}px;height:${h}px;${accentStyle()}">
-    <div class="pwash" style="left:0"></div><div class="psheen" style="left:0"></div>
-    <div class="abs" style="left:0;right:0;top:0;height:${HEAD}px;display:flex;align-items:center">
-      <div style="margin-left:${sp.l}px;width:${sz.crest - 8}px;height:${sz.crest - 8}px;background:var(--tex-crest) center/contain no-repeat"></div>
-      <div class="display" style="margin-left:${sp.m}px;font-size:19px">Loot master</div>
-      <div style="margin-left:auto;margin-right:${sp.m + 24 + sp.m}px">${btn("Loot page", "quiet")}</div>
-      <div class="close" style="top:${(HEAD - 24) / 2}px"><i></i></div></div>
-    <div class="abs" style="left:${sp.l}px;right:${sp.l}px;top:${HEAD - 1}px;height:1px;background:var(--glassLight);opacity:.12"></div>
-    <div class="abs" style="left:${sp.l}px;top:${HEAD + sp.s}px;width:${sz.contentW}px;height:${body - sp.s}px">${inner}</div></div>`;
+  const sp = T.space, sz = T.sizes, W0 = 340, HEAD = 30, GAP = 6, inner = W0 - sp.m * 2, listH = sz.header + 6 * sz.row;
+  const h = sp.m + HEAD + GAP + sz.control + GAP + 18 + GAP + sz.control + sp.s + listH + sp.s + sz.control + GAP + 20 + sp.m;
+  const M = G.members, nm = (m) => cls(m);
+  const rolls = [[1, true, "MS", 34, 120], [5, true, "MS", 88, 30], [9, true, "MS", 61, 0], [13, false, "MS", 97, 0], [12, true, "OS", 92, 0], [2, false, "OS", 55, 0]]
+    .map(([m, r, sp2, roll, p]) => ({ m: M[m], r, sp: sp2, roll, p, tot: roll + p }));
+  let y = sp.m;
+  const at = (top, html, extra) => `<div class="abs" style="left:${sp.m}px;top:${top}px;${extra || ""}">${html}</div>`;
+  let out = `<div class="abs" style="left:${sp.m}px;top:${y}px;height:${HEAD}px;display:flex;align-items:center;font-size:var(--fti)">Loot master</div>
+    <div class="abs" style="right:${sp.s + 24 + sp.s}px;top:${y + (HEAD - 20) / 2}px">${btn("Full view", "quiet small")}</div>
+    <div class="close" style="right:${sp.s}px;top:${y + (HEAD - 24) / 2}px"><i></i></div>`;
+  y += HEAD + GAP;
+  out += at(y, `<div class="menu">${btn("").replace("</span>", `${itm(0)}<span class="dim">  (4 reserved)</span><i class="arrow"></i></span>`)}</div>`, `width:${inner}px`);
+  y += sz.control + GAP;
+  out += at(y, `<span class="dim small">Reserved by 4  ·  waiting for ${esc(M[9].name)}</span>`, `width:${inner}px;white-space:nowrap;overflow:hidden`);
+  y += 18 + GAP;
+  out += at(y, `<div style="display:flex;gap:${sp.s}px">${btn("Stop (4 s)", "primary")}${btn("Post results")}${btn("Re-roll")}</div>`);
+  y += sz.control + sp.s;
+  out += list([{ key: "n", t: "Name", w: 130 }, { key: "s", t: "Type", w: 104 }, { key: "t", t: "Total", w: inner - 130 - 104 - sp.m, r: 1 }], rolls,
+    (r, c) => {
+      const ms = r.sp === "MS";
+      if (c.key === "n") return nm(r.m);
+      if (c.key === "s") return `<span class="${ms ? "" : "dim"}">${r.sp}${r.r ? " + reserve" : ""}</span>`;
+      return r === rolls[0] ? `<span class="acc" style="font-weight:600">${r.tot}</span>` : `<span class="${r.r && ms ? "" : "dim"}">${r.tot}</span>`;
+    }, { sel: (r) => r === rolls[0], style: `left:${sp.m}px;top:${y}px;width:${inner}px;height:${listH}px` });
+  y += listH + sp.s;
+  out += at(y, `<div style="display:flex;gap:${sp.s}px">${btn("Award to " + M[1].name, "primary", `style="width:${inner - 110 - sp.s}px"`)}${btn("Disenchant", "", 'style="width:110px"')}</div>`);
+  y += sz.control + GAP;
+  out += `<div class="abs small" style="left:${sp.m}px;top:${y}px;height:20px;display:flex;align-items:center"><span class="spark">2 to hand out</span></div>
+    <div class="abs" style="right:${sp.m}px;top:${y}px">${btn("Hand out", "quiet small")}</div>`;
+  return `<div class="win" style="width:${W0}px;height:${h}px;${accentStyle()}"><div class="pwash" style="left:0"></div>
+    <div class="abs" style="left:0;top:0;bottom:0;width:2px;background:var(--accent)"></div>${out}</div>`;
 }
 function copyWin() {
   const lines = ["Short Royalty roster", ...rosterRows().slice(0, 30).map((m) => `${m.name}  ${m.level}  ${m.rank}  ${m.spec || "-"}  ${m.ilvl || "-"}`)];
@@ -1602,7 +1618,7 @@ function seg(id) {
 try { Object.assign(S, JSON.parse(localStorage.getItem("skPreview") || "{}")); } catch (e) { /* ignore */ }
 // ?screen=roster&data=worst&view=before&raid=ony  (and &shot=1 for the README pictures: window only, no chrome)
 const Q = new URLSearchParams(location.search);
-for (const k of ["screen", "data", "view", "raid", "prof", "profView", "start", "crafter", "remind", "model", "accent", "font", "setView", "wordsView", "wordsBoard", "wordsDone", "wordsCB", "raidsView", "attView", "officer", "lootView", "lootMode", "lootWin", "rosterView", "planSel", "planRole", "offCard", "charIdx", "noteOpen", "planMenu", "planAway", "dayBox", "multi"]) if (Q.get(k)) S[k] = Q.get(k);
+for (const k of ["screen", "data", "view", "raid", "prof", "profView", "start", "crafter", "remind", "model", "accent", "font", "setView", "wordsView", "wordsBoard", "wordsDone", "wordsCB", "raidsView", "attView", "officer", "lootView", "lootMode", "rosterView", "planSel", "planRole", "offCard", "charIdx", "noteOpen", "planMenu", "planAway", "dayBox", "multi"]) if (Q.get(k)) S[k] = Q.get(k);
 const SHOT = Q.get("shot");
 if (SHOT) {
   document.body.classList.add("shot"); S.view = SHOT === "compare" ? "before" : "after"; S.reduce = true;

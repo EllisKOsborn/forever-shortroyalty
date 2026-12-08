@@ -12,7 +12,7 @@ const ROOT = path.join(__dirname, "..", "..");
 const OUT = path.join(ROOT, "docs", "images");
 const PAGE = "file://" + path.join(ROOT, "preview", "index.html");
 const W = 960, H = 600; // Theme.SIZES.window (v0.6.0)
-const LWW = 776, LWH = 542; // v0.18.12 the loot window (UI/LootWindow.lua LW.Size)
+const LWW = 340, LWH = 360; // v0.18.12 the small loot window (UI/LootWindow.lua LW.Size)
 
 // name -> [query, width, height]
 const SHOTS = {
@@ -58,14 +58,14 @@ const SHOTS = {
   "loot-points": ["shot=1&screen=loot&data=full&lootView=points", W, H],
   "loot-points-officer": ["shot=1&screen=loot&data=full&officer=1&lootView=points&lootMode=all", W, H],
   "loot-history": ["shot=1&screen=loot&data=full&officer=1&lootView=history", W, H],
-  // v0.18.12: Loot night is its own window (UI/LootWindow.lua), 776 x 542 in game.
-  "loot-night": ["shot=lootwin&data=full", LWW, LWH],
+  "loot-night": ["shot=1&screen=loot&data=full&officer=1&lootView=night", W, H],
+  "loot-window": ["shot=lootwin&data=full", LWW, LWH],
   "loot-rules": ["shot=1&screen=loot&data=full&officer=1&lootView=rules", W, H],
   "loot-reminder": ["shot=reminder", 1060, 180],
   "signup-reminder": ["shot=signup", 1000, 130],
   "loot-tooltip": ["shot=loottip", 800, 250],
-  "loot-night-end": ["shot=lootwin&data=full&lootMode=end", LWW, LWH],
-  "loot-night-handout": ["shot=lootwin&data=full&lootMode=give", LWW, LWH],
+  "loot-night-end": ["shot=1&screen=loot&data=full&officer=1&lootView=night&lootMode=end", W, H],
+  "loot-night-handout": ["shot=1&screen=loot&data=full&officer=1&lootView=night&lootMode=give", W, H],
   "loot-rollbar": ["shot=rollbar", 1040, 180],
   "loot-trade-timers": ["shot=trade", 1040, 220],
   "before-after": ["shot=compare&screen=overview&data=full", 880 + W + 72, H + 84],

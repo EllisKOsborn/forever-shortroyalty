@@ -1,35 +1,41 @@
--- The loot window (v0.18.12; owner, 8 Dec: "Now if we could just get the
--- loot awarding tools in its separate window I am happy. Doesn't need to be
--- a separate addon, just a separate window.").
+-- The loot window (v0.18.12; owner, 8 Dec: "get the loot awarding tools in
+-- its separate window … just a separate window", then: "It needs to be a
+-- small window that's movable and usable in-game … add a button to it which
+-- opens the full module, but the bulk should be doable via the separate
+-- small window").
 --
--- Loot night (drops, Start / Stop, Post results, Award, Re-roll,
--- Disenchant, the raid check, Hand out and End of night) lives here, in its
--- own movable window, so the master looter can keep it open beside the
--- game's loot window without the whole Short Royalty window. The widgets
--- and their logic stay in UI/LootTab.lua (LT:BuildNight / RefreshNight);
--- this file is only the frame around them.
---
--- Opens from: Alt-click on an item and "Roll with Short Royalty" in the
--- master-loot popup (LOOTNIGHT_SHOW), the Loot page's "Loot night" tab, and
--- /sr lm. Officer tools only (/sr officer). Esc closes it; it remembers
--- where you dragged it (settings.lootWindow).
+-- A small movable window for the master looter, like Gargul's: pick a drop,
+-- Start / Stop the roll, Post results, Re-roll, see the rolls ranked (click
+-- one to pick the winner), Award, Disenchant. "Full view" opens Loot night
+-- on the Loot page (raid check, lock reserves, Hand out, End of night).
+-- The actions are LootTab's (LT:StartStop, LT:Award…); LT:RollState gives
+-- the rolls. Opens by itself on Alt-click and "Roll with Short Royalty"
+-- (LOOTNIGHT_SHOW); also /sr lm. Officer tools only. Esc closes it; it
+-- remembers where you drag it (settings.lootWindow); /sr reset centres it.
 local _, SK = ...
 
 local LW = SK:NewModule("LootWindow")
-local Theme, W, Motion = SK.Theme, SK.Widgets, SK.Motion
+local Theme, W, Compat, Motion = SK.Theme, SK.Widgets, SK.Compat, SK.Motion
 local S, SP, M = Theme.SIZES, Theme.SPACE, Theme.MOTION
 
 LW.FRAME_NAME = "ShortRoyaltyLootWindow"
-LW.HEAD = 52 -- title row (a drag handle)
+LW.W = 340             -- the window's width
+LW.HEAD = 30           -- title row
+LW.ROWS = 6            -- rolls shown before the list scrolls
+LW.STATUS_H = 18
+LW.GAP = 6
+LW.DE_W = 110          -- the Disenchant button (Award takes the rest of the row)
 
 ---------------------------------------------------------------------------
 -- Pure (tested)
 ---------------------------------------------------------------------------
--- The body is as tall as the Loot page's content was, so every list and
--- button sits where it did. Returns width, height, body height.
+-- Width, height, the inner width and the roll list's height.
 function LW.Size()
-	local body = S.window[2] - S.pageHead - SP.xs - SP.l - S.subTabs - SP.m
-	return S.contentW + SP.l * 2, LW.HEAD + body + SP.l, body
+	local inner = LW.W - SP.m * 2
+	local listH = S.header + LW.ROWS * S.row
+	local h = SP.m + LW.HEAD + LW.GAP + S.control + LW.GAP + LW.STATUS_H + LW.GAP + S.control + SP.s +
+		listH + SP.s + S.control + LW.GAP + S.controlSmall + SP.m
+	return LW.W, h, inner, listH
 end
 
 -- The chosen scale (the main window's), shrunk to fit the screen.
@@ -40,9 +46,24 @@ function LW.FitScale(chosen, w, h, screenW, screenH)
 	return math.max(0.5, math.min(chosen or 1, fit))
 end
 
+-- One line under the item: who reserved it, who hasn't rolled, time's up.
+-- rs = LT:RollState().
+function LW.StatusText(rs)
+	if not rs.night then return "No raid tonight: a loot night starts 3 hours before a raid on the Raids page." end
+	if not rs.cur then return "Alt-click an item (loot window, bags or chat), or pick a drop above." end
+	local res = #rs.reservers == 0 and "Nobody reserved it" or string.format("Reserved by %d", #rs.reservers)
+	if rs.timeUp then return res .. "  ·  time's up: Post results, then Award" end
+	if #rs.waiting > 0 then return res .. "  ·  waiting for " .. table.concat(rs.waiting, ", ") end
+	if #rs.reservers > 0 and #rs.rows > 0 then return res .. "  ·  all of them rolled" end
+	return res
+end
+
 ---------------------------------------------------------------------------
 -- The frame
 ---------------------------------------------------------------------------
+local function LT() return SK.LootTab end
+local function nameOf(guid) return (SK.Identity:Member(guid) or {}).name or "?" end
+
 local function savePosition(f)
 	local point, _, relPoint, x, y = f:GetPoint(1)
 	SK.DB.settings.lootWindow = { point = point, relPoint = relPoint, x = x, y = y }
@@ -54,9 +75,39 @@ function LW:ApplyScale()
 	self.frame:SetScale(LW.FitScale(SK.DB.settings.window.scale or 1, w, h, UIParent:GetWidth(), UIParent:GetHeight()))
 end
 
+LW.COLUMNS = {
+	{ key = "name", title = "Name", width = 130 },
+	{ key = "res", title = "Type", width = 104 },
+	{ key = "total", title = "Total", width = LW.W - SP.m * 2 - 130 - 104 - SP.m, align = "RIGHT" },
+}
+
+local function setCell(fs, r, col)
+	local lt = LT()
+	if r.extra then -- a roll that doesn't count
+		if col.key == "name" then fs:SetText(Theme.Paint("faint", nameOf(r.guid) .. (r.why == "again" and (" [" .. r.n .. "]") or "")))
+		elseif col.key == "res" then fs:SetText(Theme.Paint("faint", lt.EXTRA_TEXT[r.why] or r.why))
+		else fs:SetText(Theme.Paint("faint", tostring(r.roll))) end
+		return
+	end
+	if col.key == "name" then fs:SetText(lt.Who(r.guid))
+	elseif col.key == "res" then fs:SetText(Theme.Paint(r.spec == "MS" and "text" or "dim", lt.TypeText(r)))
+	else
+		fs:SetText(Theme.Paint(lt.TotalTone(r, lt.winner), tostring(r.total)) .. (r.tie and Theme.Paint("spark", " tie") or ""))
+	end
+end
+
+local function rowTip(row, r)
+	if r.extra then return end
+	GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+	GameTooltip:SetText(nameOf(r.guid), Theme.RGB("text"))
+	Theme.TipLine(GameTooltip, string.format("%d + %d = %d (%s)", r.roll or 0, r.bonus or 0, r.total or 0, LT().TypeText(r)), "dim")
+	Theme.TipLine(GameTooltip, "Click to pick them, then Award.", "dim")
+	GameTooltip:Show()
+end
+
 function LW:Build()
 	if self.frame then return self.frame end
-	local w, h, bodyH = LW.Size()
+	local w, h, inner, listH = LW.Size()
 	local pos = SK.DB.settings.lootWindow or {}
 	local f = CreateFrame("Frame", LW.FRAME_NAME, UIParent)
 	f:SetSize(w, h)
@@ -66,71 +117,167 @@ function LW:Build()
 	f:SetClampedToScreen(true)
 	f:SetMovable(true)
 	f:EnableMouse(true)
+	f:RegisterForDrag("LeftButton")
+	f:SetScript("OnDragStart", function() f:StartMoving() end)
+	f:SetScript("OnDragStop", function() f:StopMovingOrSizing(); savePosition(f) end)
 	f:Hide()
 	Theme.Panel(f, { bg = "void", border = "line" })
-	-- The same plum glass as the main window's page, across the whole window.
 	local wash = f:CreateTexture(nil, "BACKGROUND", nil, 1)
 	wash:SetPoint("TOPLEFT", 1, -1)
 	wash:SetPoint("TOPRIGHT", -1, -1)
 	wash:SetHeight(math.floor(h * 0.62))
 	Theme.Gradient(wash, "VERTICAL", { "glassPage" }, { "glassPage", 0 })
-	local sheen = f:CreateTexture(nil, "BACKGROUND", nil, 2)
-	sheen:SetPoint("TOPLEFT", 1, -1)
-	sheen:SetPoint("BOTTOMRIGHT", -1, 1)
-	sheen:SetTexture(Theme.TEX.sheen)
-	sheen:SetVertexColor(Theme.RGB("glassLight"))
-	sheen:SetAlpha(Theme.ALPHA.pageSheen)
+	local edge = f:CreateTexture(nil, "ARTWORK")
+	edge:SetPoint("TOPLEFT", 1, -1)
+	edge:SetPoint("BOTTOMLEFT", 1, 1)
+	edge:SetWidth(SP.xxs)
+	Theme.Solid(edge, "accent")
 	tinsert(UISpecialFrames, LW.FRAME_NAME) -- Esc closes it
 
-	-- Title row: crest, "Loot master", close. Drag it to move the window.
-	local head = CreateFrame("Frame", nil, f)
-	head:SetPoint("TOPLEFT", 1, -1)
-	head:SetPoint("TOPRIGHT", -1, -1)
-	head:SetHeight(LW.HEAD)
-	head:EnableMouse(true)
-	head:RegisterForDrag("LeftButton")
-	head:SetScript("OnDragStart", function() f:StartMoving() end)
-	head:SetScript("OnDragStop", function() f:StopMovingOrSizing(); savePosition(f) end)
-	f.head = head
-	local crest = head:CreateTexture(nil, "ARTWORK")
-	crest:SetSize(S.crest - 8, S.crest - 8)
-	crest:SetPoint("LEFT", SP.l, 0)
-	crest:SetTexture(Theme.TEX.crest)
-	f.title = Theme.Text(head, "page", "text")
-	f.title:SetPoint("LEFT", crest, "RIGHT", SP.m, 0)
+	local y = SP.m
+	-- Title row: "Loot master", Full view, close. Drag anywhere to move.
+	f.title = Theme.Text(f, "title", "text")
+	f.title:SetPoint("LEFT", f, "TOPLEFT", SP.m, -(y + LW.HEAD / 2))
 	f.title:SetText("Loot master")
-	f.close = W.CloseButton(head, function() LW:Close() end)
-	f.close:SetPoint("RIGHT", -SP.m, 0)
-	-- The Loot page (reserves, points, history, rules) in the main window.
-	f.page = W.Button(head, "Loot page", nil, S.controlSmall, function() SK.MainFrame:Open("loot") end, "quiet")
-	f.page:SetPoint("RIGHT", f.close, "LEFT", -SP.m, 0)
-	f.page.tooltip = "Reserves, points, history and the loot rules, in the Short Royalty window."
-	f.rule = head:CreateTexture(nil, "BORDER")
-	f.rule:SetHeight(Theme.BORDER.hairline)
-	Theme.Solid(f.rule, "glassLight", Theme.ALPHA.edge)
-	f.rule:SetPoint("BOTTOMLEFT", SP.l, 0)
-	f.rule:SetPoint("BOTTOMRIGHT", -SP.l, 0)
+	f.close = W.CloseButton(f, function() LW:Close() end)
+	f.close:SetPoint("RIGHT", f, "TOPRIGHT", -SP.s, -(y + LW.HEAD / 2))
+	f.full = W.Button(f, "Full view", nil, S.controlSmall, function() LW:FullView(false) end, "quiet")
+	f.full:SetPoint("RIGHT", f.close, "LEFT", -SP.s, 0)
+	f.full.tooltip = "Loot night on the Loot page: the raid check, lock reserves, Hand out, End of night."
+	y = y + LW.HEAD + LW.GAP
 
-	-- Loot night itself (UI/LootTab.lua).
-	local body = CreateFrame("Frame", nil, f)
-	body:SetPoint("TOPLEFT", SP.l, -(LW.HEAD + SP.s))
-	body:SetSize(S.contentW, bodyH - SP.s)
-	f.body = body
+	-- Which drop to roll out.
+	f.item = W.Menu(f, {
+		width = inner,
+		items = function() return LW:DropItems() end,
+		get = function() local n = LT().night; return n and n.current end,
+		set = function(v)
+			local n = LT().night
+			if n and v then SK.LootNight:Select(n.e, v); LT().winner = nil end
+			LT():Refresh()
+		end,
+	})
+	f.item:SetPoint("TOPLEFT", SP.m, -y)
+	y = y + S.control + LW.GAP
+	f.status = Theme.Text(f, "small", "dim")
+	f.status:SetPoint("TOPLEFT", SP.m, -y)
+	f.status:SetWidth(inner)
+	f.status:SetHeight(LW.STATUS_H)
+	f.status:SetJustifyH("LEFT")
+	f.status:SetWordWrap(false)
+	f.status.mayCut = true -- a long "waiting for" list may end in "…"
+	y = y + LW.STATUS_H + LW.GAP
+
+	-- Start / Stop, Post results, Re-roll.
+	f.start = W.Button(f, "Start", nil, S.control, function() LT():StartStop() end, "primary")
+	f.start:SetPoint("TOPLEFT", SP.m, -y)
+	f.start.tooltip = "Raid warning \"Roll for <item>\", who reserved it, and the roll timer. " ..
+		"Stop ends it early and posts the results."
+	f.post = W.Button(f, "Post results", nil, S.control, function() LT():PostResults() end)
+	f.post:SetPoint("LEFT", f.start, "RIGHT", SP.s, 0)
+	f.reroll = W.Button(f, "Re-roll", nil, S.control, function() LT():Reroll() end)
+	f.reroll:SetPoint("LEFT", f.post, "RIGHT", SP.s, 0)
+	y = y + S.control + SP.s
+
+	-- The rolls, best first.
+	f.list = W.List(f, {
+		columns = LW.COLUMNS, setCell = setCell, onEnter = rowTip,
+		onClick = function(r) if not r.extra then LT().winner = r.guid; LT():Refresh() end end,
+	})
+	f.list:SetPoint("TOPLEFT", SP.m, -y)
+	f.list:SetSize(inner, listH)
+	f.list:SetEmptyText("Press Start, then players /roll (MS) or /roll 99 (OS).")
+	y = y + listH + SP.s
+
+	-- Award, Disenchant.
+	f.de = W.Button(f, "Disenchant", LW.DE_W, S.control, function() LT():Disenchant(f.de, f.dePick) end)
+	f.de:SetPoint("TOPRIGHT", -SP.m, -y)
+	f.de.tooltip = "To tonight's disenchanter (asked the first time), even after people rolled. Nobody's points change."
+	f.dePick = W.PopMenu(f, 220)
+	f.award = W.Button(f, "Award", inner - LW.DE_W - SP.s, S.control, function() LT():Award() end, "primary")
+	f.award:SetPoint("TOPLEFT", SP.m, -y)
+	f.award.tooltip = "To the picked roll (the top one unless you click another): raid chat and the history; " ..
+		"with master loot, or the item in your bags, it goes to them (trade, or a whisper)."
+	y = y + S.control + LW.GAP
+
+	-- Still to hand out (Full view has the list).
+	f.owed = Theme.Text(f, "small", "dim")
+	f.owed:SetPoint("LEFT", f, "TOPLEFT", SP.m, -(y + S.controlSmall / 2))
+	f.hand = W.Button(f, "Hand out", nil, S.controlSmall, function() LW:FullView(true) end, "quiet")
+	f.hand:SetPoint("RIGHT", f, "TOPRIGHT", -SP.m, -(y + S.controlSmall / 2))
+	f.hand.tooltip = "What's still to hand out, the disenchanter and loot rules (Full view)."
+
 	self.frame = f
-	SK.LootTab:BuildNight(body)
 	self:ApplyScale()
-
-	f:SetScript("OnShow", function() SK.LootTab:Refresh() end)
+	f:SetScript("OnShow", function() LW:Refresh() end)
 	f:SetScript("OnHide", function() f:SetAlpha(1) end)
 	SK:RegisterEvent("UI_SCALE_CHANGED", function() LW:ApplyScale() end)
 	SK:RegisterEvent("DISPLAY_SIZE_CHANGED", function() LW:ApplyScale() end)
 	return f
 end
 
--- Called after each refresh (LT:RefreshWindow): texts that don't fit go to
--- /sr debug "Cut-off text".
-function LW:Update()
-	if self.frame then W.ScanCutSoon(self.frame, "loot window") end
+-- Tonight's drops for the menu: "Item  (2 reserved)".
+function LW:DropItems()
+	local lt, R, out, seen = LT(), SK.Reserves, {}, {}
+	local night = lt.night
+	if not night then return out end
+	local ev, st = R.Event(night.e), R:State()
+	local picks = R.PicksOf(R:Get(), night.e, ev and st and R.EventPicks(st, ev))
+	for _, d in ipairs(night.drops) do
+		if not seen[d.i] then
+			seen[d.i] = true
+			local c = 0
+			for _, r in ipairs(R.ReservedBy(picks, d.i)) do c = c + r.count end
+			out[#out + 1] = { value = d.i, text = lt.ItemText(d.i, true) .. (c > 0 and Theme.Paint("dim", "  (" .. c .. " reserved)") or "") }
+		end
+	end
+	-- An Alt-clicked item that isn't among the drops still shows.
+	if night.current and not seen[night.current] then
+		out[#out + 1] = { value = night.current, text = lt.ItemText(night.current, true) }
+	end
+	return out
+end
+
+function LW:Refresh()
+	local f = self.frame
+	if not f or not f:IsShown() then return end
+	local lt, R = LT(), SK.Reserves
+	local rs = lt:RollState(R:State() or R.Replay(R.New()), Compat.Now())
+	local night, cur = rs.night, rs.cur
+	f.item:Refresh()
+	if not cur then f.item:SetText(not night and "No raid tonight" or #self:DropItems() > 0 and "Pick a drop" or "No drops yet") end
+	f.item:SetDisabled(night == nil)
+	f.status:SetText(LW.StatusText(rs))
+	local queued = lt.chatQueue and #lt.chatQueue or 0
+	f.start:SetDisabled(cur == nil)
+	f.start:SetText(rs.left and string.format("Stop (%d s)", math.ceil(rs.left)) or "Start")
+	f.post:SetDisabled(cur == nil and queued == 0)
+	f.post:SetText(queued > 0 and string.format("Next line (%d)", queued) or "Post results")
+	f.reroll:SetDisabled(cur == nil)
+	f.de:SetDisabled(cur == nil)
+	local shown = {}
+	for _, r in ipairs(rs.rows or {}) do shown[#shown + 1] = r end
+	for _, x in ipairs(rs.ignored or {}) do if x.guid then x.extra = true; shown[#shown + 1] = x end end
+	f.list:SetItems(shown)
+	f.list:SetSelected(function(r) return not r.extra and r.guid == lt.winner end)
+	local winner = cur and lt.winner
+	f.award:SetDisabled(not winner)
+	f.award:SetText(winner and ("Award to " .. nameOf(winner)) or "Award")
+	local lmOn = SK.LootMaster.On()
+	local owed = night and #SK.Handout.Owed(night) or 0
+	f.owed:SetText(not night and "" or owed > 0 and Theme.Paint("spark", string.format("%d to hand out", owed))
+		or "Nothing to hand out")
+	f.owed:SetShown(lmOn)
+	f.hand:SetShown(lmOn and night ~= nil)
+	W.ScanCutSoon(f, "loot window")
+end
+
+-- The full Loot night on the Loot page (hand = straight to Hand out).
+function LW:FullView(hand)
+	local lt = LT()
+	lt.giveMode, lt.endMode = hand and true or false, false
+	lt:Show("night")
+	lt:Refresh()
 end
 
 -- Officer tools only (Loot night needs them). Returns true when shown.
@@ -141,7 +288,7 @@ function LW:Open()
 	end
 	local f = self:Build()
 	if not f:IsShown() or Motion.IsLeaving(f) then Motion.In(f, M.open, M.openScale, "CENTER") end
-	SK.LootTab:Refresh()
+	self:Refresh()
 	return true
 end
 
