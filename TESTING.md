@@ -705,4 +705,8 @@ addon read.
 176. [ ] On Groups, drag a name from run 1 group 2 onto a name in run 1
      group 1: the two swap places. Every name is still on the page
      (in a group, Available or Bench), none disappears.
-
+177. [ ] Raids page: the Signed column shows "11/10" in full; hovering a raid
+     shows its full name, time and how many signed up.
+178. [ ] As loot master, Award an item to yourself (and press Give on it on
+     the hand-out list, or be the disenchanter): no trade window opens and
+     you get no whisper; it's marked handed out.

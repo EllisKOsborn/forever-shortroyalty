@@ -1147,8 +1147,8 @@ function raids() {
     return `${DAYS[(d - 1) % 7]} ${String(d).padStart(2, "0")} Dec, ${String(h).padStart(2, "0")}:${String(mi).padStart(2, "0")}`; };
   const LW = 270, RX = LW + 20;
   const dotFor = (s) => s === "y" ? ' <span class="good">•</span>' : s === "t" ? " <span>•</span>" : "";
-  return head + list([{ key: "w", t: "When", w: 130 }, { key: "r", t: "Raid", w: 82 }, { key: "s", t: "Signed", w: 58, r: 1 }], events,
-      (e, c) => c.key === "w" ? e[0] : c.key === "r" ? e[1] + dotFor(e[4]) : `${e[2]}<span class="faint"> / ${e[3]}</span>`,
+  return head + list([{ key: "w", t: "When", w: 130 }, { key: "r", t: "Raid", w: 74 }, { key: "s", t: "Signed", w: 66, r: 1 }], events,
+      (e, c) => c.key === "w" ? e[0] : c.key === "r" ? e[1] + dotFor(e[4]) : `${e[2]}<span class="faint">/${e[3]}</span>`,
       { click: true, sel: (e) => e === events[0], sort: { key: "w" }, style: `left:0;top:${t0}px;bottom:0;width:${LW}px` }) +
     `<div class="abs display" style="left:${RX}px;top:${t0 + 2}px;font-size:15px">${S.multi ? "Hyjal + Onyxia (40)" : "Onyxia's Lair (40)"}</div>
     ${officer ? `<div class="abs" style="right:0;top:${t0 + 26}px;display:flex;gap:2px;align-items:center"><span class="dim" style="font-size:12px;margin-right:8px">Officers</span><span class="chip">Barrow</span><span class="chip ${S.multi ? "on" : ""}">Hyjal</span><span class="chip on">Onyxia</span><span class="chip">UBRS</span></div>` : ""}

@@ -177,3 +177,32 @@ describe("v0.18.16 dragging on the Groups page", function()
 		assert.equal(0, #SK.errors)
 	end)
 end)
+
+describe("v0.18.16 the raid list's Signed column", function()
+	it("has room for the biggest count at every window width, with a hover line", function()
+		local SK, W = setup()
+		H.loadUI(SK)
+		local Theme, RT = SK.Theme, SK.RaidsTab
+		local text = "40/40" -- the biggest a raid gets (the faint part is a colour code, not letters)
+		for _, w in ipairs({ "normal", "wide", "wider" }) do
+			Theme.SetWidth(w)
+			local col = RT.EVENT_COLUMNS[3]
+			assert.equal("signed", col.key)
+			-- List cells are 16 narrower than their column.
+			assert.is_true(col.width - 16 >= #text * W.STUB_CHAR_W, w)
+			local total = 0
+			for _, c in ipairs(RT.EVENT_COLUMNS) do total = total + c.width end
+			assert.is_true(total <= RT.LEFT_W, w)
+		end
+		Theme.SetWidth("normal")
+		assert.equal("11", RT.SignedCount(11, nil))
+		assert.is_truthy(RT.SignedCount(11, 10):find("/10", 1, true))
+		local B = SK.RaidBoard
+		local e = B:Create({ "barrow", "ony" }, W.now + 3600)
+		local rows = RT.EventRows(B:Get(), W.now, W.player.guid)
+		local lines = RT.EventTipLines(rows[1])
+		assert.equal("Barrow Deeps + Onyxia's Lair", lines[1])
+		assert.equal("0 signed up for 40 places", lines[3])
+		assert.is_not_nil(e)
+	end)
+end)

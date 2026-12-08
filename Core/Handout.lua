@@ -267,6 +267,12 @@ end
 ---------------------------------------------------------------------------
 -- Actions (officer)
 ---------------------------------------------------------------------------
+-- v0.18.16: is this entry's player me? By GUID (names can differ in
+-- form). Pure.
+function HO.IsMe(guid, myGuid)
+	return type(guid) == "string" and guid ~= "" and guid == myGuid
+end
+
 local function nameOf(guid)
 	local m = SK.Identity:Member(guid)
 	return m and m.name or nil
@@ -307,10 +313,11 @@ function HO:Give(night, entry)
 	if not night or not entry or entry.done then return nil end
 	local item = SK.LootTab and SK.LootTab.ItemName and SK.LootTab.ItemName(entry.i) or ("item " .. entry.i)
 	local who = nameOf(entry.g) or "?"
+	local mine = HO.IsMe(entry.g, Compat.PlayerGUID())
 	if HO.Mode(Compat.MasterLoot()) == "master" then
 		local slot = Compat.LootSlotOf(entry.i)
 		local me = myName()
-		if slot and not entry.bag and who ~= me and HO.ViaBags(Compat.ItemBind(entry.i)) then
+		if slot and not entry.bag and not mine and HO.ViaBags(Compat.ItemBind(entry.i)) then
 			-- v0.18.7: a tradeable item goes to my bags; a trade with the
 			-- winner then puts it in (OnTradeShow), like without master loot.
 			local c = HO.MatchCandidate(Compat.MasterLootCandidates(slot), me)
@@ -334,6 +341,15 @@ function HO:Give(night, entry)
 			LN:Changed()
 			return HO.last
 		end
+	end
+	if mine then
+		-- v0.18.16 (owner: "If the loot master awards the item to
+		-- themselves, it tries whisper himself and trade himself. This
+		-- shouldn't ever happen."): never a trade or a whisper to myself.
+		HO:MarkGiven(entry)
+		HO.last = Compat.FindBagItem(entry.i) and (item .. " is yours and already in your bags.")
+			or (item .. " is yours: loot it yourself.")
+		return HO.last
 	end
 	local unit = Compat.UnitForGUID(entry.g)
 	if not unit then

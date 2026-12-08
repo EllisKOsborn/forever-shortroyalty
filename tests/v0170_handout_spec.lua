@@ -534,3 +534,61 @@ describe("v0.18.12 Award opens the trade, whispers, says who got it", function()
 		assert.equal("hand", LN:Night(id).give[1].done)
 	end)
 end)
+
+describe("v0.18.16 loot to myself: never a trade or a whisper", function()
+	local SK, W, LN, HO, id
+	before_each(function()
+		SK, W = setup()
+		LN, HO = SK.LootNight, SK.Handout
+		H.loadUI(SK)
+		id = raidTonight(SK, W)
+		SK.DB.officer[ME] = true
+		W.raid = RAID()
+	end)
+	after_each(unstub)
+
+	it("knows me by GUID", function()
+		assert.is_true(HO.IsMe(ME, ME))
+		assert.is_false(HO.IsMe(CAT, ME))
+		assert.is_false(HO.IsMe(nil, nil))
+		assert.is_false(HO.IsMe("", ""))
+	end)
+
+	it("Give for my own win (in my bags, out of range or not): marked given, nothing sent", function()
+		for _, inRange in ipairs({ true, false }) do
+			stubGame(W, { bagSlots = { [3] = DEATHBRINGER }, inRange = inRange })
+			local night = LN:Night(id, true)
+			local e = HO:Owe(night, DEATHBRINGER, ME, "win")
+			local said = HO:Give(night, e)
+			assert.same({}, calls.trades)
+			assert.same({}, calls.whispers)
+			assert.equal("hand", e.done)
+			assert.is_truthy(said:find("already in your bags", 1, true))
+			W.advance(HO.TRADE_WAIT + 1)
+			assert.same({}, calls.whispers)
+		end
+	end)
+
+	it("I'm tonight's disenchanter: Disenchant doesn't trade me", function()
+		stubGame(W, { bagSlots = { [3] = DEATHBRINGER } })
+		local night = LN:Night(id, true)
+		night.de = ME
+		local e = HO:Disenchant(night, DEATHBRINGER)
+		assert.same({}, calls.trades)
+		assert.same({}, calls.whispers)
+		assert.equal("hand", e.done)
+	end)
+
+	it("master loot with the window open: straight to me, not 'to my bags, then a trade'", function()
+		stubGame(W, { master = true })
+		W.loot = { { itemID = DEATHBRINGER, quality = 4 } }
+		local night = LN:Night(id, true)
+		local e = HO:Owe(night, DEATHBRINGER, ME, "win")
+		HO:Give(night, e)
+		assert.same({ { 1, 1 } }, calls.given)
+		assert.equal("ml", e.done)
+		assert.is_nil(e.bag)
+		assert.same({}, calls.trades)
+		assert.same({}, calls.whispers)
+	end)
+end)

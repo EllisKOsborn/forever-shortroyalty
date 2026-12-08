@@ -22,8 +22,9 @@ RT.DAYS = { { 30, "30 days" }, { 60, "60 days" }, { 90, "90 days" }, { 0, "All" 
 
 RT.EVENT_COLUMNS = {
 	{ key = "when", title = "When", width = 130, sort = function(a, b) return a.at < b.at end },
-	{ key = "raid", title = "Raid", width = 82 },
-	{ key = "signed", title = "Signed", width = RT.LEFT_W - 130 - 82, align = "RIGHT" },
+	{ key = "raid", title = "Raid", width = 74 },
+	-- v0.18.16 (owner's screenshot: "signed is cut off"): room for "40/40".
+	{ key = "signed", title = "Signed", width = RT.LEFT_W - 130 - 74, align = "RIGHT" },
 }
 -- v0.18.14 (owner: "add date and time a person signed to a raid", then
 -- "we don't need ilvl or attune in this part, also only need role not
@@ -162,6 +163,18 @@ function RT.EventRows(board, now, me)
 	return rows
 end
 
+-- v0.18.16: a raid row's hover lines (its full name, when, the counts),
+-- so a name cut off in a narrow window can still be read. Pure.
+function RT.EventTipLines(r)
+	local c = r.counts or {}
+	local lines = { Board.EventName(r.ev), Board.When(r.at) }
+	local n = (c.y or 0) .. " signed up" .. (r.size and (" for " .. r.size .. " places") or "")
+	if (c.t or 0) > 0 then n = n .. ", " .. c.t .. " tentative" end
+	if (c.n or 0) > 0 then n = n .. ", " .. c.n .. " can't come" end
+	lines[#lines + 1] = n
+	return lines
+end
+
 -- "You: Signed up as Healer  ·  You're in" / "You haven't answered yet".
 -- place = "i" | "b" | nil (v0.10.0: officers' pick, shown to everyone);
 -- group = 1..8 when they're In with a group (v0.11.0).
@@ -210,13 +223,18 @@ end
 ---------------------------------------------------------------------------
 local C = Theme.Code
 
+-- "11/10" (signed up / raid size), the size faint. Pure.
+function RT.SignedCount(n, size)
+	return tostring(n) .. (size and (C("faint") .. "/" .. size .. "|r") or "")
+end
+
 local function setEventCell(fs, r, col)
 	if col.key == "when" then
 		fs:SetText(r.when)
 	elseif col.key == "raid" then
 		fs:SetText(r.raidName .. (r.mine and (" " .. Theme.Paint(STATUS_TONE[r.mine], "•")) or ""))
 	elseif col.key == "signed" then
-		fs:SetText(r.counts.y .. (r.size and (C("faint") .. " / " .. r.size .. "|r") or ""))
+		fs:SetText(RT.SignedCount(r.counts.y, r.size))
 	end
 end
 
@@ -339,6 +357,12 @@ function RT:Build(page)
 	self.events = W.List(up, {
 		columns = RT.EVENT_COLUMNS, setCell = setEventCell,
 		onClick = function(r) RT.selected = r.id; RT:Refresh() end,
+		onEnter = function(row, r)
+			if not r or not r.ev then return end
+			GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+			for i, line in ipairs(RT.EventTipLines(r)) do Theme.TipLine(GameTooltip, line, i > 1 and "dim" or nil) end
+			GameTooltip:Show()
+		end,
 	})
 	self.events:SetPoint("TOPLEFT")
 	self.events:SetPoint("BOTTOMLEFT")

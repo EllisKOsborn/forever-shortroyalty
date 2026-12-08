@@ -48,6 +48,13 @@ bridged to the addon only by copy and paste.
   in the frame's scale) so the drop swaps. The stub couldn't reproduce the
   disappearing: unconfirmed that the anchors were the cause. Tests
   `tests/v01816_groups_fix_spec.lua`. TESTING 175–176.
+  Also (owner's screenshot "signed is cut off"): `RT.EVENT_COLUMNS` Raid
+  74 / Signed 66, `RT.SignedCount` "11/10", row hover `RT.EventTipLines`.
+  And (owner: loot master awarding themselves got a trade + whisper to
+  themselves): `HO.IsMe(guid, myGuid)`; `HO:Give` for my own entry =
+  master loot to me when the window has it, else `MarkGiven` (never trade,
+  never whisper); the to-my-bags step compares GUIDs, not names. Tests at
+  the end of `v0170_handout_spec.lua`. TESTING 177–178.
 - **v0.18.15 (released 8 Dec on `main`, owner: "push"; owner, 8 Dec, Groups screenshot: "a high chance
   we'll run two groups for barrows (10man) and other 10 mans … the option to
   create a 'group 2 run' in this view"):** runs. Event field `ru = { [key] =

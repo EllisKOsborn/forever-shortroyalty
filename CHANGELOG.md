@@ -18,6 +18,16 @@
   middle of the box, which can stack the rows on top of each other in
   game), and letting go over a group, even between rows, swaps with the
   player level with the mouse instead of saying the group is full.
+- **Signed counts fit** (owner's screenshot: "signed is cut off"). The
+  Raids list's Signed column is wider and reads "11/10"; hovering a raid
+  shows its full name, time and counts (handy when "Barrow + Onyxia" is
+  cut in the normal window width).
+- **Loot to yourself never trades or whispers you** (owner: "If the loot
+  master awards the item to themselves, it tries whisper himself and trade
+  himself. This shouldn't ever happen."). Awarding yourself, Give on the
+  hand-out list, a trade timer row, or being tonight's disenchanter now
+  marks it handed out ("already in your bags"); with master loot and the
+  loot window open it goes straight to you.
 
 ## v0.18.15 (8 Dec 2026): a second run of the same raid
 
