@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.11 (not released yet): Take all to my bags
+## v0.18.11 (8 Dec 2026): Take all to my bags
 
 - **"Take all to my bags" in the game's master-loot popup** (owner, 8 Dec:
   "it speeds it up by the loot master just taking it all and then rolling
