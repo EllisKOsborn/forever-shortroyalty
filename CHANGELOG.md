@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.14 (not released yet): when people signed up, and the guild's picking order
+## v0.18.14 (8 Dec 2026): when people signed up, and the guild's picking order
 
 - **When each player signed up, and their rank** (owner, 8 Dec: "Need to
   add date and time a person signed to a raid", then "we don't need ilvl or
