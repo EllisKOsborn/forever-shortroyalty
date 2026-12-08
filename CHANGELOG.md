@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.18.14 (not released yet): when people signed up, and the guild's picking order
+
+- **When each player signed up** (owner, 8 Dec: "Need to add date and time
+  a person signed to a raid"). The raid line-up has a **Signed** column
+  (the day); hover a name for the exact time ("Signed up Wed 09 Dec,
+  15:59") and their guild rank. Changing role or moving between Signed up
+  and Tentative keeps your place; answering Can't come (or being removed)
+  and signing up again starts from the new time. Sign-ups made with older
+  versions show their last answer instead (greyed, and the hover says so).
+  To make room, Role and Spec use short words (Heal, Prot, Resto) and
+  Attuned is now **Att**; the hover has them in full.
+- **The guild's roster rule** (owner's screenshot of the guild's rules:
+  composition first, then **guild rank**: Raider before Trial Raider before
+  Member, then **sign-up date**: the one who signed up first). Within each
+  role, the line-up now lists Raiders first, then Trial Raiders, then
+  Members, each by who signed up first, so officers can read the order
+  straight off. Officers, raid leaders and the Guild Master count as
+  Raiders; someone signed up on an Alt-rank character counts with their
+  main's rank. **Auto-fill** (Raids → Groups) picks the same way: enough
+  tanks and healers (officer-set mains for the role first), then rank,
+  then sign-up date. The planner's Raider / Backup status and attendance
+  now only break ties. Composition and performance stay the officers' call.
+- Everyone needs this version for sign-up times to travel: older versions
+  keep the sign-up but drop its time when they pass it on.
+
 ## v0.18.13 (8 Dec 2026): the loot window like Gargul's
 
 - **The loot window, the way you use Gargul's** (owner, 8 Dec, with a

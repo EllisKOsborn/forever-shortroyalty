@@ -674,3 +674,14 @@ addon read.
      the old rolls are gone and a new "Roll for …" goes out. **Clear**
      empties the window. With the window open, /reload: it comes back on
      its own after a few seconds; close it, /reload: it stays closed.
+
+## v0.18.14 Sign-up times and picking order
+
+171. [ ] Sign up for a raid, then hover your name in the line-up: it shows
+     your rank and "Signed up <day, time>"; the Signed column shows the
+     day. Change your role, or go Tentative and back: the time stays.
+     Answer Can't come, then Sign up again: the time is the new one.
+172. [ ] In a raid with several DPS signed up: within DPS, Raiders come
+     first, then Trial Raiders, then Members, each by who signed up first.
+     Raids → Groups → Auto-fill with more sign-ups than room: Raiders are
+     placed before Trial Raiders, and the earlier sign-up wins a tie.

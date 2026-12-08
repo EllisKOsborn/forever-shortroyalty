@@ -32,6 +32,25 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.14 (not released yet, on the branch; owner, 8 Dec: "Need to add
+  date and time a person signed to a raid", plus the guild's roster rule:
+  1 composition/performance, 2 guild rank Raider > Trial Raider > Member,
+  3 sign-up date, first wins):** sign-ups carry `f` (first Signed up or
+  Tentative; `Board.FirstAt(have, status, now)`: kept across y/t and role
+  changes, nil for n/x so signing again restarts; a pre-v0.18.14 sign-up
+  uses `have.u`), `ValidSignup` (f ≤ u, only y/t), MergeSignup and RB
+  carry it (older clients drop it on relay). `Board.SignedAt(su)` → at,
+  exact. `Board.RANK_TIER_NAME`, `RankTier(m)` (lead rank or raider rank =
+  1, "trial" raider = 2, else 3), `PlayerRankTier(guild, guid, groupOf)`
+  (best over linked characters via `Absences.Players`), `PickOrder(a, b)`
+  (tier, signedAt, name). `LineUp` rows get `rankTier/rank/signedAt/
+  signedExact`; sort place, group, role, PickOrder. `RG.AutoFill`: chosen,
+  y before t, plan tier (main for the role), rank tier, signedAt, then plan
+  status/attendance/ilvl. UI: `RT.LINEUP_COLUMNS` Name 96, Role 46
+  (`RT.ROLE_SHORT`), Spec 52 (`RT.SpecShort`), Signed 52 (`RT.SignedDay`),
+  Att; hover `RT.RowTipLines(r)`; Auto-fill tooltip. Tests
+  `tests/v01814_signup_order_spec.lua` (+ two older tests updated to the
+  rule). Picture `raids-signed.png` (preview `lineTip=1`). TESTING 171–172.
 - **v0.18.13 (released 8 Dec on `main`, owner: "push"; owner, 8 Dec, Gargul
   screenshot: "The re-roll button could be removed … all that's needed is
   start and stop (start triggers a reroll if I click it after the rolling

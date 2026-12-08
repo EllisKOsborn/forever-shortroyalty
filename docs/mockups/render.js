@@ -40,6 +40,7 @@ const SHOTS = {
   "short-words-flight": ["shot=flight", 840, 180],
   "short-words-free": ["shot=1&screen=words&data=full&wordsView=free&wordsBoard=all", W, H],
   raids: ["shot=1&screen=raids&data=full", W, H],
+  "raids-signed": ["shot=1&screen=raids&data=full&officer=1&lineTip=1", W, H],
   "raids-groups": ["shot=1&screen=raids&data=full&officer=1&raidsView=groups", W, H],
   "raids-assign": ["shot=1&screen=raids&data=full&officer=1&raidsView=assign", W, H],
   "raids-calendar": ["shot=1&screen=raids&data=full&raidsView=calendar", W, H],

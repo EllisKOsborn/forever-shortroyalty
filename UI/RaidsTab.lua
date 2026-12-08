@@ -25,15 +25,30 @@ RT.EVENT_COLUMNS = {
 	{ key = "raid", title = "Raid", width = 82 },
 	{ key = "signed", title = "Signed", width = RT.LEFT_W - 130 - 82, align = "RIGHT" },
 }
+-- v0.18.14 (owner: "add date and time a person signed to a raid"): a Signed
+-- column (day; the time is on hover). Role and spec use short words so it
+-- fits; Attuned became Att.
 RT.LINEUP_COLUMNS = {
-	{ key = "name", title = "Name", width = 118, sort = function(a, b) return a.name:lower() < b.name:lower() end },
+	{ key = "name", title = "Name", width = 96, sort = function(a, b) return a.name:lower() < b.name:lower() end },
 	{ key = "status", title = "Status", width = 78 },
 	{ key = "place", title = "Raid", width = 48 },
-	{ key = "role", title = "Role", width = 56 },
-	{ key = "spec", title = "Spec", width = 60 },
+	{ key = "role", title = "Role", width = 46 },
+	{ key = "spec", title = "Spec", width = 52 },
 	{ key = "ilvl", title = "ilvl", width = 32, align = "RIGHT", sort = function(a, b) return (a.ilvl or 0) < (b.ilvl or 0) end },
-	{ key = "att", title = "Attuned", width = RT.RIGHT_W - 118 - 78 - 48 - 56 - 60 - 32 - SP.m, align = "RIGHT" },
+	{ key = "signed", title = "Signed", width = 52,
+		sort = function(a, b) return (a.signedAt or math.huge) < (b.signedAt or math.huge) end },
+	{ key = "att", title = "Att", width = RT.RIGHT_W - 96 - 78 - 48 - 46 - 52 - 32 - 52 - SP.m, align = "RIGHT" },
 }
+RT.ROLE_SHORT = { TANK = "Tank", HEALER = "Heal", DPS = "DPS" }
+-- Spec words short enough for the Spec column.
+RT.SPEC_SHORT = { Balance = "Bal", Destruction = "Destr", Assassination = "Assa", Affliction = "Affl", Shadow = "Shad" }
+function RT.SpecShort(tree)
+	return tree and (RT.SPEC_SHORT[tree] or SK.RosterPlan.SHORT_SPEC[tree] or tree) or nil
+end
+-- "4 Dec" (the list) and "Thu 4 Dec, 19:42" (hover).
+function RT.SignedDay(at)
+	return at and (tonumber(date("%d", at)) .. date(" %b", at)) or nil
+end
 RT.RECORD_COLUMNS = {
 	{ key = "date", title = "Date", width = 96 },
 	{ key = "raid", title = "Raid", width = 110 },
@@ -218,15 +233,36 @@ local function setLineUpCell(fs, r, col)
 	elseif k == "place" then
 		fs:SetText(r.place == "i" and Theme.Paint("good", "In") or r.place == "b" and Theme.Paint("accent", "Bench") or Theme.DASH)
 	elseif k == "role" then
-		fs:SetText(r.role and Theme.Paint(r.roleGuess and "faint" or "text", SK.Data.ROLE_NAMES[r.role]) or Theme.DASH)
+		fs:SetText(r.role and Theme.Paint(r.roleGuess and "faint" or "text", RT.ROLE_SHORT[r.role] or r.role) or Theme.DASH)
 	elseif k == "spec" then
-		fs:SetText(r.tree and (C("dim") .. r.tree .. "|r") or Theme.DASH)
+		fs:SetText(r.tree and (C("dim") .. RT.SpecShort(r.tree) .. "|r") or Theme.DASH)
+	elseif k == "signed" then
+		fs:SetText(r.signedAt and Theme.Paint(r.signedExact and "text" or "faint", RT.SignedDay(r.signedAt)) or Theme.DASH)
 	elseif k == "ilvl" then
 		fs:SetText(r.ilvl and string.format("%.0f", r.ilvl) or Theme.DASH)
 	elseif k == "att" then
 		local t = { yes = Theme.Paint("good", "yes"), no = Theme.Paint("bad", "no"), none = Theme.Paint("faint", "n/a") }
 		fs:SetText(t[r.att] or Theme.DASH)
 	end
+end
+
+-- v0.18.14: the hover lines under the status: rank, when they signed up,
+-- role and spec in full (the list shortens them). Pure.
+function RT.RowTipLines(r)
+	local out = {}
+	if r.noAnswer or r.awayOnly then return out end
+	if r.rankTier then
+		out[#out + 1] = "Rank: " .. (r.rank or "?") .. (r.rank ~= Board.RANK_TIER_NAME[r.rankTier]
+			and ("  (picked as " .. Board.RANK_TIER_NAME[r.rankTier] .. ")") or "")
+	end
+	if r.signedAt then
+		out[#out + 1] = (r.signedExact and "Signed up " or "Last answered ") .. Board.When(r.signedAt) ..
+			(r.signedExact and "" or "  (signed up before v0.18.14)")
+	end
+	if r.role or r.tree then
+		out[#out + 1] = (r.role and SK.Data.ROLE_NAMES[r.role] or "") .. (r.role and r.tree and ", " or "") .. (r.tree or "")
+	end
+	return out
 end
 
 local function setRecordCell(fs, r, col)
@@ -443,6 +479,7 @@ function RT:Build(page)
 				r.awayOnly and "Away that day (marked away, not signed up)" or
 				(r.statusName .. (r.place and ("  ·  " .. Board.PLACE_NAME[r.place]) or "") ..
 				(r.byOfficer and "  ·  added by an officer" or "")), r.awayOnly and "bad" or "dim")
+			for _, line in ipairs(RT.RowTipLines(r)) do Theme.TipLine(GameTooltip, line, "dim") end
 			if RT.Manage() and not r.awayOnly and not r.noAnswer then
 				Theme.TipLine(GameTooltip, "Click: In, then Bench, then undecided. Right-click: their character, or remove them.",
 					"accent", true)
@@ -1037,8 +1074,9 @@ function RT:BuildGroups(page, top)
 		RT:Refresh()
 	end)
 	self.grpFill:SetPoint("RIGHT", self.grpSetup, "LEFT", -SP.s, 0)
-	self.grpFill.tooltip = "Fills the empty spots from the sign-ups: signed up before tentative, then attendance and " ..
-		"item level; enough tanks and healers; nobody marked away. What you've placed stays."
+	self.grpFill.tooltip = "Fills the empty spots the guild's way: enough tanks and healers (mains for the role first), " ..
+		"then Raider before Trial Raider before Member, then who signed up first. Signed up before tentative; " ..
+		"nobody marked away. What you've placed stays."
 	self.grpSetup.tooltip = "Invites everyone In who is online, makes it a raid, then moves everyone into their group. " ..
 		"Press it again after each step (the game asks for a press to make a raid)."
 	self.grpCounts = Theme.Text(gp, "small", "dim")

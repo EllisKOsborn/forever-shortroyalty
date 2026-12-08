@@ -189,7 +189,7 @@ describe("v0.10.0 Discord without a program", function()
 		local added, updated, kept = B:Import(e.id, parsed.entries)
 		assert.same({ 1, 0, 1 }, { added, updated, kept })
 		assert.equal("n", list[CAT].s)
-		assert.same({ s = "y", r = "TANK", u = W.now, b = W.player.guid }, list[BOB])
+		assert.same({ s = "y", r = "TANK", u = W.now, b = W.player.guid, f = W.now }, list[BOB])
 		-- importing again changes nothing; a new role updates
 		assert.same({ 0, 0, 1 }, { B:Import(e.id, parsed.entries) })
 		assert.same({ 0, 1, 0 }, { B:Import(e.id, { { guid = BOB, s = "t" } }) })

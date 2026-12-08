@@ -387,8 +387,8 @@ end
 -- L = Layout(…); pct = { [guid] = attendance % }.
 -- Returns moves = { { guid, kind = "group", n } | { guid, kind = "bench" } }. Pure.
 -- plan (v0.13.0, optional): { [guid] = { status = "r" | "b" | nil, tiers = { TANK = "m" | "b" } } }
--- from the roster planner: Raiders before Backups, and an officer-set main
--- for the role they signed up as before a backup.
+-- from the roster planner: an officer-set main for the role they signed up
+-- as before a backup (v0.18.14: Raiders before Backups only breaks ties).
 local PLAN_STATUS = { r = 1, b = 3, s = 4 } -- v0.14.0 Social after Backups
 local PLAN_TIER = { m = 1, b = 2 }
 function RG.AutoFill(L, raidKey, pct, plan)
@@ -419,13 +419,22 @@ function RG.AutoFill(L, raidKey, pct, plan)
 		if not p then return 2, 3 end
 		return PLAN_STATUS[p.status or ""] or 2, PLAN_TIER[(p.tiers or {})[r.role or "DPS"] or ""] or 3
 	end
+	-- v0.18.14, the guild's roster rule: (1) composition = the role targets
+	-- below plus an officer-set main for the role before a backup; (2) guild
+	-- rank, Raider before Trial Raider before Member; (3) who signed up
+	-- first. The planner's Raider / Backup status and attendance only break
+	-- what's still tied.
 	table.sort(pool, function(a, b)
 		if a.chosen ~= b.chosen then return a.chosen end
 		if a.status ~= b.status then return a.status == "y" end
 		local sa, ta = planRank(a)
 		local sb, tb = planRank(b)
-		if sa ~= sb then return sa < sb end
 		if ta ~= tb then return ta < tb end
+		local ka, kb = a.rankTier or 3, b.rankTier or 3
+		if ka ~= kb then return ka < kb end
+		local fa, fb = a.signedAt or math.huge, b.signedAt or math.huge
+		if fa ~= fb then return fa < fb end
+		if sa ~= sb then return sa < sb end
 		local pa, pb = pct[a.guid] or -1, pct[b.guid] or -1
 		if pa ~= pb then return pa > pb end
 		if (a.ilvl or 0) ~= (b.ilvl or 0) then return (a.ilvl or 0) > (b.ilvl or 0) end

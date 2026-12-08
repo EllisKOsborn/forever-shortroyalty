@@ -16,7 +16,10 @@
 --   signup = { s = "y" (signed up) | "t" (tentative) | "n" (can't come),
 --              r = "TANK" | "HEALER" | "DPS" | nil, u = last change,
 --              w = v0.14.0 when they changed from Signed up to Tentative or
---                  Can't come (kept while they stay that way) }
+--                  Can't come (kept while they stay that way),
+--              f = v0.18.14 when they first answered Signed up or Tentative
+--                  (kept while they stay signed or tentative; Can't come or
+--                  removed starts again). Older clients drop it on relay. }
 --
 -- Every receiver checks, against its own copy of the guild roster, that an
 -- event's creator (and whoever changed it) is in an officer or raid leader
@@ -271,7 +274,26 @@ function Board.ValidSignup(s, now)
 	if not finite(s.u) or s.u > now + Board.MAX_FUTURE then return false, "bad time" end
 	if s.b ~= nil and not str(s.b, 64) then return false, "bad officer" end
 	if s.w ~= nil and (not finite(s.w) or s.w > s.u or s.s == "y" or s.s == Board.REMOVED) then return false, "bad change" end
+	if s.f ~= nil and (not finite(s.f) or s.f > s.u or (s.s ~= "y" and s.s ~= "t")) then return false, "bad sign-up time" end
 	return true
+end
+
+-- v0.18.14 (the guild's rule: "we will go by sign-up date ... the one who
+-- signed up first"): when this sign-up started. Answering Signed up or
+-- Tentative keeps the first time (a role change too); Can't come or a
+-- removal forgets it, so signing up again counts from then. A sign-up made
+-- before v0.18.14 has no `f`: its last change stands in. Pure.
+function Board.FirstAt(have, status, now)
+	if status ~= "y" and status ~= "t" then return nil end
+	if have and (have.s == "y" or have.s == "t") then return have.f or have.u end
+	return now
+end
+
+-- When the row's player signed up (nil for Can't come), and whether that's
+-- the real first time (false = a sign-up from before v0.18.14). Pure.
+function Board.SignedAt(su)
+	if not su or (su.s ~= "y" and su.s ~= "t") then return nil, false end
+	return su.f or su.u, su.f ~= nil
 end
 
 -- v0.14.0: when a sign-up moves away from "y", remember when (attendance
@@ -388,7 +410,7 @@ function Board.MergeSignup(board, s, now, isMember, isLead)
 	local have = list[s.g]
 	if have and have.u >= s.u then return false, "not newer" end
 	if not have and SK.Count(list) >= Board.MAX_SIGNUPS then return false, "raid full of sign-ups" end
-	list[s.g] = { s = s.s, r = s.r, u = s.u, b = s.b, w = s.w }
+	list[s.g] = { s = s.s, r = s.r, u = s.u, b = s.b, w = s.w, f = s.f }
 	return true
 end
 
@@ -531,6 +553,16 @@ function Board.ShortWhen(at, now)
 	return date("%a %d %b %H:%M", at)
 end
 
+-- v0.18.14: within a role, the guild's picking order: rank (Raider, Trial
+-- Raider, Member), then who signed up first, then name. Rows from LineUp.
+function Board.PickOrder(a, b)
+	local ta, tb = a.rankTier or 3, b.rankTier or 3
+	if ta ~= tb then return ta < tb end
+	local sa, sb = a.signedAt or math.huge, b.signedAt or math.huge
+	if sa ~= sb then return sa < sb end
+	return a.name:lower() < b.name:lower()
+end
+
 ---------------------------------------------------------------------------
 -- Line-up for one raid (from v0.4.0's Raids tab)
 ---------------------------------------------------------------------------
@@ -539,6 +571,7 @@ end
 function Board.LineUp(board, ev, ctx)
 	local raid = Board.AttRaid(ev) or { status = "none" }
 	local rows, profiles = {}, {}
+	local players = ctx.guild and SK.Absences and SK.Absences.Players(ctx.guild) or nil
 	for guid, su in pairs(board.signups[ev.id] or {}) do
 		if su.s ~= Board.REMOVED then -- v0.16.4: a removed sign-up is as if never signed up
 			local p = ctx.profile(guid)
@@ -562,7 +595,10 @@ function Board.LineUp(board, ev, ctx)
 				enchants = (p and p.gear and not gearHidden) and #SK.Data.Enchants.Missing(p.gear, p.class, p.level) or 0,
 				place = Board.PlaceOf(board, ev.id, guid), byOfficer = su.b ~= nil,
 				away = SK.Absences and SK.Absences.IsAway(SK.Absences.Of(ctx.guild, guid), ev.at) or false, -- v0.11.0
+				-- v0.18.14: the guild's order after composition: rank, then sign-up time.
+				rankTier = Board.PlayerRankTier(ctx.guild, guid, players), rank = m and m.rank or nil,
 			}
+			rows[#rows].signedAt, rows[#rows].signedExact = Board.SignedAt(su)
 			if p and ctx.guild then profiles[guid] = ctx.guild.profiles[guid] or p end
 		end
 	end
@@ -587,7 +623,7 @@ function Board.LineUp(board, ev, ctx)
 		if a.group ~= b.group then return GROUP_ORDER[a.group] < GROUP_ORDER[b.group] end
 		local ra, rb = ROLE_ORDER[a.role or ""] or 4, ROLE_ORDER[b.role or ""] or 4
 		if ra ~= rb then return ra < rb end
-		return a.name:lower() < b.name:lower()
+		return Board.PickOrder(a, b)
 	end)
 
 	local s = { coming = 0, maybe = 0, out = 0,
@@ -681,6 +717,31 @@ function Board.IsRaiderRank(m)
 	if type(m) ~= "table" or m.leftAt or type(m.rank) ~= "string" then return false end
 	local words = " " .. (m.rank:lower():gsub("[%p%c]", " "):gsub("%s+", " ")) .. " "
 	return words:find(" raiders? ") ~= nil and not Board.IsLeadRank(m)
+end
+
+-- v0.18.14 (the guild's roster rule: "Raiders will have priority over Trial
+-- Raiders, and Trial Raiders will have priority over Members"): 1 = Raider
+-- (a raider rank, or an officer / raid leader rank: they raid too), 2 =
+-- Trial Raider (a raider rank with the word "trial"), 3 = everyone else.
+Board.RANK_TIER_NAME = { "Raider", "Trial Raider", "Member" }
+function Board.RankTier(m)
+	if type(m) ~= "table" or m.leftAt then return 3 end
+	if Board.IsLeadRank(m) then return 1 end
+	if not Board.IsRaiderRank(m) then return 3 end
+	return m.rank:lower():find("trial") and 2 or 1
+end
+
+-- The best tier over the player's characters (a Raider signed up on an alt
+-- in the Alt rank still counts as a Raider). groupOf = Absences.Players
+-- (linked characters); without it, just this character. Pure.
+function Board.PlayerRankTier(guild, guid, groupOf)
+	local members = guild and guild.members or {}
+	local best = Board.RankTier(members[guid])
+	local g = groupOf and groupOf[guid]
+	for _, other in ipairs(g and g.members or {}) do
+		best = math.min(best, Board.RankTier(members[other]))
+	end
+	return best
 end
 
 -- One row per player with a raider rank (on any of their characters) who
@@ -1110,7 +1171,8 @@ function Board:SignUp(id, status, role)
 	board.signups[id] = list
 	local have = list[guid]
 	local u = math.max(now, have and have.u + 1 or 0)
-	list[guid] = { s = status, r = ROLE_ORDER[role or ""] and role or nil, u = u, w = Board.ChangedAt(have, status, u) }
+	list[guid] = { s = status, r = ROLE_ORDER[role or ""] and role or nil, u = u, w = Board.ChangedAt(have, status, u),
+		f = Board.FirstAt(have, status, u) }
 	if role and ROLE_ORDER[role] then SK.DB.raidRole[guid] = role end
 	changed({ "S:" .. id .. "|" .. guid })
 	return true
@@ -1170,7 +1232,8 @@ function Board:Import(id, entries)
 			kept = kept + 1
 		elseif not have or have.s ~= x.s or (x.r and have.r ~= x.r) then
 			local u = math.max(now, have and have.u + 1 or 0)
-			list[x.guid] = { s = x.s, r = x.r or (have and have.r), u = u, b = officer, w = Board.ChangedAt(have, x.s, u) }
+			list[x.guid] = { s = x.s, r = x.r or (have and have.r), u = u, b = officer, w = Board.ChangedAt(have, x.s, u),
+				f = Board.FirstAt(have, x.s, u) }
 			if have then updated = updated + 1 else added = added + 1 end
 			keys[#keys + 1] = "S:" .. id .. "|" .. x.guid
 		end

@@ -396,8 +396,11 @@ describe("v0.13.0 Auto-fill uses the roster planner", function()
 		local benched = {}
 		for _, m in ipairs(moves) do if m.kind == "bench" then benched[m.guid] = true end end
 		assert.is_nil(benched.g3)
-		assert.is_true(benched.g1) -- the Backup raider waits; the unsorted tank gets the second spot
-		assert.is_nil(benched.g2)
+		-- v0.18.14 (the guild's rule: composition, then rank, then sign-up
+		-- date): an officer-set main tank beats an unsorted one even when the
+		-- planner calls them a Backup; Raider / Backup only breaks ties.
+		assert.is_nil(benched.g1)
+		assert.is_true(benched.g2)
 	end)
 end)
 
