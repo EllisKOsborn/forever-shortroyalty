@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.18.17 (not released yet)
+
+- **Fresh start for Thursday** (owner, 8 Dec: "Clear the soft reserves,
+  loot history and points so far so we start fresh on Thursday night raid
+  night"). Every game on this version forgets the points history (night
+  bonuses, wins, changes by hand, moves), the reserves and the locks made
+  before 8 Dec 2026, 22:48 (UK time), and ignores copies of them still
+  sent by games that aren't updated yet. Kept: the raids' loot lists and
+  the bonus and reserves-per-raid settings. Officers' own loot nights from
+  before then go too. **Everyone needs this version before Thursday**: an
+  older game still shows the old points.
+- **The bonus can be saved after the night** (owner, 8 Dec: "I've reserved
+  an item yesterday, didn't get it - but now my points are nowhere to be
+  seen"). Points only come once an officer presses End of night → Save the
+  bonus, and the Loot night page stopped offering it 8 hours after the
+  raid's start. Now, with no raid tonight, the Loot night page shows the
+  newest night whose bonus isn't saved (up to 7 days after its start) with
+  its End of night list and Save the bonus. Only the officer whose game ran
+  the loot has the night (who was in the raid group).
+- **Reminder to save the bonus**: that officer gets a box "Bonus not saved:
+  <raid>" about a minute after logging in and when leaving the raid group
+  (never in a raid group or in combat, once per raid per session); **Check
+  & save** opens the list. It closes once the bonus is saved.
+- A raid's bonus can be saved only once, by whichever officer: if another
+  officer already saved it, Save says so.
+- Saving an earlier night's bonus no longer adds the people in your raid
+  group now.
+
 ## v0.18.16 (8 Dec 2026): runs for everyone, drag swaps, Loot off, raid-only reserves
 
 - **Everyone sees the second run** (owner, 8 Dec: "one of the officers

@@ -30,7 +30,8 @@ local FILES = {
 local UI_FILES = {
 	"UI/Theme.lua", "UI/Motion.lua", "UI/Widgets.lua", "UI/MainFrame.lua", "UI/OverviewTab.lua", "UI/RosterTab.lua",
 	"UI/CharacterTab.lua", "UI/RaidsTab.lua", "UI/LootTab.lua", "UI/LootWindow.lua",
-	"UI/CraftersTab.lua", "UI/ProfessionsTab.lua", "UI/WordsTab.lua", "UI/FlightWords.lua", "UI/ReserveReminder.lua", "UI/RollBar.lua",
+	"UI/CraftersTab.lua", "UI/ProfessionsTab.lua", "UI/WordsTab.lua", "UI/FlightWords.lua", "UI/ReserveReminder.lua",
+	"UI/BonusReminder.lua", "UI/RollBar.lua",
 	"UI/TradeTimers.lua",
 	"UI/SignupReminder.lua",
 	"UI/SettingsTab.lua", "UI/DebugWindow.lua",
@@ -49,6 +50,11 @@ local function load()
 	for _, f in ipairs(FILES) do
 		assert(loadfile(f))("ShortRoyalty", SK)
 	end
+	-- v0.18.17: the stub's clock is years before the fresh start
+	-- (Reserves.FRESH_FROM), so the specs run without it; its own spec
+	-- puts the real time back (REAL_FRESH_FROM).
+	SK.Reserves.REAL_FRESH_FROM = SK.Reserves.FRESH_FROM
+	SK.Reserves.FRESH_FROM = 0
 	-- What ADDON_LOADED would do.
 	SK.DBM:Load({})
 	return SK, W

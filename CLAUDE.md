@@ -32,6 +32,33 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.17 (not released yet; owner, 8 Dec: "I've reserved an item
+  yesterday, didn't get it - but now my points are nowhere to be seen",
+  then "yes do that"; and "Clear the soft reserves, loot history and points
+  so far so we start fresh on Thursday"):** fresh start =
+  `R.FRESH_FROM` 1796770117 (8 Dec 22:48 UTC) in the code, not a History
+  entry (nobody can undo or send it): pure `R.BeforeFresh(e, ledger)` (kinds
+  n/w/a/m and undos of them before it; kept `R.FRESH_KEEP` s/p/l and undos
+  of those), `R.Freshen(store)` once per store (`store.fresh`), run from
+  `R:Get`; `Merge`/`MergePick`/`MergeLock` refuse older (`R.FRESH_WHY`,
+  quiet in ReserveSync stats); LootNight `store()` drops nights started
+  before (`SK.DB.lootNightFresh`). Tests: `tests/helpers/load.lua` sets
+  FRESH_FROM 0 (`REAL_FRESH_FROM` kept). Saving later: `LN.SAVE_FOR` 7
+  days, pure `LN.Unsaved(nights, board, now, saved, skipID)`,
+  `LN:UnsavedNights()` (only nights with grants), `R.NightSaved(store, st,
+  id)` (any officer's n entry, not undone) → `SaveNight` refuses a second
+  save; NoteRaid only when the raid is tonight's. LootTab: with no raid
+  tonight (OfficerView) RefreshNight shows the newest unsaved night (or
+  `LT.pastID`) in End of night ("Not saved …" line; Lock/End/Hand out
+  hidden); `LT.endNight` (the window's RollState resets LT.night) used by
+  SaveNight/ToggleOut; `LT:ShowSave(id)`; event LOOT_BONUS_SAVED.
+  `UI/BonusReminder.lua` (`SK.BonusReminder`, `ShortRoyaltyBonusReminder`,
+  below the reserve reminder): pure `BR.Pick(unsaved, shown, inRaid,
+  inCombat)`, login +60 s and on leaving the raid group, once per raid per
+  session, "Check & save". Tests `tests/v01817_fresh_bonus_spec.lua`.
+  TESTING 182–183. No new picture (the box looks like the reserve
+  reminder). Points vanished the owner's way because the bonus was never
+  saved (it only exists after Save the bonus).
 - **v0.18.16 (released 8 Dec on `main`, owner: "push all of this to main"; owner, 8 Dec: an officer's second Barrow
   run and Hyjal groups "the guy that made it can see it - but the rest of
   us can't"; "dragging names … causes the names to disappear", "should

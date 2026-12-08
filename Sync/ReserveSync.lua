@@ -264,7 +264,8 @@ local function count(self, ok, why, quiet)
 		self.lastReject = why
 	end
 end
-local QUIET = { ["already have it"] = true, ["not newer"] = true }
+-- v0.18.17: old copies from games not updated yet aren't worth a report.
+local QUIET = { ["already have it"] = true, ["not newer"] = true, [SK.Reserves.FRESH_WHY] = true }
 
 function RV:HandleLE(msg, from)
 	local store = R:Get()

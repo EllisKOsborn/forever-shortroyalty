@@ -784,7 +784,7 @@ function LT:BuildNight(nv)
 			else setCell(fs, r, col) end
 		end,
 		onClick = function(r)
-			if LT.night and (r.result == "bonus" or r.result == "out") then LN:ToggleOut(LT.night.e, r.guid) end
+			if LT.endNight and (r.result == "bonus" or r.result == "out") then LN:ToggleOut(LT.endNight.e, r.guid) end
 			LT:Refresh()
 		end,
 	})
@@ -1366,10 +1366,26 @@ function LT:Reroll()
 	LT:Refresh()
 end
 
+-- v0.18.17: LT.endNight is the night End of night shows (tonight's or an
+-- unsaved earlier one); the small loot window resets LT.night to tonight's.
 function LT:SaveNight()
-	if not LT.night then return end
-	local e = self:Result(LN:SaveNight(LT.night.e))
-	if e then LT.endMode = false; LT:Refresh() end
+	if not LT.endNight then return end
+	local e = self:Result(LN:SaveNight(LT.endNight.e))
+	if e then LT.endMode, LT.pastID = false, nil; LT:Refresh() end
+	SK:Fire("LOOT_BONUS_SAVED")
+end
+
+-- v0.18.17: End of night for one raid (the bonus reminder's button):
+-- tonight's raid opens its End of night, an earlier one its own.
+function LT:ShowSave(raidID)
+	local ev = LN.Tonight(Board:Get(), Compat.Now())
+	if ev and ev.id == raidID then
+		LT.endMode, LT.giveMode, LT.pastID = true, false, nil
+	else
+		LT.pastID = raidID
+	end
+	self:Show("night")
+	self:Refresh()
 end
 
 ---------------------------------------------------------------------------
@@ -1574,13 +1590,24 @@ end
 function LT:RefreshNight(st, now)
 	local board = Board:Get()
 	local ev = LN.Tonight(board, now)
-	local night = ev and LN:Night(ev.id, true)
+	-- v0.18.17: with no raid tonight, an earlier night whose bonus isn't
+	-- saved yet (newest, or the one the reminder asked for) shows its End
+	-- of night, so the bonus can still be saved.
+	local past
+	if not ev and Board.OfficerView() then
+		local list = LN:UnsavedNights()
+		local pick = list[1]
+		for _, r in ipairs(list) do if r.ev.id == LT.pastID then pick = r end end
+		if pick then ev, past = pick.ev, pick.night end
+	end
+	local night = past or (ev and LN:Night(ev.id, true))
 	LT.night = night
 	local store = R:Get()
-	local endMode = LT.endMode and night ~= nil
+	local endMode = (LT.endMode or past ~= nil) and night ~= nil
+	LT.endNight = endMode and night or nil
 	-- v0.18.10: Hand out belongs to the loot master tools (SK.LootMaster).
 	local lmOn = SK.LootMaster.On()
-	local giveMode = LT.giveMode and lmOn and night ~= nil and not endMode
+	local giveMode = LT.giveMode and lmOn and night ~= nil and not endMode and not past
 	for _, f in ipairs({ self.dropList, self.addBox, self.addBtn, self.checkHead, self.check, self.checkHover,
 		self.remindBtn, self.curTitle, self.curSub, self.startBtn,
 		self.postBtn, self.awardBtn, self.rerollBtn, self.rollList, self.rollNote, self.deBtn }) do
@@ -1588,21 +1615,25 @@ function LT:RefreshNight(st, now)
 	end
 	for _, f in ipairs({ self.endList, self.endSum, self.saveBtn, self.endNote }) do f:SetShown(endMode) end
 	self.giveView:SetShown(giveMode)
-	self.lockBtn:SetShown(night ~= nil)
-	self.endBtn:SetShown(night ~= nil)
-	self.handBtn:SetShown(night ~= nil and lmOn)
+	self.lockBtn:SetShown(night ~= nil and not past)
+	self.endBtn:SetShown(night ~= nil and not past)
+	self.handBtn:SetShown(night ~= nil and lmOn and not past)
 	if not night then
 		self.nightLine:SetText("No raid tonight. A loot night starts with a raid on the Raids page, from 3 hours before its start.")
 		return
 	end
 	local lock = store.locks[ev.id]
+	if past then
+		self.nightLine:SetText(string.format("%s %s (%s): the bonus isn't saved yet. Check the list, then save it.",
+			Theme.Paint("spark", "Not saved"), Board.EventName(ev), date("%a %d %b, %H:%M", ev.at)))
+	end
 	local locked = lock and not lock.x
 	local benchOn, benchOff = 0, 0
 	for _, v in pairs(locked and lock.b or {}) do if v == "bench" then benchOn = benchOn + 1 else benchOff = benchOff + 1 end end
-	self.nightLine:SetText(string.format("%s %s (%s)  ·  %s%s", Theme.Paint("good", "Tonight"), Board.EventName(ev),
+	if not past then self.nightLine:SetText(string.format("%s %s (%s)  ·  %s%s", Theme.Paint("good", "Tonight"), Board.EventName(ev),
 		Board.ShortWhen(ev.at, now), locked and ("reserves locked " .. date("%H:%M", lock.u) .. "  ·  bench: " .. benchOn .. " online, " ..
 		(benchOff > 0 and Theme.Paint("spark", benchOff .. " offline") or "0 offline")) or Theme.Paint("spark", "reserves open"),
-		#night.kills > 0 and ("  ·  " .. Theme.Count(#night.kills, "kill")) or ""))
+		#night.kills > 0 and ("  ·  " .. Theme.Count(#night.kills, "kill")) or "")) end
 	self.lockBtn:SetText(locked and "Unlock reserves" or "Lock reserves")
 	self.lockBtn.tooltip = "Locking also notes who on the bench is online: they get the bonus at the end of the night."
 	-- v0.18.7: while Hand out or End of night is open, its button says how
@@ -1628,11 +1659,13 @@ function LT:RefreshNight(st, now)
 			end
 		end
 		for g in pairs(grants) do n = n + 1; if not night.seen[g] then bench = bench + 1 end end
-		self.endSum:SetText(night.saved and Theme.Paint("good", "Saved. ") .. "The bonus is in the History."
+		-- v0.18.17: saved by another officer counts too.
+		local saved = night.saved or R.NightSaved(store, st, ev.id)
+		self.endSum:SetText(saved and Theme.Paint("good", "Saved. ") .. "The bonus is in the History."
 			or string.format("Check the bonus before saving: %s (%d from the bench)  ·  %d won their reserve  ·  %s  ·  %d not there",
 				Theme.Paint("good", n .. " get +" .. st.bonus), bench, won,
 				off > 0 and Theme.Paint("spark", off .. " bench offline") or "0 bench offline", gone))
-		self.saveBtn:SetDisabled(night.saved ~= nil or n == 0)
+		self.saveBtn:SetDisabled(saved ~= nil or n == 0)
 		self.endNote:SetText("Click someone to leave them out. Penalties: Points → Everyone → Change points.")
 		return
 	end

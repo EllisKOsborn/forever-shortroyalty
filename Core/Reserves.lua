@@ -64,6 +64,17 @@ R.MAX_ROLLS_KEPT = 10     -- v0.17.0: rolls saved with a win (History, Copy)
 R.MAX_NAME = 40           -- a roller's name saved with a win
 R.MAX_PICKS = 8           -- reserves per player per raid can be set up to this
 
+-- v0.18.17 (owner, 8 Dec: "Clear the soft reserves, loot history and
+-- points so far so we start fresh on Thursday night raid night"): every
+-- game forgets the points history, reserves and locks made before this
+-- time, and refuses copies of them from games not updated yet. Kept: the
+-- raids' loot lists (kind l), the bonus and reserves-per-raid settings
+-- (s, p) and undos of those. A time in the code, not a History entry, so
+-- nobody can undo it or send it. 8 Dec 2026 22:48 UTC.
+R.FRESH_FROM = 1796770117
+R.FRESH_KEEP = { s = true, p = true, l = true }
+R.FRESH_WHY = "from before the fresh start"
+
 R.KIND_NAME = { n = "Night bonus", w = "Won", a = "Changed by hand", m = "Moved", s = "Bonus changed",
 	p = "Reserves changed", l = "Loot list", x = "Undone" }
 
@@ -182,10 +193,46 @@ function R.Count(store)
 	return SK.Count(store.ledger)
 end
 
+-- v0.18.17: does this history entry belong to the cleared past? Pure.
+-- An undo is kept unless what it undoes is known and cleared.
+function R.BeforeFresh(e, ledger)
+	if type(e) ~= "table" or type(e.c) ~= "number" or e.c >= R.FRESH_FROM then return false end
+	if R.FRESH_KEEP[e.k] then return false end
+	if e.k == "x" then
+		local t = ledger and ledger[e.x]
+		return t ~= nil and R.BeforeFresh(t, nil)
+	end
+	return true
+end
+
+-- v0.18.17: drops everything from before R.FRESH_FROM (once per store;
+-- `fresh` remembers it). Returns how many history entries, reserves and
+-- locks went. Pure.
+function R.Freshen(store)
+	if store.fresh == R.FRESH_FROM then return 0, 0, 0 end
+	local gone, picks, locks = {}, 0, 0
+	for id, e in pairs(store.ledger or {}) do
+		if R.BeforeFresh(e, store.ledger) then gone[#gone + 1] = id end
+	end
+	for _, id in ipairs(gone) do store.ledger[id] = nil end
+	for id, list in pairs(store.picks or {}) do
+		for g, p in pairs(list) do
+			if type(p) ~= "table" or (p.u or 0) < R.FRESH_FROM then list[g] = nil; picks = picks + 1 end
+		end
+		if not next(list) then store.picks[id] = nil end
+	end
+	for id, l in pairs(store.locks or {}) do
+		if type(l) ~= "table" or (l.u or 0) < R.FRESH_FROM then store.locks[id] = nil; locks = locks + 1 end
+	end
+	store.fresh = R.FRESH_FROM
+	return #gone, picks, locks
+end
+
 -- Returns accepted, why. Entries never change, so a known id is skipped.
 function R.Merge(store, e, now, isLead)
 	local ok, why = R.ValidEntry(e, now)
 	if not ok then return false, why end
+	if R.BeforeFresh(e, store.ledger) then return false, R.FRESH_WHY end
 	if not isLead(e.by) then return false, "not an officer or raid leader" end
 	if store.ledger[e.id] then return false, "already have it" end
 	if R.Count(store) >= R.MAX_ENTRIES then return false, "history full" end
@@ -516,6 +563,7 @@ function R.MergePick(store, p, ctx)
 	if not ok then return false, why end
 	if not ctx.canWrite(p.g) then return false, "not their reserve" end
 	if not ctx.raidExists(p.e) then return false, "unknown raid" end
+	if p.u < R.FRESH_FROM then return false, R.FRESH_WHY end -- v0.18.17
 	store.picks = store.picks or {}
 	local lock = store.locks and store.locks[p.e]
 	if lock and not lock.x and p.u > lock.u and not ctx.officer then return false, "locked" end
@@ -560,6 +608,7 @@ function R.MergeLock(store, l, now, isLead, raidExists)
 	if not ok then return false, why end
 	if not isLead(l.by) then return false, "not an officer or raid leader" end
 	if not raidExists(l.e) then return false, "unknown raid" end
+	if l.u < R.FRESH_FROM then return false, R.FRESH_WHY end -- v0.18.17
 	store.locks = store.locks or {}
 	local have = store.locks[l.e]
 	if have and have.u >= l.u then return false, "not newer" end
@@ -657,6 +706,7 @@ function R:Get(guild)
 	guild.reserves.ledger = guild.reserves.ledger or {}
 	guild.reserves.picks = guild.reserves.picks or {}
 	guild.reserves.locks = guild.reserves.locks or {}
+	R.Freshen(guild.reserves) -- v0.18.17 fresh start (once)
 	return guild.reserves
 end
 
@@ -713,6 +763,14 @@ end
 function R:Night(raidID, grants)
 	local st = self:State()
 	return self:Add({ k = "n", e = raidID, b = st and st.bonus or R.DEFAULT_BONUS, g = grants })
+end
+-- v0.18.17: the Night bonus entry saved for a raid (not undone), or nil.
+-- Pure.
+function R.NightSaved(store, st, raidID)
+	for _, e in pairs(store and store.ledger or {}) do
+		if e.k == "n" and e.e == raidID and not (st and st.undone[e.id]) then return e end
+	end
+	return nil
 end
 function R:Undo(id, why)
 	local store = self:Get()

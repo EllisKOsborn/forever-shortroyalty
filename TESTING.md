@@ -724,3 +724,14 @@ addon read.
      where you left it. MS on the sample doesn't roll. /sr reset puts it
      back near the top.
 
+## v0.18.17 Fresh start and saving the bonus later
+
+182. [ ] After everyone updates: Loot → Points and History are empty
+     (except loot-list entries), Reserves show nothing reserved, and points
+     don't come back after a while (older games still sending them are
+     ignored).
+183. [ ] Officer who ran a loot night: don't save the bonus, leave the raid
+     group: a box "Bonus not saved: …" shows. Check & save opens the End of
+     night list for that raid; Save the bonus gives the points. The next
+     day (no raid tonight) the Loot night page still shows it until saved.
+

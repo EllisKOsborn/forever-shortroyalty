@@ -248,6 +248,13 @@ end
 ---------------------------------------------------------------------------
 local function store()
 	SK.DB.lootNight = SK.DB.lootNight or {}
+	-- v0.18.17 fresh start: nights from before it go (once).
+	if SK.DB.lootNightFresh ~= R.FRESH_FROM then
+		for id, n in pairs(SK.DB.lootNight) do
+			if type(n) ~= "table" or (n.started or 0) < R.FRESH_FROM then SK.DB.lootNight[id] = nil end
+		end
+		SK.DB.lootNightFresh = R.FRESH_FROM
+	end
 	return SK.DB.lootNight
 end
 
@@ -549,13 +556,66 @@ function LN:ToggleOut(raidID, guid)
 	self:Changed()
 end
 
+-- v0.18.17 (owner, 8 Dec: "I've reserved an item yesterday, didn't get
+-- it - but now my points are nowhere to be seen"): the bonus only exists
+-- once an officer presses Save the bonus, and the Loot night page stopped
+-- offering it AFTER hours past the start. Now the officer whose game kept
+-- the night can save it for SAVE_FOR after the start, and is reminded
+-- (UI/BonusReminder.lua).
+LN.SAVE_FOR = 7 * 86400
+
+-- Loot nights on this game whose bonus isn't saved: the raid exists, isn't
+-- cancelled, started within SAVE_FOR, isn't `skipID` (tonight's, shown
+-- the usual way), someone was seen in the raid group, and saved(raidID)
+-- (a Night bonus for it in the History, from any officer) is false.
+-- Returns { { ev, night } }, newest first. Pure.
+function LN.Unsaved(nights, board, now, saved, skipID)
+	local out = {}
+	for id, night in pairs(nights or {}) do
+		local ev = board and board.events and board.events[id]
+		if type(night) == "table" and not night.saved and ev and not ev.x and id ~= skipID
+			and ev.at <= now and now - ev.at <= LN.SAVE_FOR and next(night.seen or {}) and not saved(id) then
+			out[#out + 1] = { ev = ev, night = night }
+		end
+	end
+	table.sort(out, function(a, b)
+		if a.ev.at ~= b.ev.at then return a.ev.at > b.ev.at end
+		return a.ev.id < b.ev.id
+	end)
+	return out
+end
+
+-- The same for this officer now, leaving out nights where nobody would
+-- get a bonus. skipID as above.
+function LN:UnsavedNights(skipID)
+	local st, rs, board = R:State(), R:Get(), Board:Get()
+	if not st or not rs or not board then return {} end
+	local out = {}
+	for _, r in ipairs(LN.Unsaved(store(), board, Compat.Now(), function(id) return R.NightSaved(rs, st, id) ~= nil end, skipID)) do
+		local picks = R.PicksOf(rs, r.ev.id, R.EventPicks(st, r.ev), R.EventLootSet(st, r.ev))
+		local _, grants = LN.EndRows(r.night, picks, rs.locks[r.ev.id])
+		if next(grants) then out[#out + 1] = r end
+	end
+	return out
+end
+
 -- Saves the end-of-night bonus once. Returns the history entry or nil, why.
 function LN:SaveNight(raidID)
 	local night = self:Night(raidID, false)
 	if not night then return nil, "no loot night for this raid" end
 	if night.saved then return nil, "already saved" end
-	if LN.Active() then self:NoteRaid(night) end
 	local st, rs = R:State(), R:Get()
+	-- v0.18.17: once per raid, whoever saved it (two officers both ran it).
+	local done = R.NightSaved(rs, st, raidID)
+	if done then
+		night.saved = done.id
+		self:Changed()
+		return nil, "already saved (see the History)"
+	end
+	-- v0.18.17: only the raid group of THIS raid counts (saving last
+	-- night's bonus from tonight's raid group mustn't add tonight's people).
+	local tonight = LN.Tonight(Board:Get(), Compat.Now())
+	if LN.Active() and tonight and tonight.id == raidID then self:NoteRaid(night) end
 	local ev = R.Event(raidID)
 	local picks = R.PicksOf(rs, raidID, ev and R.EventPicks(st, ev), ev and R.EventLootSet(st, ev))
 	local _, grants = LN.EndRows(night, picks, rs.locks[raidID])
