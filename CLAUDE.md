@@ -46,9 +46,11 @@ bridged to the addon only by copy and paste.
   (tier, signedAt, name). `LineUp` rows get `rankTier/rank/signedAt/
   signedExact`; sort place, group, role, PickOrder. `RG.AutoFill`: chosen,
   y before t, plan tier (main for the role), rank tier, signedAt, then plan
-  status/attendance/ilvl. UI: `RT.LINEUP_COLUMNS` Name 96, Role 46
-  (`RT.ROLE_SHORT`), Spec 52 (`RT.SpecShort`), Signed 52 (`RT.SignedDay`),
-  Att; hover `RT.RowTipLines(r)`; Auto-fill tooltip. Tests
+  status/attendance/ilvl. UI (owner: no ilvl/attuned/spec in the line-up, rank in the list): `RT.LINEUP_COLUMNS`
+  Name 106, Status, Raid, Role, Rank 68 (`RT.TIER_SHORT` Raider/Trial/
+  Member, sorts by PickOrder), Signed (`RT.SignedDay` "9 Dec, 15:59");
+  hover `RT.RowTipLines(r)` (real guild rank only when it differs, weekday
+  time); Auto-fill tooltip. Tests
   `tests/v01814_signup_order_spec.lua` (+ two older tests updated to the
   rule). Picture `raids-signed.png` (preview `lineTip=1`). TESTING 171–172.
 - **v0.18.13 (released 8 Dec on `main`, owner: "push"; owner, 8 Dec, Gargul

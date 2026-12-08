@@ -2,15 +2,19 @@
 
 ## v0.18.14 (not released yet): when people signed up, and the guild's picking order
 
-- **When each player signed up** (owner, 8 Dec: "Need to add date and time
-  a person signed to a raid"). The raid line-up has a **Signed** column
-  (the day); hover a name for the exact time ("Signed up Wed 09 Dec,
-  15:59") and their guild rank. Changing role or moving between Signed up
-  and Tentative keeps your place; answering Can't come (or being removed)
-  and signing up again starts from the new time. Sign-ups made with older
-  versions show their last answer instead (greyed, and the hover says so).
-  To make room, Role and Spec use short words (Heal, Prot, Resto) and
-  Attuned is now **Att**; the hover has them in full.
+- **When each player signed up, and their rank** (owner, 8 Dec: "Need to
+  add date and time a person signed to a raid", then "we don't need ilvl or
+  attune in this part, also only need role not spec" and "move the rank to
+  be in that view"). The raid line-up is now **Name, Status, Raid, Role,
+  Rank, Signed**: Rank reads Raider, Trial or Member (how the player is
+  picked), Signed the day and time ("9 Dec, 15:59"). Spec, item level and
+  Attuned are gone from the list (the line above it still names who isn't
+  attuned and the item-level range). Changing role or moving between
+  Signed up and Tentative keeps your place; answering Can't come (or being
+  removed) and signing up again starts from the new time. Sign-ups made
+  with older versions show their last answer instead (greyed; the hover
+  says so). The hover names the real guild rank when it isn't the Rank
+  word ("Guild rank: Officer, counts as Raider").
 - **The guild's roster rule** (owner's screenshot of the guild's rules:
   composition first, then **guild rank**: Raider before Trial Raider before
   Member, then **sign-up date**: the one who signed up first). Within each

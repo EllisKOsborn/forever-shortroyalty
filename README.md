@@ -128,7 +128,7 @@ Onyxia's Lair, Forever's first wave) to see who's attuned:
 
 ### 📅 Raids
 <p align="center"><img src="docs/images/raids.png" alt="Raids page: upcoming raids, sign-up buttons and the line-up" width="100%"></p>
-<p align="center"><img src="docs/images/raids-signed.png" alt="Raid line-up: the Signed column, and the hover with rank and sign-up time" width="100%"></p>
+<p align="center"><img src="docs/images/raids-signed.png" alt="Raid line-up with Rank and Signed columns" width="100%"></p>
 
 Guild raids are made **in the addon** by officers and raid leaders (no
 Blizzard calendar). Everyone with Short Royalty sees them within a minute;
@@ -136,7 +136,7 @@ people who were offline get them when they log in. `/sr raids` opens the page.
 
 - **Upcoming raids** on the left (when, which raid, how many signed up out of its size; a dot shows your own answer).
 - **Sign up**, **Tentative** or **Can't come** with one click, and your **role** (Tank, Healer or DPS: remembered, and guessed from your talents until you pick).
-- **Who's coming:** name (green dot = online), answer, role (greyed when guessed), spec, item level, **when they signed up** (v0.18.14; the exact time and their guild rank on hover) and attuned, coming first, then by role, and within a role in the guild's picking order: Raiders, then Trial Raiders, then Members, each by who signed up first. **Role counts** ("Tanks 3 · Healers 6 · DPS 13 · 22 / 40") and a **readiness** line: no tanks or healers yet, tentatives, more sign-ups than the raid holds, not attuned, amulet not in bags, item-level range, missing enchants, old data, and anyone signed up on two characters.
+- **Who's coming:** name (green dot = online), answer, In / Bench, role (greyed when guessed), **rank** (Raider, Trial or Member) and **when they signed up** (date and time; v0.18.14), coming first, then by role, and within a role in the guild's picking order: Raiders, then Trial Raiders, then Members, each by who signed up first. Hover a name for the weekday and their real guild rank. **Role counts** ("Tanks 3 · Healers 6 · DPS 13 · 22 / 40") and a **readiness** line: no tanks or healers yet, tentatives, more sign-ups than the raid holds, not attuned, amulet not in bags, item-level range, missing enchants, old data, and anyone signed up on two characters.
 - **In or Bench** (v0.10.0): officers pick the raid from the sign-ups, and **everyone sees it**: a *Raid* column (In / Bench), "You're in" or "You're on the bench" under the buttons and on the Overview, and the counts switch to the people In ("In 18 / 40: Tanks 2 · Healers 5 · DPS 11 · Bench 3"). Officers click a name to put them In, then Bench, then undecided again; right-click opens their character.
 - **Discord, without any program** (v0.10.0): addons can't reach the internet, so it's copy and paste. The ··· menu has **Copy for Discord**: a ready announcement (raid, time shown in each reader's own time zone, who's signed up by role, In and Bench) to paste into a Discord channel. Officers also get **Import sign-ups from Discord**: paste the sign-up list from Discord (any bot's list, or names typed by hand) and the addon signs those players up, by role and tentative / can't come. Names must match characters in the guild (a full name, or a first name only one member has); lines it can't match are listed. A sign-up a player made themselves in game is never overwritten.
 - The ··· menu also copies the line-up as plain text.

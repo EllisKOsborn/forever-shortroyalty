@@ -156,16 +156,18 @@ describe("v0.18.14 the guild's picking order", function()
 		assert.equal(0, #SK.errors, tostring(SK.errors[1] and SK.errors[1].msg))
 		local rows = B.LineUp(B:Get(), e, B.Ctx())
 		local tip = RT.RowTipLines(rows[3])
-		assert.equal("Rank: Trial Raider", tip[1])
-		assert.equal("Signed up " .. B.When(W.now - 400), tip[2])
-		assert.equal(tonumber(date("%d", W.now - 400)) .. date(" %b", W.now - 400), RT.SignedDay(W.now - 400))
-		-- an Alt-rank character picked as a Raider says so; an old sign-up says it's the last answer
+		assert.same({ "Signed up " .. B.When(W.now - 400) }, tip) -- the rank is in the list now
+		assert.equal(tonumber(date("%d", W.now - 400)) .. date(" %b, %H:%M", W.now - 400), RT.SignedDay(W.now - 400))
+		-- Name, Status, Raid, Role, Rank, Signed (no item level, attunement or spec)
+		local keys = {}
+		for _, c in ipairs(RT.LINEUP_COLUMNS) do keys[#keys + 1] = c.key end
+		assert.same({ "name", "status", "place", "role", "rank", "signed" }, keys)
+		assert.same({ "Raider", "Trial", "Member" }, RT.TIER_SHORT)
+		-- an Alt-rank character counted as a Raider says so; an old sign-up says it's the last answer
 		local alt = { rank = "Alt", rankTier = 1, signedAt = W.now, signedExact = false }
 		local lines = RT.RowTipLines(alt)
-		assert.equal("Rank: Alt  (picked as Raider)", lines[1])
+		assert.equal("Guild rank: Alt, counts as Raider", lines[1])
 		assert.truthy(lines[2]:find("^Last answered "))
 		assert.same({}, RT.RowTipLines({ noAnswer = true }))
-		assert.equal("Destr", RT.SpecShort("Destruction"))
-		assert.equal("Prot", RT.SpecShort("Protection"))
 	end)
 end)
