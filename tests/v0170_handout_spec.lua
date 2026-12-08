@@ -592,3 +592,87 @@ describe("v0.18.16 loot to myself: never a trade or a whisper", function()
 		assert.same({}, calls.whispers)
 	end)
 end)
+
+describe("v0.18.16 Loot off (the panic switch)", function()
+	local SK, W, LN, LT, HO, id
+	before_each(function()
+		SK, W = setup()
+		LN, HO = SK.LootNight, SK.Handout
+		H.loadUI(SK)
+		LT = SK.LootTab
+		id = raidTonight(SK, W)
+		SK.DB.officer[ME] = true
+		W.raid = RAID()
+		SK.LootTab:Show("night")
+		SK.MainFrame:Open("loot")
+	end)
+	after_each(unstub)
+
+	it("stops a running roll without posting, then nothing is read, sent, shown or traded", function()
+		stubGame(W, { bagSlots = { [3] = DEATHBRINGER } })
+		local sent = H.captureSends(SK)
+		LN:AddItem(id, DEATHBRINGER)
+		LT:Refresh()
+		LT:StartStop()
+		assert.equal(1, #sent) -- LR: the roll pop-up
+		local chatBefore = #calls.chat
+		SK.LootMaster:SetOff(true)
+		assert.is_true(SK.DB.settings.lootOff)
+		assert.is_true(SK.LootMaster.Off())
+		assert.is_false(SK.LootMaster.On())
+		assert.is_true(LN:Night(id).timer.stopped)
+		assert.equal(2, #sent) -- LR stop: the raiders' pop-ups close
+		assert.is_true(sent[2].msg.x)
+		-- the timer's end posts nothing
+		W.advance(LN.TIMER_MAX + 1)
+		assert.equal(chatBefore, #calls.chat)
+		-- rolls aren't read
+		W.fire("CHAT_MSG_SYSTEM", "Cat Nip rolls 90 (1-100)")
+		assert.equal(0, #(LN:Night(id).rolls[DEATHBRINGER] or {}))
+		-- every button refuses: no chat, no LR, no trade, no whisper
+		LT:StartStop()
+		LT.winner = CAT
+		LT:Award()
+		LT:PostResults()
+		LT:RemindRaid()
+		local night = LN:Night(id)
+		local e = HO:Owe(night, DEATHBRINGER, CAT, "win")
+		assert.is_nil(HO:Give(night, e))
+		HO:TakeAll()
+		assert.equal(2, #sent)
+		assert.equal(chatBefore, #calls.chat)
+		assert.same({}, calls.trades)
+		assert.same({}, calls.whispers)
+		assert.equal(1, #night.give) -- only the one owed here: Award added nothing
+		-- Alt-click, the roll pop-up, reminders, loot lists
+		assert.is_false(LN:AltClick(DEATHBRINGER, true))
+		assert.same({ false, "loot is off" }, { SK.RollSync:Announce(id, DEATHBRINGER, 10) })
+		SK.RollBar:ShowBar({ e = id, i = DEATHBRINGER, d = 10, n = 1, from = BOB, at = W.now })
+		assert.is_nil(SK.RollBar.info)
+		assert.equal(0, SK.Reserves:PublishBundled())
+		assert.is_false(SK.LootMaster.Active())
+		assert.equal("loot on", LT.offBtn.label:GetText():lower())
+		assert.is_truthy(LT:Description():find("Loot is off", 1, true))
+		-- back on: it works again
+		SK.LootMaster:SetOff(false)
+		assert.is_nil(SK.DB.settings.lootOff)
+		assert.equal("loot off", LT.offBtn.label:GetText():lower())
+		LT:StartStop()
+		assert.equal(3, #sent)
+		assert.equal(0, #SK.errors)
+	end)
+
+	it("/sr loot off and /sr loot on; /sr loot still opens the page", function()
+		SK.Commands.Run("loot off")
+		assert.is_true(SK.LootMaster.Off())
+		SK.Commands.Run("loot off") -- already off: nothing changes
+		assert.is_true(SK.LootMaster.Off())
+		SK.Commands.Run("loot on")
+		assert.is_false(SK.LootMaster.Off())
+		SK.Commands.Run("loot")
+		assert.is_false(SK.LootMaster.Off())
+		assert.equal("loot", SK.MainFrame.current)
+		assert.equal("Loot off", LT.OffLabel(false))
+		assert.equal("Loot on", LT.OffLabel(true))
+	end)
+end)

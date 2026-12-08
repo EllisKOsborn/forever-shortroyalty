@@ -1191,7 +1191,9 @@ function loot() {
   if (!officer && (view === "night" || view === "rules")) view = "reserves";
   const tabs = [["reserves", "Reserves"], ["points", "Points"], ["history", "History"]].concat(officer ? [["night", "Loot night"], ["rules", "Rules"]] : []);
   const t0 = T.sizes.subTabs + T.space.m;
-  const head = subtabs(tabs, view, "data-lv");
+  // v0.18.16: Loot off, right of the page tabs.
+  const head = subtabs(tabs, view, "data-lv").replace('<div class="subtabs">', '<div class="subtabs" style="right:110px">') +
+    `<div class="abs" style="right:0;top:${(T.sizes.subTabs - T.sizes.controlSmall) / 2}px">${btn(S.lootOff ? "Loot on" : "Loot off", "small")}</div>`;
   HF = [{ figure: "+10", caption: "Bonus a night, no cap" }]; // v0.18.0: LT:HeadFigures
   const M = G.members, nm = (m) => cls(m), me = M[0];
   const pts = (n) => n < 0 ? `<span class="bad">${n}</span>` : n ? `<span class="acc">${n}</span>` : DASH;
@@ -1484,6 +1486,7 @@ function lootWinShot() {
   const at = (top, html, extra) => `<div class="abs" style="left:${sp.m}px;top:${top}px;${extra || ""}">${html}</div>`;
   let out = `<div class="abs" style="left:${sp.m}px;top:${y}px;height:${HEAD}px;display:flex;align-items:center;font-size:var(--fti)">Loot master</div>
     <div class="abs" style="right:${sp.s + 24 + sp.s}px;top:${y + (HEAD - 20) / 2}px">${btn("Full view", "quiet small")}</div>
+    <div class="abs" style="right:${sp.s + 24 + sp.s + 78 + sp.xs}px;top:${y + (HEAD - 20) / 2}px">${btn("Loot off", "quiet small")}</div>
     <div class="close" style="right:${sp.s}px;top:${y + (HEAD - 24) / 2}px"><i></i></div>`;
   y += HEAD + GAP;
   out += at(y, `<div class="menu">${btn("").replace("</span>", `${itm(0)}<span class="dim">  (4 reserved)</span><i class="arrow"></i></span>`)}</div>`, `width:${inner}px`);

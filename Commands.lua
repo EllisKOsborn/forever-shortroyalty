@@ -585,6 +585,7 @@ local HELP = {
 	"/sr raids - guild raids: sign up and see who's coming",
 	"/sr loot - Reserve+: reserve items, your points, loot nights",
 	"/sr lm - the loot window: roll out, award and hand out loot (officers)",
+	"/sr loot off - turn every loot helper off on your game (/sr loot on turns it back on)",
 }
 Commands.HELP = HELP
 
@@ -613,7 +614,15 @@ function Commands.Run(msg)
 	elseif cmd == "raids" then
 		SK.MainFrame:Open("raids", true)
 	elseif cmd == "loot" then
-		SK.MainFrame:Open("loot", true)
+		-- v0.18.16: /sr loot off | on, the panic switch.
+		local arg = (msg or ""):lower():match("^%s*%S+%s+(%S+)")
+		if arg == "off" or arg == "stop" then
+			SK.LootMaster:SetOff(true)
+		elseif arg == "on" or arg == "start" then
+			SK.LootMaster:SetOff(false)
+		else
+			SK.MainFrame:Open("loot", true)
+		end
 	elseif cmd == "lm" or cmd == "lootwindow" then
 		SK.LootWindow:Toggle()
 	elseif not (cmd == "officer" and Commands.Officer()) then

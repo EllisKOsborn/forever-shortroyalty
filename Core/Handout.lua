@@ -311,6 +311,7 @@ end
 -- short result for the page.
 function HO:Give(night, entry)
 	if not night or not entry or entry.done then return nil end
+	if SK.LootMaster:Refuse() then return nil end -- v0.18.16 Loot off
 	local item = SK.LootTab and SK.LootTab.ItemName and SK.LootTab.ItemName(entry.i) or ("item " .. entry.i)
 	local who = nameOf(entry.g) or "?"
 	local mine = HO.IsMe(entry.g, Compat.PlayerGUID())
@@ -368,6 +369,7 @@ function HO:Give(night, entry)
 		SK.After(HO.TRADE_WAIT, function()
 			local shown = HO.tradeShown
 			if shown and shown.at >= asked then return end
+			if SK.LootMaster.Off() then return end
 			if entry.done then return end
 			HO.chat.tried = HO.chat.tried + 1
 			Compat.SendChat(HO.RangeText(chatItem(entry.i)), "WHISPER", who, true)
@@ -451,6 +453,7 @@ HO.take = { presses = 0, taken = 0, refused = 0, stayed = 0, last = nil }
 -- out later from the bags (Alt-click); Award then puts them on the trade
 -- list and the trade timers show who they're for.
 function HO:TakeAll()
+	if SK.LootMaster:Refuse() then return end -- v0.18.16 Loot off
 	local t = HO.take
 	t.presses = t.presses + 1
 	if HO.Mode(Compat.MasterLoot()) ~= "master" then
@@ -506,7 +509,7 @@ end
 function HO:OnTradeShow()
 	HO.offered = nil
 	HO.tradeShown = { at = Compat.Now() }
-	if not Board.OfficerView() then return end
+	if not Board.OfficerView() or SK.LootMaster.Off() then return end
 	local _, night = LN:Current(false)
 	if not night then return end
 	local guid, name = Compat.TradePartner()
@@ -535,7 +538,7 @@ end
 function HO:OnTradeClosed()
 	local offered = HO.offered
 	HO.offered = nil
-	if not offered then return end
+	if not offered or SK.LootMaster.Off() then return end
 	SK.After(HO.SETTLE_DELAY, function()
 		if HO.Settle(offered, Compat.BagCount) > 0 then
 			LN:Changed()

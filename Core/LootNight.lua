@@ -279,7 +279,7 @@ end
 -- Stratholme party the evening of a UBRS group, and Stratholme drops were
 -- learned into UBRS's loot list). UBRS is a 10-player raid group.
 function LN.Active()
-	return Board.OfficerView() and Compat.GroupState() == "raid"
+	return Board.OfficerView() and Compat.GroupState() == "raid" and not SK.LootMaster.Off() -- v0.18.16 Loot off
 end
 
 -- v0.18.3: who's in the group: { { guid, name } } (raid, else you and the
@@ -456,6 +456,10 @@ end
 -- nothing and says nothing.
 function LN:AltClick(itemID, fromHook)
 	if not R.IsItem(itemID) then return false end
+	if SK.LootMaster.Off() then -- v0.18.16 Loot off: silent from the hook
+		if not fromHook then SK.LootMaster:Refuse() end
+		return false
+	end
 	if fromHook and not (SK.LootMaster.On() and Compat.GroupState() == "raid") then return false end
 	local ev = LN.Tonight(Board:Get(), Compat.Now())
 	if fromHook then

@@ -89,7 +89,65 @@ end
 -- The game
 ---------------------------------------------------------------------------
 function LM.On()
-	return SK.DB ~= nil and SK.DB.settings.lootMaster ~= false
+	return SK.DB ~= nil and SK.DB.settings.lootMaster ~= false and not LM.Off()
+end
+
+---------------------------------------------------------------------------
+-- v0.18.16 Loot off (owner, 8 Dec: "we need a panic turn off button for
+-- loot in case something goes wrong and we just want to turn the loot
+-- system off"). One switch, on this game only (settings.lootOff; it
+-- stays off after a reload until someone turns it back on): nothing reads
+-- rolls or drops, nothing goes to chat, no roll pop-up is sent or shown,
+-- no trade opens and no whisper goes out, the trade timers, reminders and
+-- the master-loot helpers stop. Reserves, points and the history stay as
+-- they are and can still be read. The officer running the loot turning it
+-- off is enough for the raid: the raiders' roll pop-ups only come from
+-- them.
+---------------------------------------------------------------------------
+LM.OFF_HELP = "Loot is off on your game: no rolls are read, nothing goes to chat, no roll pop-ups, " ..
+	"trades or whispers. Turn it back on with Loot on (Loot page or the loot window) or /sr loot on."
+
+function LM.Off()
+	return SK.DB ~= nil and SK.DB.settings.lootOff == true
+end
+
+-- Turn loot off (true) or back on (false). Off also stops what's running:
+-- the roll timer (without posting results), the raiders' roll pop-up,
+-- chat lines waiting, and the small windows.
+function LM:SetOff(off)
+	if not SK.DB then return end
+	off = off and true or false
+	if off == LM.Off() then return end
+	SK.DB.settings.lootOff = off or nil
+	if off then
+		local LT = SK.LootTab
+		local night = LT and LT.night
+		if night and SK.LootNight then pcall(SK.LootNight.Stop, SK.LootNight, night.e) end
+		if SK.RollSync then pcall(SK.RollSync.Close, SK.RollSync) end
+		if LT then LT.chatQueue, LT.winner = {}, nil end
+		LM.pending = {}
+		if SK.TradeTimers then SK.TradeTimers:HideBox() end
+		if SK.RollBar then SK.RollBar:HideBar() end
+		if SK.ReserveReminder then SK.ReserveReminder:HideBox() end
+		SK:Print("%s", LM.OFF_HELP)
+	else
+		SK:Print("Loot is back on.")
+		if SK.TradeTimers and SK.TradeTimers.ScanSoon then SK.TradeTimers:ScanSoon() end
+	end
+	SK:Fire("LOOT_SWITCHED", off)
+end
+
+-- A loot action was pressed while loot is off: say so (at most every few
+-- seconds) and return true.
+LM.OFF_SAY_EVERY = 5
+function LM:Refuse()
+	if not LM.Off() then return false end
+	local now = Compat.Now()
+	if not LM.toldAt or now - LM.toldAt >= LM.OFF_SAY_EVERY then
+		LM.toldAt = now
+		SK:Print("%s", LM.OFF_HELP)
+	end
+	return true
 end
 
 local function now()
@@ -98,7 +156,10 @@ local function now()
 end
 
 function LM.Active() return LM.IsActive(now()) end
-function LM.Why() return LM.WhyNot(now()) end
+function LM.Why()
+	if LM.Off() then return "loot is off (Loot off)" end
+	return LM.WhyNot(now())
+end
 
 function LM:OnLootLine(msg)
 	if not LM.Active() or SK.DB.settings.lootAnnounce == false then return end

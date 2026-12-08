@@ -18,6 +18,18 @@
   middle of the box, which can stack the rows on top of each other in
   game), and letting go over a group, even between rows, swaps with the
   player level with the mouse instead of saying the group is full.
+- **Loot off: the panic switch** (owner, 8 Dec: "we need a panic turn off
+  button for loot in case something goes wrong and we just want to turn
+  the loot system off"). A **Loot off** button on the Loot page (right of
+  the tabs) and in the Loot master window, or `/sr loot off`. It stops,
+  on your game: a running roll (no results posted; the raiders' roll
+  pop-ups close), reading rolls and drops, every chat line, the roll
+  pop-up, trades and whispers, master-loot helpers, Take all, trade
+  timers, reserve reminders and the automatic loot-list updates.
+  Reserves, points and the history stay and can still be read. It stays
+  off after a reload until you press **Loot on** (or `/sr loot on`). The
+  officer running the loot turning it off is enough for the raid: the
+  roll pop-ups only ever come from them.
 - **Signed counts fit** (owner's screenshot: "signed is cut off"). The
   Raids list's Signed column is wider and reads "11/10"; hovering a raid
   shows its full name, time and counts (handy when "Barrow + Onyxia" is

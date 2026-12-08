@@ -710,3 +710,8 @@ addon read.
 178. [ ] As loot master, Award an item to yourself (and press Give on it on
      the hand-out list, or be the disenchanter): no trade window opens and
      you get no whisper; it's marked handed out.
+179. [ ] Start a roll, then press **Loot off** (Loot page or the loot
+     window): the roll stops, no results go to chat, raiders' roll pop-ups
+     close. Start, Award and Alt-click do nothing but say loot is off; no
+     trade window or whisper. /reload: still off. **Loot on**: all back.
+

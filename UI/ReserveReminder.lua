@@ -160,6 +160,7 @@ end
 -- REPEAT seconds), "update" (reserves changed: hide when done).
 function Rem:Check(reason)
 	if not SK.DB or not SK.DBM:Guild() then return end
+	if SK.LootMaster.Off() then return self:HideBox() end -- v0.18.16 Loot off
 	local now, me = Compat.Now(), Compat.PlayerGUID()
 	local tonight = LN.Tonight(Board:Get(), now)
 	local say = Rem.Pick(Rem.Raids(now, me), now, Compat.InRaidGroup(), tonight and tonight.id, Compat.InCombat())

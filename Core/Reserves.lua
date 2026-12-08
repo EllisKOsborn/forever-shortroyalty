@@ -728,6 +728,7 @@ end
 
 -- Officers (lead rank) only; never in combat. Returns how many were shared.
 function R:PublishBundled()
+	if SK.LootMaster.Off() then return 0 end -- v0.18.16 Loot off
 	local g = me()
 	if not g or not canLead(g) or Compat.InCombat() then return 0 end
 	local keys = {}

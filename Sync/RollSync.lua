@@ -78,6 +78,7 @@ end
 -- Start pressed: raiders' bars open with this item and timer.
 function RO:Announce(raidID, itemID, seconds)
 	if not Board.OfficerView() then return false, "officer tools off" end
+	if SK.LootMaster.Off() then return false, "loot is off" end -- v0.18.16
 	RO.lastN = RO.NextN(RO.lastN, Compat.Now())
 	RO.current = { e = raidID, i = itemID, d = seconds, n = RO.lastN }
 	-- v0.18.8 (owner, UBRS 7 Dec: "the Loot Master was the only one that

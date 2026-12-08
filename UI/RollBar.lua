@@ -112,6 +112,7 @@ function Bar:Draw(now)
 end
 
 function Bar:ShowBar(info)
+	if SK.LootMaster.Off() then return end -- v0.18.16 Loot off
 	local now = Compat.Now()
 	if not Bar.Offer(SK.DB.settings.rollBar ~= false, info, now) then return end
 	local f = self:Build()

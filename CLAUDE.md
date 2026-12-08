@@ -55,6 +55,22 @@ bridged to the addon only by copy and paste.
   master loot to me when the window has it, else `MarkGiven` (never trade,
   never whisper); the to-my-bags step compares GUIDs, not names. Tests at
   the end of `v0170_handout_spec.lua`. TESTING 177–178.
+  And **Loot off** (owner: "a panic turn off button for loot"):
+  `settings.lootOff`, `LM.Off()`, `LM:SetOff(off)` (stops the running
+  timer via `LN:Stop` with no results, `RO:Close`, clears `LT.chatQueue`,
+  hides trade timers / roll bar / reserve reminder, fires LOOT_SWITCHED),
+  `LM:Refuse()` (prints `LM.OFF_HELP` at most every 5 s). `LM.On()` is
+  false while off (so Active, Alt-click hook, popup entry, trade timers,
+  Hand out follow); `LN.Active` false (no rolls/drops/kills read);
+  guards in `LT:Say/NextLine/StartStop/Award/Disenchant/RemindRaid/Reroll/
+  PostResults/TimeUp`, `HO:Give/TakeAll/OnTradeShow/OnTradeClosed` (and the
+  trade-wait whisper), `RO:Announce`, `Bar:ShowBar`, `Rem:Check`,
+  `R:PublishBundled`. Buttons `LT.offBtn` (right of the Loot tabs,
+  `LT.OffLabel`), `LW` `f.off` (title row; Start/Award/Disenchant
+  disabled, status "Loot is off."), `/sr loot off|on`. Local to each game
+  on purpose: GUILD sync is paused inside instances, and the raiders' roll
+  pop-ups only come from the officer who starts the roll. Tests at the end
+  of `v0170_handout_spec.lua`. TESTING 179.
 - **v0.18.15 (released 8 Dec on `main`, owner: "push"; owner, 8 Dec, Groups screenshot: "a high chance
   we'll run two groups for barrows (10man) and other 10 mans … the option to
   create a 'group 2 run' in this view"):** runs. Event field `ru = { [key] =

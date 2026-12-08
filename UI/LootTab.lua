@@ -399,8 +399,16 @@ function LT:Build(page)
 		s.lootView = k
 		LT:Refresh()
 	end)
+	-- v0.18.16 (owner: "a panic turn off button for loot"): Loot off /
+	-- Loot on, right of the page tabs, for everyone (on this game only).
+	self.offBtn = W.Button(page, LT.OffLabel(false), nil, S.controlSmall, function()
+		SK.LootMaster:SetOff(not SK.LootMaster.Off())
+	end)
+	self.offBtn:SetPoint("TOPRIGHT", 0, -math.floor((S.subTabs - S.controlSmall) / 2))
+	self.offBtn.tooltip = "Something going wrong? Turns every loot helper off on your game at once: no rolls read, " ..
+		"no chat lines, no roll pop-ups, no trades or whispers. Reserves and points stay. Press again to turn it back on."
 	self.views:SetPoint("TOPLEFT", 0, 0)
-	self.views:SetPoint("TOPRIGHT", 0, 0)
+	self.views:SetPoint("TOPRIGHT", self.offBtn, "TOPLEFT", -SP.m, 0)
 	local top = -(S.subTabs + SP.m)
 
 	-------------------------------------------------------------------------
@@ -1066,6 +1074,7 @@ end
 -- "Next line" and the chat box is NOT opened (it would take your keys
 -- mid-fight).
 function LT:Say(lines, auto)
+	if SK.LootMaster:Refuse() then return end -- v0.18.16 Loot off
 	local state = Compat.GroupState()
 	local canWarn = Compat.IsLeaderOrAssist()
 	local direct = SK.DB.settings.lootChatDirect ~= false
@@ -1118,6 +1127,7 @@ function LT:TypedIn(why)
 end
 
 function LT:NextLine()
+	if SK.LootMaster:Refuse() then return end -- v0.18.16 Loot off
 	local q = LT.chatQueue
 	if q and #q > 0 then Compat.OpenChat(table.remove(q, 1)) end
 	self:Refresh()
@@ -1139,6 +1149,7 @@ function LT.StartLabel(left, done)
 end
 
 function LT:StartStop()
+	if SK.LootMaster:Refuse() then return end -- v0.18.16 Loot off
 	local night = LT.night
 	if not night or not night.current then return end
 	if LN.TimeLeft(night, Compat.Now()) then
@@ -1180,6 +1191,7 @@ function LT:RollFromMenu(itemID)
 end
 
 function LT:PostResults(auto)
+	if SK.LootMaster.Off() then return auto or SK.LootMaster:Refuse() end -- v0.18.16 Loot off
 	if not auto and LT.chatQueue and #LT.chatQueue > 0 then return self:NextLine() end
 	local night = LT.night
 	if not night or not night.current then return end
@@ -1192,6 +1204,7 @@ end
 -- v0.18.13 (owner: "post results should come automatically"): the roll
 -- timer ran out on its own (Stop posts them on the press already).
 function LT:TimeUp(itemID)
+	if SK.LootMaster.Off() then return end -- v0.18.16 Loot off: no results by themselves
 	self:RollState(R:State() or R.Replay(R.New()), Compat.Now())
 	local night = LT.night
 	if night and night.current == itemID then self:PostResults(true) end
@@ -1214,6 +1227,7 @@ function LT:Clear()
 end
 
 function LT:Award()
+	if SK.LootMaster:Refuse() then return end -- v0.18.16 Loot off
 	local night = LT.night
 	if not night or not night.current or not LT.winner then return end
 	local rows, row = LT.rankRows or {}, nil
@@ -1245,6 +1259,7 @@ end
 -- anchor, pop: where to ask who disenchants (v0.18.12: the small window
 -- passes its own button and menu).
 function LT:Disenchant(anchor, pop)
+	if SK.LootMaster:Refuse() then return end -- v0.18.16 Loot off
 	local night = LT.night
 	if not night or not night.current then return end
 	if not night.de then
@@ -1334,11 +1349,13 @@ end
 
 -- v0.18.10: sent like the roll lines (it was always typed in).
 function LT:RemindRaid()
+	if SK.LootMaster:Refuse() then return end -- v0.18.16 Loot off
 	local text = SK.ReserveReminder.RaidChatText(LT.noReserve or {})
 	if text then self:Say({ { text } }) end
 end
 
 function LT:Reroll()
+	if SK.LootMaster:Refuse() then return end -- v0.18.16 Loot off
 	local night = LT.night
 	if night and night.current then
 		night.rolls[night.current] = {}
@@ -1374,7 +1391,13 @@ function LT:HeadFigures()
 	return { { figure = "+" .. st.bonus, caption = "Bonus a night, no cap" } }
 end
 
+-- v0.18.16: the Loot off button's words. Pure.
+function LT.OffLabel(off) return off and "Loot on" or "Loot off" end
+
 function LT:Description()
+	if SK.LootMaster.Off() then
+		return Theme.Paint("bad", "Loot is off on your game.") .. " Nothing is read, sent or traded; press Loot on to turn it back on."
+	end
 	if Board.OfficerView() then return "Reserves, bonus points and loot nights (officer tools on: /sr officer turns them off)" end
 	return "Reserve items for a raid night. Every night you don't get one, it gains bonus points."
 end
@@ -1784,6 +1807,7 @@ end
 function LT:Refresh()
 	if not self.page then return self:RefreshWindow() end
 	if SK.MainFrame.current == "loot" then SK.MainFrame:UpdateHeader() end -- v0.18.0: the bonus figure
+	self.offBtn:SetText(LT.OffLabel(SK.LootMaster.Off()))
 	local officer = Board.OfficerView()
 	for _, t in ipairs(self.views.tabs) do t:SetShown(not LT.OFFICER_VIEWS[t.key] or officer) end
 	local view = LT.View(officer)
@@ -1858,3 +1882,4 @@ SK:On("LOOTNIGHT_SHOW", function()
 	LT:Refresh()
 end)
 SK:On("LOOTNIGHT_TIMEUP", function(itemID) LT:TimeUp(itemID) end)
+SK:On("LOOT_SWITCHED", function() LT:Refresh() end)

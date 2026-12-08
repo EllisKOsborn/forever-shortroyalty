@@ -56,6 +56,7 @@ end
 -- One line under the item: who reserved it, who hasn't rolled, time's up.
 -- rs = LT:RollState().
 function LW.StatusText(rs)
+	if rs.off then return Theme.Paint("bad", "Loot is off.") .. " Press Loot on to use it again." end
 	if not rs.night then return "No raid tonight: a loot night starts 3 hours before a raid on the Raids page." end
 	if not rs.cur then return "Alt-click an item (loot window, bags or chat), or pick a drop above." end
 	local res = #rs.reservers == 0 and "Nobody reserved it" or string.format("Reserved by %d", #rs.reservers)
@@ -151,6 +152,11 @@ function LW:Build()
 	f.full = W.Button(f, "Full view", nil, S.controlSmall, function() LW:FullView(false) end, "quiet")
 	f.full:SetPoint("RIGHT", f.close, "LEFT", -SP.s, 0)
 	f.full.tooltip = "Loot night on the Loot page: the raid check, lock reserves, Hand out, End of night."
+	-- v0.18.16 (owner: "a panic turn off button for loot").
+	f.off = W.Button(f, "Loot off", nil, S.controlSmall, function() SK.LootMaster:SetOff(not SK.LootMaster.Off()) end, "quiet")
+	f.off:SetPoint("RIGHT", f.full, "LEFT", -SP.xs, 0)
+	f.off.tooltip = "Something going wrong? Turns every loot helper off on your game: no rolls read, no chat lines, " ..
+		"no roll pop-ups, no trades or whispers. Press again (Loot on) to turn it back on."
 	y = y + LW.HEAD + LW.GAP
 
 	-- Which drop to roll out.
@@ -259,24 +265,27 @@ function LW:Refresh()
 	local lt, R = LT(), SK.Reserves
 	local rs = lt:RollState(R:State() or R.Replay(R.New()), Compat.Now())
 	local night, cur = rs.night, rs.cur
+	local off = SK.LootMaster.Off() -- v0.18.16
+	rs.off = off
+	f.off:SetText(lt.OffLabel(off))
 	f.item:Refresh()
 	if not cur then f.item:SetText(not night and "No raid tonight" or #self:DropItems() > 0 and "Pick a drop" or "No drops yet") end
 	f.item:SetDisabled(night == nil)
 	f.status:SetText(LW.StatusText(rs))
 	local queued = lt.chatQueue and #lt.chatQueue or 0
-	f.start:SetDisabled(cur == nil)
+	f.start:SetDisabled(cur == nil or off)
 	f.start:SetText(lt.StartLabel(rs.left, lt.RollDone(night)))
 	f.clear:SetDisabled(cur == nil)
 	f.next:SetShown(queued > 0)
 	f.next:SetText(string.format("Next line (%d)", queued))
-	f.de:SetDisabled(cur == nil)
+	f.de:SetDisabled(cur == nil or off)
 	local shown = {}
 	for _, r in ipairs(rs.rows or {}) do shown[#shown + 1] = r end
 	for _, x in ipairs(rs.ignored or {}) do if x.guid then x.extra = true; shown[#shown + 1] = x end end
 	f.list:SetItems(shown)
 	f.list:SetSelected(function(r) return not r.extra and r.guid == lt.winner end)
 	local winner = cur and lt.winner
-	f.award:SetDisabled(not winner)
+	f.award:SetDisabled(not winner or off)
 	f.award:SetText(winner and ("Award to " .. nameOf(winner)) or "Award")
 	local lmOn = SK.LootMaster.On()
 	local owed = night and #SK.Handout.Owed(night) or 0
