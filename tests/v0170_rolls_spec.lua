@@ -170,7 +170,7 @@ describe("v0.17.0 the Loot night page", function()
 		local ctx = { now = W.now, raidExists = R.RaidExists, canWrite = function() return true end }
 		assert(R.MergePick(R:Get(), { e = id, g = CAT, i = { DEATHBRINGER }, u = W.now }, ctx))
 		assert.is_truthy(R:Adjust(CAT, DEATHBRINGER, 40, "seed"))
-		SK.DB.settings.lootView = "night"
+		SK.LootTab:Show("night")
 		SK.MainFrame:Open("loot")
 	end)
 	after_each(function()
@@ -283,7 +283,8 @@ describe("v0.17.0 the Loot night page", function()
 		hooked("|cffa335ee|Hitem:" .. SHARD .. "::::|h[Shard]|h|r")
 		local night = LN:Night(id)
 		assert.equal(SHARD, night.current)
-		assert.equal("night", SK.DB.settings.lootView)
+		assert.is_true(SK.LootWindow.frame:IsShown()) -- v0.18.12
+		assert.equal("reserves", SK.DB.settings.lootView)
 		shift = true -- Shift+Alt: not ours
 		hooked("|cffa335ee|Hitem:" .. DEATHBRINGER .. "::::|h[Deathbringer]|h|r")
 		assert.equal(SHARD, night.current)

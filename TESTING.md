@@ -655,3 +655,11 @@ addon read.
      [item] to <winner>."
 166. [ ] Award to someone out of trade range (or who doesn't accept): they
      get the whisper "I tried to trade you [item], but it didn't work …".
+167. [ ] The loot window: with the Short Royalty window closed, Alt-click an
+     item (or "Roll with Short Royalty"): the **Loot master** window opens
+     on its own, with everything Loot night had (Start, Award, Hand out,
+     End of night). Drag it by its title, /reload: it comes back where you
+     left it. Esc closes it. Nothing in it is cut off (`/sr debug`
+     "Cut-off text" stays empty).
+168. [ ] The Loot page's **Loot night** tab and `/sr lm` open it too; its
+     **Loot page** button opens the main window on the Loot page.

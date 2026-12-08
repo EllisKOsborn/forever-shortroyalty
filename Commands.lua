@@ -584,6 +584,7 @@ local HELP = {
 	"/sr words - play Short Words",
 	"/sr raids - guild raids: sign up and see who's coming",
 	"/sr loot - Reserve+: reserve items, your points, loot nights",
+	"/sr lm - the loot window: roll out, award and hand out loot (officers)",
 }
 Commands.HELP = HELP
 
@@ -606,12 +607,15 @@ function Commands.Run(msg)
 		Commands.Who(msg:match("^%s*%S+%s*(.-)%s*$"))
 	elseif cmd == "reset" then
 		SK.MainFrame:ResetPosition()
+		SK.LootWindow:ResetPosition()
 	elseif cmd == "words" then
 		SK.MainFrame:Open("words", true)
 	elseif cmd == "raids" then
 		SK.MainFrame:Open("raids", true)
 	elseif cmd == "loot" then
 		SK.MainFrame:Open("loot", true)
+	elseif cmd == "lm" or cmd == "lootwindow" then
+		SK.LootWindow:Toggle()
 	elseif not (cmd == "officer" and Commands.Officer()) then
 		-- /sr officer only answers officers and raid leaders; for everyone else
 		-- it's an unknown command and the help is printed.

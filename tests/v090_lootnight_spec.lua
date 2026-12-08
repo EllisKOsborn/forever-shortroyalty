@@ -318,7 +318,7 @@ describe("v0.9.0 the Loot page", function()
 		local ctx = { now = W.now, raidExists = R.RaidExists, canWrite = function() return true end }
 		assert(R.MergePick(R:Get(), { e = id, g = CAT, i = { DEATHBRINGER }, u = W.now }, ctx))
 		assert(R.MergePick(R:Get(), { e = id, g = BOB, i = { DEATHBRINGER }, u = W.now }, ctx))
-		SK.DB.settings.lootView = "night"
+		LT:Show("night")
 		LT:Refresh()
 		LT:ToggleLock()
 		assert.is_truthy(R:Get().locks[id])
@@ -555,11 +555,12 @@ describe("v0.9.1 reserve reminders", function()
 		local SK = setup()
 		H.loadUI(SK)
 		SK.DB.settings.reduceMotion = true
+		SK.DB.officer[ME] = true
 		assert.is_falsy(SK.MainFrame.frame and SK.MainFrame.frame:IsShown())
 		SK:Fire("LOOTNIGHT_SHOW", SHARD)
-		assert.is_true(SK.MainFrame.frame:IsShown())
-		assert.equal("loot", SK.MainFrame.current)
-		assert.equal("night", SK.DB.settings.lootView)
+		-- v0.18.12: the loot window, on its own.
+		assert.is_true(SK.LootWindow.frame:IsShown())
+		assert.is_falsy(SK.MainFrame.frame and SK.MainFrame.frame:IsShown())
 		assert.equal(0, #SK.errors)
 	end)
 

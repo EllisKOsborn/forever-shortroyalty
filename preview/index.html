@@ -1169,8 +1169,9 @@ function loot() {
   let view = S.lootView || "reserves";
   if (!officer && (view === "night" || view === "rules")) view = "reserves";
   const tabs = [["reserves", "Reserves"], ["points", "Points"], ["history", "History"]].concat(officer ? [["night", "Loot night"], ["rules", "Rules"]] : []);
-  const t0 = T.sizes.subTabs + T.space.m;
-  const head = subtabs(tabs, view, "data-lv");
+  // v0.18.12: Loot night is drawn inside its own window (lootWinShot): no tabs there.
+  const t0 = S.lootWin ? 0 : T.sizes.subTabs + T.space.m;
+  const head = S.lootWin ? "" : subtabs(tabs, view, "data-lv");
   HF = [{ figure: "+10", caption: "Bonus a night, no cap" }]; // v0.18.0: LT:HeadFigures
   const M = G.members, nm = (m) => cls(m), me = M[0];
   const pts = (n) => n < 0 ? `<span class="bad">${n}</span>` : n ? `<span class="acc">${n}</span>` : DASH;
@@ -1452,6 +1453,23 @@ function tradeShot() {
     <div class="tradebox"><i class="edge"></i><div style="display:flex;justify-content:space-between;height:22px;align-items:center"><span>Trade timers</span><span class="dim">\u00d7</span></div>
     ${row(2, "for Fizzwick", "14 min", true)}${row(0, "for Tinkerbolt", "1 h 38 min")}${row(5, "not handed out", "1 h 52 min")}${row(1, "for Sprocket", "no time limit")}</div></div></div>`;
 }
+// v0.18.12: the loot window (UI/LootWindow.lua): Loot night on its own, movable.
+function lootWinShot() {
+  const sp = T.space, sz = T.sizes, HEAD = 52;
+  const body = sz.windowH - sz.pageHead - sp.xs - sp.l - sz.subTabs - sp.m;
+  const w = sz.contentW + sp.l * 2, h = HEAD + body + sp.l;
+  S.lootWin = true; S.screen = "loot"; S.officer = "1"; S.lootView = "night";
+  const inner = loot();
+  return `<div class="win" style="width:${w}px;height:${h}px;${accentStyle()}">
+    <div class="pwash" style="left:0"></div><div class="psheen" style="left:0"></div>
+    <div class="abs" style="left:0;right:0;top:0;height:${HEAD}px;display:flex;align-items:center">
+      <div style="margin-left:${sp.l}px;width:${sz.crest - 8}px;height:${sz.crest - 8}px;background:var(--tex-crest) center/contain no-repeat"></div>
+      <div class="display" style="margin-left:${sp.m}px;font-size:19px">Loot master</div>
+      <div style="margin-left:auto;margin-right:${sp.m + 24 + sp.m}px">${btn("Loot page", "quiet")}</div>
+      <div class="close" style="top:${(HEAD - 24) / 2}px"><i></i></div></div>
+    <div class="abs" style="left:${sp.l}px;right:${sp.l}px;top:${HEAD - 1}px;height:1px;background:var(--glassLight);opacity:.12"></div>
+    <div class="abs" style="left:${sp.l}px;top:${HEAD + sp.s}px;width:${sz.contentW}px;height:${body - sp.s}px">${inner}</div></div>`;
+}
 function copyWin() {
   const lines = ["Short Royalty roster", ...rosterRows().slice(0, 30).map((m) => `${m.name}  ${m.level}  ${m.rank}  ${m.spec || "-"}  ${m.ilvl || "-"}`)];
   return `<div class="copywin"><div class="abs display" style="left:16px;top:16px;font-size:13px">Copy as text</div>
@@ -1474,6 +1492,7 @@ function render(opts = {}) {
   if (SHOT === "signup") { stage.innerHTML = signupShot(); return; }
   if (SHOT === "rollbar") { stage.innerHTML = rollBarShot(); return; }
   if (SHOT === "trade") { stage.innerHTML = tradeShot(); return; }
+  if (SHOT === "lootwin") { stage.innerHTML = lootWinShot(); return; }
   if (SHOT === "loottip") { stage.innerHTML = `<div style="position:relative;width:800px;height:250px">${lootTipShot()}</div>`; return; }
   if (SHOT === "tooltip") { stage.innerHTML = `<div style="position:relative;width:${T.sizes.windowW}px;height:440px">${tooltipShot()}</div>`; return; }
   // Window size (as in game) times a fit-to-screen factor for narrow browser windows.
@@ -1583,7 +1602,7 @@ function seg(id) {
 try { Object.assign(S, JSON.parse(localStorage.getItem("skPreview") || "{}")); } catch (e) { /* ignore */ }
 // ?screen=roster&data=worst&view=before&raid=ony  (and &shot=1 for the README pictures: window only, no chrome)
 const Q = new URLSearchParams(location.search);
-for (const k of ["screen", "data", "view", "raid", "prof", "profView", "start", "crafter", "remind", "model", "accent", "font", "setView", "wordsView", "wordsBoard", "wordsDone", "wordsCB", "raidsView", "attView", "officer", "lootView", "lootMode", "rosterView", "planSel", "planRole", "offCard", "charIdx", "noteOpen", "planMenu", "planAway", "dayBox", "multi"]) if (Q.get(k)) S[k] = Q.get(k);
+for (const k of ["screen", "data", "view", "raid", "prof", "profView", "start", "crafter", "remind", "model", "accent", "font", "setView", "wordsView", "wordsBoard", "wordsDone", "wordsCB", "raidsView", "attView", "officer", "lootView", "lootMode", "lootWin", "rosterView", "planSel", "planRole", "offCard", "charIdx", "noteOpen", "planMenu", "planAway", "dayBox", "multi"]) if (Q.get(k)) S[k] = Q.get(k);
 const SHOT = Q.get("shot");
 if (SHOT) {
   document.body.classList.add("shot"); S.view = SHOT === "compare" ? "before" : "after"; S.reduce = true;

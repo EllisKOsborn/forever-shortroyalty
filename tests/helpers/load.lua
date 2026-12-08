@@ -29,7 +29,7 @@ local FILES = {
 -- UI files in TOC order (the stubbed frames are enough for them to build).
 local UI_FILES = {
 	"UI/Theme.lua", "UI/Motion.lua", "UI/Widgets.lua", "UI/MainFrame.lua", "UI/OverviewTab.lua", "UI/RosterTab.lua",
-	"UI/CharacterTab.lua", "UI/RaidsTab.lua", "UI/LootTab.lua",
+	"UI/CharacterTab.lua", "UI/RaidsTab.lua", "UI/LootTab.lua", "UI/LootWindow.lua",
 	"UI/CraftersTab.lua", "UI/ProfessionsTab.lua", "UI/WordsTab.lua", "UI/FlightWords.lua", "UI/ReserveReminder.lua", "UI/RollBar.lua",
 	"UI/TradeTimers.lua",
 	"UI/SignupReminder.lua",

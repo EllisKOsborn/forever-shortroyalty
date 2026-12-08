@@ -79,6 +79,7 @@ UI\RosterTab.lua
 UI\CharacterTab.lua
 UI\RaidsTab.lua
 UI\LootTab.lua
+UI\LootWindow.lua
 UI\CraftersTab.lua
 UI\ProfessionsTab.lua
 UI\WordsTab.lua

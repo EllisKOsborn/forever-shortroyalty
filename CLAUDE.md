@@ -32,6 +32,20 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.12 also: the loot window** (owner, 8 Dec: "get the loot awarding
+  tools in its separate window … just a separate window"):
+  `UI/LootWindow.lua` (`SK.LootWindow`, frame `ShortRoyaltyLootWindow`,
+  title "Loot master", `LW.HEAD` 52, pure `LW.Size()` = contentW + 2·SP.l ×
+  the old Loot page content height, `LW.FitScale`, position in
+  `settings.lootWindow`, Esc, `/sr lm` toggle, `/sr reset` centres, "Loot
+  page" button). Officer tools only. `LT:BuildNight(body)` (was inside
+  `LT:Build`) builds Loot night into it on first open; `LT:WindowShown/
+  RefreshWindow`; `LT:Refresh` refreshes the window first, then the page.
+  The Loot page keeps the "Loot night" tab but clicking it opens the
+  window (lootView unchanged); a saved lootView "night" reads as reserves.
+  `LT:Show("night")` and LOOTNIGHT_SHOW open the window, not the main
+  window. Tests `tests/v01812_loot_window_spec.lua`; pictures loot-night*
+  are now the window (preview `shot=lootwin`, `S.lootWin`). TESTING 167–168.
 - **v0.18.12 (not released yet, on the branch; owner's Gargul screenshot,
   8 Dec: "auto-open a trade window, and … send that whisper", "then get
   the auto-message 'I gave X to Y'"):** `LT:Award` with the item in my bags

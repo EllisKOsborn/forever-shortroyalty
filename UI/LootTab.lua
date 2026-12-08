@@ -164,6 +164,7 @@ end
 function LT.View(officer)
 	local v = SK.DB.settings.lootView
 	if LT.OFFICER_VIEWS[v] and not officer then return "reserves" end
+	if v == "night" then return "reserves" end -- v0.18.12: its own window (a saved choice from before)
 	for _, x in ipairs(LT.VIEWS) do if x[1] == v then return v end end
 	return "reserves"
 end
@@ -396,7 +397,13 @@ function LT:Build(page)
 	self.page = page
 	local s = SK.DB.settings
 	self.views = W.SubTabs(page, LT.VIEWS, function(k)
-		s.lootView = k
+		-- v0.18.12: Loot night is its own window; the tab opens it and the
+		-- page stays where it was.
+		if k == "night" then
+			LT:Show("night")
+		else
+			s.lootView = k
+		end
 		LT:Refresh()
 	end)
 	self.views:SetPoint("TOPLEFT", 0, 0)
@@ -541,10 +548,100 @@ function LT:Build(page)
 	self.histNote:SetPoint("BOTTOMLEFT")
 	self.histNote:SetPoint("RIGHT")
 
+
 	-------------------------------------------------------------------------
-	-- Loot night (officers)
+	-- Rules (officers)
 	-------------------------------------------------------------------------
-	local nv = frame(page, top)
+	local ru = frame(page, top + -SP.xs)
+	self.rulesPage = ru
+	local half = math.floor((S.contentW - SP.l) / 2)
+	self.picksCard = W.SettingsCard(ru, half, "Reserves per player")
+	self.picksCard:SetPoint("TOPLEFT")
+	for _, raid in ipairs(Board.Instances(true)) do
+		self.picksCard:AddControl(string.format("%s (%d)", raid.name, raid.size or 0), nil, function(row)
+			return stepper(row, function() return R.PicksFor(R:State(), raid.key) end, function(n)
+				n = math.max(1, math.min(R.MAX_PICKS, n))
+				if n ~= R.PicksFor(R:State(), raid.key) then LT:Result(R:SetPicks(raid.key, n)) end
+			end)
+		end)
+	end
+	self.picksCard:Finish()
+	self.picksCard:SetNote("Set it before people reserve. Two reserves may go on the same item: double points, one roll.")
+	self.pointsCard = W.SettingsCard(ru, half, "Points")
+	self.pointsCard:SetPoint("TOPLEFT", half + SP.l, 0)
+	self.pointsCard:AddControl("Bonus per night", "For each reserve someone didn't get.", function(row)
+		return stepper(row, function() return R:State() and R:State().bonus or R.DEFAULT_BONUS end, function(n)
+			n = math.max(0, math.min(R.MAX_BONUS, n))
+			LT:Result(R:SetBonus(n))
+		end, 5)
+	end)
+	self.pointsCard:AddControl("Bench", "Gets the bonus if online when reserves are locked.", function(row)
+		local t = Theme.Text(row, "body", "dim"); t:SetText("Yes"); return t
+	end)
+	self.pointsCard:AddControl("Cap", "None: points keep growing until you win.", function(row)
+		local t = Theme.Text(row, "body", "dim"); t:SetText("None"); return t
+	end)
+	self.pointsCard:Finish()
+	self.pointsCard:SetNote("Changes count from now on, never backwards.")
+	local lootY = -(W.CARD_LABEL_H + 4 * S.settingRow + SP.xl)
+	-- v0.17.0: rolling (this computer only).
+	self.rollCard = W.SettingsCard(ru, half, "Rolling")
+	self.rollCard:SetPoint("TOPLEFT", half + SP.l, lootY)
+	self.rollCard:AddControl("Roll timer", "Seconds to roll after Start.", function(row)
+		return stepper(row, function() return SK.DB.settings.lootTimer or LN.TIMER end, function(n)
+			SK.DB.settings.lootTimer = math.max(LN.TIMER_MIN, math.min(LN.TIMER_MAX, n))
+		end, 5)
+	end)
+	self.rollCard:AddSwitch("Send chat lines", "Off: typed into the chat box for you to press Enter.",
+		function() return SK.DB.settings.lootChatDirect ~= false end,
+		function(v) SK.DB.settings.lootChatDirect = v and true or false end)
+	-- v0.18.10: the master looter's epic line (SK.LootMaster).
+	self.rollCard:AddSwitch("Announce loot in raid chat", "Epics you loot, and \"I gave [item] to Name\".",
+		function() return SK.DB.settings.lootAnnounce ~= false end,
+		function(v) SK.DB.settings.lootAnnounce = v and true or false end)
+	self.rollCard:Finish()
+	self.rollCard:SetNote("/roll = MS, /roll 99 = OS. Points count on MS rolls.")
+	local ll = label(ru, "Add an item to a raid's loot list")
+	ll:SetPoint("TOPLEFT", 0, lootY)
+	self.lootRaidMenu = W.Menu(ru, {
+		width = half,
+		items = function()
+			local out = {}
+			for _, raid in ipairs(Board.Instances(true)) do out[#out + 1] = { value = raid.key, text = raid.name } end
+			return out
+		end,
+		get = function() return LT.lootRaid or "ony" end,
+		set = function(v) LT.lootRaid = v end,
+	})
+	self.lootRaidMenu:SetPoint("TOPLEFT", 0, lootY - W.CARD_LABEL_H)
+	-- v0.17.0: the box goes under the menu (the Rolling card is on the right).
+	self.lootBox = W.SearchBox(ru, half - 70 - SP.s, "Item link or ID", function(text) LT.lootText = text end)
+	self.lootBox:SetPoint("TOPLEFT", self.lootRaidMenu, "BOTTOMLEFT", 0, -SP.s)
+	self.lootAdd = W.Button(ru, "Add", 70, S.control, function() LT:AddLootItem() end)
+	self.lootAdd:SetPoint("LEFT", self.lootBox, "RIGHT", SP.s, 0)
+	-- v0.18.3: a whole list at once (web addresses, links or item IDs).
+	self.lootPaste = W.Button(ru, "Paste a list", 140, S.control, function() LT:PasteLootList() end)
+	self.lootPaste:SetPoint("TOPLEFT", self.lootBox, "BOTTOMLEFT", 0, -SP.s)
+	self.rulesNote = line(ru)
+	self.rulesNote:SetPoint("BOTTOMLEFT")
+	self.rulesNote:SetPoint("RIGHT")
+	self.rulesNote:SetText("Every change here goes in the History with your name, and everyone's addon uses it once " ..
+		"it reaches them. Shift-click an item (from your bags or AtlasLoot) into the box to paste its link, or " ..
+		"Paste a list of item addresses or IDs. " ..
+		"To take an item off a list, right-click its \"Loot list\" line in the History.")
+
+	local function shown() return page:IsShown() or LT:WindowShown() end
+	SK:On("RESERVES_UPDATED", function() if shown() then LT:Refresh() end end)
+	SK:On("LOOTNIGHT_UPDATED", function() if shown() then LT:Refresh() end end)
+	SK:On("RAIDS_UPDATED", function() if shown() then LT:Refresh() end end)
+	SK:On("NAMES_LOADED", function() if page:IsShown() then LT:Refresh() end end)
+	SK:On("ROSTER_UPDATED", function() if page:IsShown() then SK:Debounce("loottab", 1, function() LT:Refresh() end) end end)
+end
+
+-- Loot night (officers). v0.18.12 (owner, 8 Dec: "get the loot awarding
+-- tools in its separate window"): built inside the loot window
+-- (UI/LootWindow.lua) the first time it opens, not on the Loot page.
+function LT:BuildNight(nv)
 	self.nightPage = nv
 	self.nightLine = line(nv)
 	self.nightLine:SetPoint("TOPLEFT", 0, -SP.xs)
@@ -695,93 +792,10 @@ function LT:Build(page)
 	self.endNote:SetPoint("LEFT", self.saveBtn, "RIGHT", SP.m, 0)
 	self.endNote:SetPoint("RIGHT")
 	self:BuildGive(nv, nTop, rx)
-
-	-------------------------------------------------------------------------
-	-- Rules (officers)
-	-------------------------------------------------------------------------
-	local ru = frame(page, top + -SP.xs)
-	self.rulesPage = ru
-	local half = math.floor((S.contentW - SP.l) / 2)
-	self.picksCard = W.SettingsCard(ru, half, "Reserves per player")
-	self.picksCard:SetPoint("TOPLEFT")
-	for _, raid in ipairs(Board.Instances(true)) do
-		self.picksCard:AddControl(string.format("%s (%d)", raid.name, raid.size or 0), nil, function(row)
-			return stepper(row, function() return R.PicksFor(R:State(), raid.key) end, function(n)
-				n = math.max(1, math.min(R.MAX_PICKS, n))
-				if n ~= R.PicksFor(R:State(), raid.key) then LT:Result(R:SetPicks(raid.key, n)) end
-			end)
-		end)
-	end
-	self.picksCard:Finish()
-	self.picksCard:SetNote("Set it before people reserve. Two reserves may go on the same item: double points, one roll.")
-	self.pointsCard = W.SettingsCard(ru, half, "Points")
-	self.pointsCard:SetPoint("TOPLEFT", half + SP.l, 0)
-	self.pointsCard:AddControl("Bonus per night", "For each reserve someone didn't get.", function(row)
-		return stepper(row, function() return R:State() and R:State().bonus or R.DEFAULT_BONUS end, function(n)
-			n = math.max(0, math.min(R.MAX_BONUS, n))
-			LT:Result(R:SetBonus(n))
-		end, 5)
+	SK:On("NAMES_LOADED", function() LT:RefreshWindow() end)
+	SK:On("ROSTER_UPDATED", function()
+		if LT:WindowShown() then SK:Debounce("lootwindow", 1, function() LT:RefreshWindow() end) end
 	end)
-	self.pointsCard:AddControl("Bench", "Gets the bonus if online when reserves are locked.", function(row)
-		local t = Theme.Text(row, "body", "dim"); t:SetText("Yes"); return t
-	end)
-	self.pointsCard:AddControl("Cap", "None: points keep growing until you win.", function(row)
-		local t = Theme.Text(row, "body", "dim"); t:SetText("None"); return t
-	end)
-	self.pointsCard:Finish()
-	self.pointsCard:SetNote("Changes count from now on, never backwards.")
-	local lootY = -(W.CARD_LABEL_H + 4 * S.settingRow + SP.xl)
-	-- v0.17.0: rolling (this computer only).
-	self.rollCard = W.SettingsCard(ru, half, "Rolling")
-	self.rollCard:SetPoint("TOPLEFT", half + SP.l, lootY)
-	self.rollCard:AddControl("Roll timer", "Seconds to roll after Start.", function(row)
-		return stepper(row, function() return SK.DB.settings.lootTimer or LN.TIMER end, function(n)
-			SK.DB.settings.lootTimer = math.max(LN.TIMER_MIN, math.min(LN.TIMER_MAX, n))
-		end, 5)
-	end)
-	self.rollCard:AddSwitch("Send chat lines", "Off: typed into the chat box for you to press Enter.",
-		function() return SK.DB.settings.lootChatDirect ~= false end,
-		function(v) SK.DB.settings.lootChatDirect = v and true or false end)
-	-- v0.18.10: the master looter's epic line (SK.LootMaster).
-	self.rollCard:AddSwitch("Announce loot in raid chat", "Epics you loot, and \"I gave [item] to Name\".",
-		function() return SK.DB.settings.lootAnnounce ~= false end,
-		function(v) SK.DB.settings.lootAnnounce = v and true or false end)
-	self.rollCard:Finish()
-	self.rollCard:SetNote("/roll = MS, /roll 99 = OS. Points count on MS rolls.")
-	local ll = label(ru, "Add an item to a raid's loot list")
-	ll:SetPoint("TOPLEFT", 0, lootY)
-	self.lootRaidMenu = W.Menu(ru, {
-		width = half,
-		items = function()
-			local out = {}
-			for _, raid in ipairs(Board.Instances(true)) do out[#out + 1] = { value = raid.key, text = raid.name } end
-			return out
-		end,
-		get = function() return LT.lootRaid or "ony" end,
-		set = function(v) LT.lootRaid = v end,
-	})
-	self.lootRaidMenu:SetPoint("TOPLEFT", 0, lootY - W.CARD_LABEL_H)
-	-- v0.17.0: the box goes under the menu (the Rolling card is on the right).
-	self.lootBox = W.SearchBox(ru, half - 70 - SP.s, "Item link or ID", function(text) LT.lootText = text end)
-	self.lootBox:SetPoint("TOPLEFT", self.lootRaidMenu, "BOTTOMLEFT", 0, -SP.s)
-	self.lootAdd = W.Button(ru, "Add", 70, S.control, function() LT:AddLootItem() end)
-	self.lootAdd:SetPoint("LEFT", self.lootBox, "RIGHT", SP.s, 0)
-	-- v0.18.3: a whole list at once (web addresses, links or item IDs).
-	self.lootPaste = W.Button(ru, "Paste a list", 140, S.control, function() LT:PasteLootList() end)
-	self.lootPaste:SetPoint("TOPLEFT", self.lootBox, "BOTTOMLEFT", 0, -SP.s)
-	self.rulesNote = line(ru)
-	self.rulesNote:SetPoint("BOTTOMLEFT")
-	self.rulesNote:SetPoint("RIGHT")
-	self.rulesNote:SetText("Every change here goes in the History with your name, and everyone's addon uses it once " ..
-		"it reaches them. Shift-click an item (from your bags or AtlasLoot) into the box to paste its link, or " ..
-		"Paste a list of item addresses or IDs. " ..
-		"To take an item off a list, right-click its \"Loot list\" line in the History.")
-
-	SK:On("RESERVES_UPDATED", function() if page:IsShown() then LT:Refresh() end end)
-	SK:On("LOOTNIGHT_UPDATED", function() if page:IsShown() then LT:Refresh() end end)
-	SK:On("RAIDS_UPDATED", function() if page:IsShown() then LT:Refresh() end end)
-	SK:On("NAMES_LOADED", function() if page:IsShown() then LT:Refresh() end end)
-	SK:On("ROSTER_UPDATED", function() if page:IsShown() then SK:Debounce("loottab", 1, function() LT:Refresh() end) end end)
 end
 
 -- v0.17.0 Hand out (Loot night): the disenchanter and loot rules on the
@@ -1095,7 +1109,7 @@ end
 function LT:NextLine()
 	local q = LT.chatQueue
 	if q and #q > 0 then Compat.OpenChat(table.remove(q, 1)) end
-	if self.page then self:Refresh() end
+	self:Refresh()
 end
 
 function LT:StartStop()
@@ -1116,7 +1130,7 @@ function LT:StartStop()
 	if LT.ticker then LT.ticker:Cancel() end
 	LT.ticker = SK.NewTicker(1, function()
 		if not (LT.night and LN.TimeLeft(LT.night, Compat.Now())) then LT.ticker:Cancel(); LT.ticker = nil end
-		if self.page and self.page:IsShown() then self:Refresh() end
+		if self:WindowShown() then self:RefreshWindow() end
 	end)
 end
 
@@ -1673,7 +1687,20 @@ function LT:RefreshGive(night)
 		"A trade with someone on this list puts their items in. Loot rules only work with master loot.")
 end
 
+-- v0.18.12: the loot window (UI/LootWindow.lua) holds Loot night.
+function LT:WindowShown()
+	local f = SK.LootWindow and SK.LootWindow.frame
+	return f ~= nil and f:IsShown() and true or false
+end
+
+function LT:RefreshWindow()
+	if not self.nightPage or not self:WindowShown() then return end
+	self:RefreshNight(R:State() or R.Replay(R.New()), Compat.Now())
+	if SK.LootWindow.Update then SK.LootWindow:Update() end
+end
+
 function LT:Refresh()
+	self:RefreshWindow()
 	if not self.page then return end
 	if SK.MainFrame.current == "loot" then SK.MainFrame:UpdateHeader() end -- v0.18.0: the bonus figure
 	local officer = Board.OfficerView()
@@ -1683,14 +1710,12 @@ function LT:Refresh()
 	self.resPage:SetShown(view == "reserves")
 	self.ptsPage:SetShown(view == "points")
 	self.histPage:SetShown(view == "history")
-	self.nightPage:SetShown(view == "night")
 	self.rulesPage:SetShown(view == "rules")
 	local st = R:State() or R.Replay(R.New())
 	local me, now = Compat.PlayerGUID(), Compat.Now()
 	if view == "reserves" then self:RefreshReserves(st, me, now)
 	elseif view == "points" then self:RefreshPoints(st, me, officer)
 	elseif view == "history" then self:RefreshHistory(st, me)
-	elseif view == "night" then self:RefreshNight(st, now)
 	else
 		self.picksCard:Refresh()
 		self.pointsCard:Refresh()
@@ -1709,7 +1734,12 @@ end
 -- the Raids page's Reserve loot button). v0.18.5: Open, not Select: Select
 -- only switches pages, so from outside the window (the reminder box, with
 -- the window closed) the button did nothing you could see.
+-- v0.18.12: "night" opens the loot window instead (the page stays put).
 function LT:Show(view)
+	if view == "night" then
+		SK.LootWindow:Open()
+		return
+	end
 	if view then SK.DB.settings.lootView = view end
 	SK.MainFrame:Open("loot")
 end
@@ -1741,9 +1771,10 @@ SK.MainFrame:AddTab("loot", "Loot", LT, { group = "guild", icon = Theme.TEX.loot
 -- v0.18.7 (7 Dec, an officer's screenshot: "The start isn't there?"): the
 -- page was still on Hand out, which hides Start; an item picked to roll for
 -- always shows the roll view.
+-- v0.18.12: in the loot window, not the main window.
 SK:On("LOOTNIGHT_SHOW", function()
 	LT.giveMode, LT.endMode = false, false
 	LT:Show("night")
-	if LT.page and LT.page:IsShown() then LT:Refresh() end
+	LT:Refresh()
 end)
-SK:On("LOOTNIGHT_TIMEUP", function() if LT.page and LT.page:IsShown() then LT:Refresh() end end)
+SK:On("LOOTNIGHT_TIMEUP", function() LT:Refresh() end)

@@ -1,6 +1,17 @@
 # Changelog
 
-## v0.18.12 (not released yet): Award opens the trade, "I gave [item] to Name"
+## v0.18.12 (not released yet): the loot window, Award opens the trade, "I gave [item] to Name"
+
+- **The loot window** (owner, 8 Dec: "get the loot awarding tools in its
+  separate window … Doesn't need to be a separate addon, just a separate
+  window"). Loot night (drops, Start / Stop, Post results, Award, Re-roll,
+  Disenchant, the raid check, Hand out and End of night) now has its own
+  movable window, **Loot master**, so the Short Royalty window can stay
+  closed. It opens by itself when you Alt-click an item or pick "Roll with
+  Short Royalty" in the master-loot popup; also from the Loot page's
+  **Loot night** tab and **/sr lm**. Esc closes it, it remembers where you
+  drag it, and /sr reset puts it back in the middle. **Loot page** at its
+  top opens reserves, points, history and the rules. Officer tools only.
 
 - **Award opens the trade by itself** (owner, 8 Dec, with a Gargul
   screenshot: "Would it be possible to auto-open a trade window, and to

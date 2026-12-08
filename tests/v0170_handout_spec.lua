@@ -108,7 +108,7 @@ describe("v0.17.0 roll window message (LR)", function()
 		W.instance = "raid" -- every other message waits here
 		local sent = H.captureSends(SK)
 		SK.LootNight:AddItem(id, DEATHBRINGER)
-		SK.DB.settings.lootView = "night"
+		SK.LootTab:Show("night")
 		SK.MainFrame:Open("loot")
 		SK.LootTab:StartStop()
 		assert.equal(1, #sent)
@@ -266,7 +266,7 @@ describe("v0.17.0 handing loot out (Loot night)", function()
 		W.raid = RAID()
 		local ctx = { now = W.now, raidExists = R.RaidExists, canWrite = function() return true end }
 		assert(R.MergePick(R:Get(), { e = id, g = CAT, i = { DEATHBRINGER }, u = W.now }, ctx))
-		SK.DB.settings.lootView = "night"
+		SK.LootTab:Show("night")
 		SK.MainFrame:Open("loot")
 	end)
 	after_each(unstub)
@@ -396,7 +396,7 @@ describe("v0.18.7 master loot: tradeable items to my bags, then a trade", functi
 		id = raidTonight(SK, W)
 		SK.DB.officer[ME] = true
 		W.raid = RAID()
-		SK.DB.settings.lootView = "night"
+		SK.LootTab:Show("night")
 		SK.MainFrame:Open("loot")
 		W.itemCached[DEATHBRINGER] = true
 		W.itemNames[DEATHBRINGER] = "Deathbringer"
@@ -462,7 +462,7 @@ describe("v0.18.12 Award opens the trade, whispers, says who got it", function()
 		id = raidTonight(SK, W)
 		SK.DB.officer[ME] = true
 		W.raid = RAID()
-		SK.DB.settings.lootView = "night"
+		SK.LootTab:Show("night")
 		SK.MainFrame:Open("loot")
 	end)
 	after_each(unstub)
