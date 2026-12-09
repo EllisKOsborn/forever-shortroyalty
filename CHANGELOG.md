@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.19 (not released yet): leaving the guild clears its data
+## v0.18.19 (9 Dec 2026): leaving the guild clears its data
 
 - **Players who leave or are kicked lose the guild's data** (owner, 9 Dec:
   "We have had to kick some people and are worried about them seeing
