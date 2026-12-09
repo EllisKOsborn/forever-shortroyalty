@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.20 (not released yet): no reserve pop-up after the raid
+## v0.18.20 (9 Dec 2026): no reserve pop-up after the raid
 
 - **The reserve pop-up stops when the raid starts** (owner, 9 Dec: "Raid
   today: UBRS, 18:00 … Nothing reserved yet" showed 2 and a half hours
