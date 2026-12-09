@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.17 (not released yet)
+## v0.18.17 (9 Dec 2026): fresh start, save the bonus later
 
 - **Fresh start for Thursday** (owner, 8 Dec: "Clear the soft reserves,
   loot history and points so far so we start fresh on Thursday night raid
