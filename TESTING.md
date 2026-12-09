@@ -165,8 +165,8 @@ addon read.
 43. [ ] **Reminders:** sign up for a raid later this week without
     reserving, then log in: a calm (pink) box "Onyxia's Lair, Fri 20:00 ·
     Signed up, nothing reserved yet". On the raid's day (after midnight) an
-    orange box "Raid today: …" at login, when you join the raid group, and
-    every 30 minutes. **Reserve** opens the Loot page; once you've reserved,
+    orange box "Raid today: …" at login. Since v0.18.18 either box shows
+    only at your first login of the day (item 185). **Reserve** opens the Loot page; once you've reserved,
     or an officer locks reserves, they stop. Not in combat, no sound.
 44. [ ] **Remind in raid chat** (Loot night, raid check): types the names of
     raiders without a reserve into raid chat; you press Enter.
@@ -737,3 +737,11 @@ addon read.
 184. [ ] Signed up for Thursday's Barrow Deeps or Hyjal (no loot known yet):
      no "reserve" pop-up at login or on raid day. Once an officer loots or
      adds a named item, it comes back.
+
+## v0.18.18 Reserve pop-up once a day
+
+185. [ ] Signed up for a raid this week without reserving: log in, and the
+     reserve box shows once (about 40 seconds after logging in). Close it,
+     play for an hour, join the raid group, /reload, log out and in again
+     on the same day: it doesn't come back. The next day's first login
+     shows it again (if you still haven't reserved).

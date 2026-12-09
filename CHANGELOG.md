@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.18.18 (not released yet)
+
+- **Reserve pop-up once a day** (owner, 9 Dec: it kept popping up at
+  random). The "reserve your loot" box now only shows at your first login
+  of the day, once. It no longer comes back every 30 minutes on raid day
+  or when you join the raid group. Logging in during combat shows it when
+  the fight ends. Reserving still closes it, and it still doesn't show
+  for raids with no loot list yet.
+
 ## v0.18.17 (9 Dec 2026): fresh start, save the bonus later
 
 - **Fresh start for Thursday** (owner, 8 Dec: "Clear the soft reserves,

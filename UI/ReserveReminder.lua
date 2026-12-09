@@ -1,12 +1,16 @@
 -- Reserve+ reminders (v0.9.1). The guild asked for two:
---   * a gentle one at login: you're signed up (or tentative), on this
---     character, for a raid in the next 7 days and haven't made all your
---     reserves. Calm (accent colour), once per login.
+--   * a gentle one: you're signed up (or tentative), on this character,
+--     for a raid in the next 7 days and haven't made all your reserves.
+--     Calm (accent colour).
 --   * an urgent one on raid day: from 00:01 on the day of the raid (each
---     player's own time) until it's over, if you're signed up, or whenever
+--     player's own time) until it's over, if you're signed up, or when
 --     you're in the raid group for tonight's raid, without all your
---     reserves. Orange, shown at login and on joining the raid group, then
---     again every REPEAT seconds. No sound (owner, 16 Nov).
+--     reserves. Orange. No sound (owner, 16 Nov).
+-- v0.18.18 (owner, 9 Dec: "its annoying as fuck that it happens randomly
+-- ... only on a login per day"): either one shows only at login, at most
+-- once a day per account (SK.DB.reserveRemindDay = that day's date). No
+-- more every-30-minutes repeat, no box on joining the raid group. A login
+-- in combat shows it once combat ends (still once that day).
 -- Both stop once you've reserved or an officer has locked reserves, never
 -- show in combat, and have a Reserve button that opens the Loot page (plus
 -- one chat line). Sign-ups and reserves are per character.
@@ -22,10 +26,8 @@ local R, LN, Board = SK.Reserves, SK.LootNight, SK.RaidBoard
 local S, SP, M = Theme.SIZES, Theme.SPACE, Theme.MOTION
 
 Rem.FRAME_NAME = "ShortRoyaltyReserveReminder"
-Rem.REPEAT = 1800      -- seconds between raid-day reminders while still not reserved
-Rem.CHECK_EVERY = 60   -- seconds between checks
+Rem.LOGIN_DELAY = 40   -- seconds after login before the check
 Rem.AHEAD = 7 * 86400  -- the login reminder looks this far ahead
-Rem.shownAt = {}       -- [raid id] = when the raid-day box last showed (this session)
 
 -- Which reminder to show, or nil. Pure; tested.
 --   raids = { { ev, signed (yes or tentative, this character), mine (my item
@@ -168,56 +170,50 @@ end
 ---------------------------------------------------------------------------
 -- Checking
 ---------------------------------------------------------------------------
--- reason = "login" (once per login: either reminder), "joined" (joined a
--- raid group: the raid-day one now), "tick" (raid-day one if it's been
--- REPEAT seconds), "update" (reserves changed: hide when done).
+-- The date a reminder day is counted by (the player's own time).
+function Rem.Today(now)
+	return date("%Y-%m-%d", now)
+end
+
+-- reason = "login" (the one time a box may show: once a day, v0.18.18) or
+-- "update" (reserves changed: refresh or hide a box that's showing).
 function Rem:Check(reason)
 	if not SK.DB or not SK.DBM:Guild() then return end
 	if SK.LootMaster.Off() then return self:HideBox() end -- v0.18.16 Loot off
 	local now, me = Compat.Now(), Compat.PlayerGUID()
+	if reason == "login" then
+		if SK.DB.reserveRemindDay == Rem.Today(now) then return end
+		if Compat.InCombat() then
+			self.waiting = true -- show it when combat ends
+			return
+		end
+		self.waiting = nil
+	end
 	local tonight = LN.Tonight(Board:Get(), now)
 	local say = Rem.Pick(Rem.Raids(now, me), now, Compat.InRaidGroup(), tonight and tonight.id, Compat.InCombat())
 	if not say then
 		self:HideBox()
 		return
 	end
-	if reason == "update" then
+	if reason ~= "login" then
 		-- Still short: refresh the words if it's showing.
 		if self.box and self.box:IsShown() then self:SetWords(say) end
 		return
 	end
-	if say.kind == "login" and reason ~= "login" then return end
-	if say.kind == "day" and reason == "tick" then
-		local last = Rem.shownAt[say.ev.id]
-		if last and now - last < Rem.REPEAT then return end
-	end
 	if self.box and self.box:IsShown() then return end
+	SK.DB.reserveRemindDay = Rem.Today(now)
 	self.raidID = say.ev.id
-	if say.kind == "day" then Rem.shownAt[say.ev.id] = now end
 	self:ShowBox(say)
 	SK:Print("%s. %s Type /sr loot to reserve before an officer locks reserves.", say.title, say.text)
 end
 
-local wasInRaid = false
-local function groupChanged()
-	local inRaid = Compat.InRaidGroup()
-	local joined = inRaid and not wasInRaid
-	wasInRaid = inRaid
-	if joined then Rem:Check("joined") end
-end
-
 function Rem:OnLogin()
-	SK.After(40, function()
-		wasInRaid = Compat.InRaidGroup()
-		Rem:Check("login")
-	end)
-	self.ticker = SK.NewTicker(Rem.CHECK_EVERY, function() Rem:Check("tick") end)
+	SK.After(Rem.LOGIN_DELAY, function() Rem:Check("login") end)
 end
 
-SK:RegisterEvent("GROUP_ROSTER_UPDATE", function()
-	SK:Debounce("reserveremind", 2, groupChanged)
-end)
 SK:RegisterEvent("PLAYER_REGEN_ENABLED", function()
-	SK:Debounce("reserveremind", 3, function() Rem:Check("tick") end)
+	if Rem.waiting then
+		SK:Debounce("reserveremind", 3, function() Rem:Check("login") end)
+	end
 end)
 SK:On("RESERVES_UPDATED", function() if Rem.box and Rem.box:IsShown() then Rem:Check("update") end end)

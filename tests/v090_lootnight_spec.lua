@@ -591,37 +591,60 @@ describe("v0.9.1 reserve reminders", function()
 		assert.equal(0, #SK.errors)
 	end)
 
-	it("raid day comes back every 30 minutes; the gentle one only at login", function()
+	-- v0.18.18 (owner, 9 Dec: "only on a login per day"): no 30-minute
+	-- repeat, no box on joining the raid group, one login a day.
+	it("v0.18.18: once a day at login, never on a timer or joining the raid group", function()
 		local SK, W = setup()
 		H.loadUI(SK)
 		SK.DB.settings.reduceMotion = true
 		W.now = SK.RaidBoard.StartAt(SK.RaidBoard.DayStart(W.now, 0), 12 * 60) -- noon on raid day
 		local Rem = SK.ReserveReminder
-		raidAt(SK, W, 3, "t")
-		Rem:Check("tick")
-		assert.is_falsy(Rem.box and Rem.box:IsShown()) -- gentle: not on a tick
-		raidAt(SK, W, 0, "y") -- 20:00 today
-		Rem:Check("tick")
-		assert.is_true(Rem.box:IsShown())
-		assert.truthy(Rem.box.title:GetText():find("Raid today", 1, true))
-		Rem:HideBox()
-		Rem:Check("tick")
-		assert.is_false(Rem.box:IsShown()) -- not again yet
-		W.now = W.now + Rem.REPEAT
-		Rem:Check("tick")
-		assert.is_true(Rem.box:IsShown())
-	end)
-
-	it("joining tonight's raid group shows the urgent one", function()
-		local SK, W = setup()
-		H.loadUI(SK)
 		local id = raidTonight(SK, W)
-		local Rem = SK.ReserveReminder
+		-- Joining tonight's raid group: nothing.
 		W.raid = { { name = "Pip", guid = ME }, { name = "Bob Stout", guid = BOB } }
 		W.fire("GROUP_ROSTER_UPDATE")
 		W.advance(3)
-		assert.is_truthy(Rem.box and Rem.box:IsShown())
+		assert.is_falsy(Rem.box and Rem.box:IsShown())
+		-- Hours of play: nothing (no ticker any more).
+		W.advance(3 * 3600)
+		assert.is_falsy(Rem.box and Rem.box:IsShown())
+		-- Login: shows once.
+		Rem:Check("login")
+		assert.is_true(Rem.box:IsShown())
 		assert.equal(id, Rem.raidID)
+		assert.equal(Rem.Today(W.now), SK.DB.reserveRemindDay)
+		Rem:HideBox()
+		-- A second login (or /reload) the same day: nothing.
+		Rem:Check("login")
+		assert.is_false(Rem.box:IsShown())
+		-- The next day's login: again (still signed up for a raid this week).
+		raidAt(SK, W, 3, "y")
+		W.now = W.now + 86400
+		Rem:Check("login")
+		assert.is_true(Rem.box:IsShown())
+		assert.equal(0, #SK.errors)
+	end)
+
+	it("v0.18.18: a login in combat waits for combat to end, once", function()
+		local SK, W = setup()
+		H.loadUI(SK)
+		SK.DB.settings.reduceMotion = true
+		raidAt(SK, W, 2, "y")
+		local Rem = SK.ReserveReminder
+		W.combat = true
+		Rem:Check("login")
+		assert.is_falsy(Rem.box and Rem.box:IsShown())
+		assert.is_nil(SK.DB.reserveRemindDay)
+		W.combat = false
+		W.fire("PLAYER_REGEN_ENABLED")
+		W.advance(4)
+		assert.is_true(Rem.box:IsShown())
+		Rem:HideBox()
+		W.combat = true; W.fire("PLAYER_REGEN_DISABLED"); W.combat = false
+		W.fire("PLAYER_REGEN_ENABLED")
+		W.advance(4)
+		assert.is_false(Rem.box:IsShown())
+		assert.equal(0, #SK.errors)
 	end)
 
 	it("officers can type who hasn't reserved into raid chat", function()

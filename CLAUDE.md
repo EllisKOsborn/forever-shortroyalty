@@ -32,6 +32,17 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.18 (not released yet; owner, 9 Dec: "I keep getting push
+  notifications on the pop-up to reserve … get rid of it, only on a login
+  per day"):** `UI/ReserveReminder.lua` shows a box only from
+  `Check("login")` (`Rem.LOGIN_DELAY` 40 s after login), at most once a
+  day per account (`SK.DB.reserveRemindDay` = `Rem.Today(now)` local
+  date, set when a box shows). Gone: the 60 s ticker, `Rem.REPEAT`/
+  `shownAt` (raid day every 30 min), the GROUP_ROSTER_UPDATE "joined"
+  check. A login in combat sets `Rem.waiting`; PLAYER_REGEN_ENABLED then
+  runs the login check once. `Rem.Pick` unchanged ("day" or "login"
+  words). Tests at the end of the reminder block in
+  `tests/v090_lootnight_spec.lua`. TESTING 185 (43 reworded).
 - **v0.18.17 (released 9 Dec on `main`, owner: "release at 9am tomorrow"; owner, 8 Dec: "I've reserved an item
   yesterday, didn't get it - but now my points are nowhere to be seen",
   then "yes do that"; and "Clear the soft reserves, loot history and points
