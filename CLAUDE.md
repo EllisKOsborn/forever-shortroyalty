@@ -32,6 +32,12 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.20 (not released yet; owner, 9 Dec, screenshot "Raid today: UBRS,
+  18:00 / Nothing reserved yet" 2.5 h after the run ended):** `Rem.Pick`'s
+  "day" kind (both signed-up raid day and in tonight's raid group) only
+  while `now < ev.at` (was until `ev.at + LN.AFTER` 8 h). Test in the
+  reminder block of `tests/v090_lootnight_spec.lua` (the v0.18.18 test
+  now plays 20 min, not 3 h). TESTING 188.
 - **v0.18.19 (released 9 Dec on `main`, owner: "push to main"; owner, 9 Dec: "only works for people in the
   Short Royalty guild? We have had to kick some people and are worried
   about them seeing everything", then "Do it"):** a character that left

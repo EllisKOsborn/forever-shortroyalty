@@ -3,7 +3,8 @@
 --     for a raid in the next 7 days and haven't made all your reserves.
 --     Calm (accent colour).
 --   * an urgent one on raid day: from 00:01 on the day of the raid (each
---     player's own time) until it's over, if you're signed up, or when
+--     player's own time) until it starts (v0.18.20; was until it's over),
+--     if you're signed up, or when
 --     you're in the raid group for tonight's raid, without all your
 --     reserves. Orange. No sound (owner, 16 Nov).
 -- v0.18.18 (owner, 9 Dec: "its annoying as fuck that it happens randomly
@@ -43,8 +44,12 @@ function Rem.Pick(raids, now, inRaid, tonightID, inCombat)
 		if not r.locked and not r.empty and have < r.limit and not ev.x then
 			local name = #Board.Keys(ev) > 0 and Board.EventName(ev) or "the raid"
 			local short = have == 0 and "Nothing reserved yet." or string.format("Only %d of %d reserved.", have, r.limit)
-			local raidDay = now >= Board.DayStart(ev.at) + 60 and now <= ev.at + LN.AFTER
-			if (raidDay and r.signed) or (inRaid and ev.id == tonightID) then
+			-- v0.18.20 (owner, 9 Dec: it showed 2.5 hours after the
+			-- dungeon ended): only until the raid starts. Reserving after
+			-- that is too late, so there's nothing left to remind about.
+			local before = now < ev.at
+			local raidDay = before and now >= Board.DayStart(ev.at) + 60
+			if (raidDay and r.signed) or (before and inRaid and ev.id == tonightID) then
 				return { kind = "day", ev = ev, title = "Raid today: " .. name .. ", " .. date("%H:%M", ev.at), text = short }
 			end
 			if not login and r.signed and ev.at > now and ev.at <= now + Rem.AHEAD then

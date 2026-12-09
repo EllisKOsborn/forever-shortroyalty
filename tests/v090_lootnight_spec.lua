@@ -591,6 +591,25 @@ describe("v0.9.1 reserve reminders", function()
 		assert.equal(0, #SK.errors)
 	end)
 
+	-- v0.18.20 (owner, 9 Dec: the box showed 2.5 hours after the UBRS run
+	-- ended): raid day stops at the start, in or out of the raid group.
+	it("v0.18.20: no raid-day box once the raid has started", function()
+		local SK, W = setup()
+		H.loadUI(SK)
+		W.now = SK.RaidBoard.StartAt(SK.RaidBoard.DayStart(W.now, 0), 12 * 60)
+		local Rem = SK.ReserveReminder
+		local id = raidTonight(SK, W) -- starts 12:30
+		local ev = SK.RaidBoard:Get().events[id]
+		local raids = { { ev = ev, signed = true, mine = {}, limit = 1 } }
+		assert.equal("day", Rem.Pick(raids, W.now, false, nil, false).kind)
+		assert.equal("day", Rem.Pick(raids, W.now, true, id, false).kind)
+		for _, later in ipairs({ 0, 60, 4.5 * 3600 }) do
+			local t = ev.at + later
+			assert.is_nil(Rem.Pick(raids, t, false, nil, false))
+			assert.is_nil(Rem.Pick(raids, t, true, id, false))
+		end
+	end)
+
 	-- v0.18.18 (owner, 9 Dec: "only on a login per day"): no 30-minute
 	-- repeat, no box on joining the raid group, one login a day.
 	it("v0.18.18: once a day at login, never on a timer or joining the raid group", function()
@@ -605,8 +624,8 @@ describe("v0.9.1 reserve reminders", function()
 		W.fire("GROUP_ROSTER_UPDATE")
 		W.advance(3)
 		assert.is_falsy(Rem.box and Rem.box:IsShown())
-		-- Hours of play: nothing (no ticker any more).
-		W.advance(3 * 3600)
+		-- A while of play: nothing (no ticker any more).
+		W.advance(20 * 60)
 		assert.is_falsy(Rem.box and Rem.box:IsShown())
 		-- Login: shows once.
 		Rem:Check("login")

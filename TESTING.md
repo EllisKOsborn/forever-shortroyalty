@@ -756,3 +756,9 @@ addon read.
      back: within a few minutes it fills in again from guildmates.
 187. [ ] A character whose account has another character still in the
      guild leaves: nothing is removed (the message doesn't show).
+
+## v0.18.20 No reserve pop-up after the raid
+
+188. [ ] Signed up for a raid today without reserving: log in for the first
+     time that day **after** the raid's start time. No "Raid today" box.
+     (Before the start, the first login of the day still shows it.)

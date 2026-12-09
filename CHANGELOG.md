@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.18.20 (not released yet): no reserve pop-up after the raid
+
+- **The reserve pop-up stops when the raid starts** (owner, 9 Dec: "Raid
+  today: UBRS, 18:00 … Nothing reserved yet" showed 2 and a half hours
+  after the dungeon ended). The raid-day box used to count the raid as
+  "today" until 8 hours after its start. Now it only shows before the
+  start, whether or not you're in the raid group: reserving after that is
+  too late anyway.
+
 ## v0.18.19 (9 Dec 2026): leaving the guild clears its data
 
 - **Players who leave or are kicked lose the guild's data** (owner, 9 Dec:
