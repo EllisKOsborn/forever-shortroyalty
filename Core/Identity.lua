@@ -186,6 +186,7 @@ function Identity:UpdateGuildKey()
 			SK.After(Identity.NO_GUILD_AFTER + 1, function() Identity:UpdateGuildKey() end)
 		elseif now - self.noGuildSince >= Identity.NO_GUILD_AFTER then
 			SK.guildKey, SK.guildName, self.noGuildSince = nil, nil, nil
+			self:CheckLeft() -- v0.18.19: left while online? make sure, then forget
 		end
 	end
 	return SK.guildKey
@@ -243,6 +244,10 @@ function Identity:ReadRoster()
 		self.renamedFrom = oldKey
 	end
 	self:ApplyRoster(entries, complete, Compat.Now())
+	-- v0.18.19: we're in this guild's roster, so forget a guild we left.
+	local me, inRoster = Compat.PlayerGUID(), {}
+	for _, e in ipairs(entries) do inRoster[e.guid] = true end
+	if me and inRoster[me] and SK.DB.charGuild[me] ~= SK.guildKey then SK.DBM:Forget(me, SK.guildKey, inRoster) end
 	SK:Debug("roster: %d members (%s, complete=%s)", #entries, source, tostring(complete))
 end
 
@@ -267,13 +272,45 @@ function Identity.LoginKey()
 	return (realm and realm ~= "") and (name .. "-" .. realm) or name
 end
 
+-- v0.18.19: is this character really in no guild? The game can say "no
+-- guild" for a while (loading screens, just after login), so only when every
+-- check for LEFT_AFTER seconds says so; then the guild's data is forgotten
+-- (DBM:Forget). One chain of checks at a time.
+Identity.LEFT_AFTER = 120
+Identity.LEFT_EVERY = 30
+Identity.LEFT_FIRST = 20 -- after login
+function Identity:CheckLeft()
+	if self.leftChecking then return end
+	local me = Compat.PlayerGUID()
+	if not me or not SK.DB then return end
+	if Compat.GuildInfo() or Compat.IsInGuild() then self.leftSince = nil return end
+	local now = Compat.Now()
+	if not self.leftSince then
+		self.leftSince = now
+	elseif now - self.leftSince >= Identity.LEFT_AFTER then
+		self.leftSince = nil
+		if SK.DB.charGuild[me] ~= false or next(SK.DB.guilds) then
+			SK.guildKey, SK.guildName = nil, nil
+			SK.DBM:Forget(me, false)
+		end
+		return
+	end
+	self.leftChecking = true
+	SK.After(Identity.LEFT_EVERY, function()
+		Identity.leftChecking = nil
+		Identity:CheckLeft()
+	end)
+end
+
 function Identity:OnLogin()
 	Identity.NoteLogin(SK.DB.seenGuids, Identity.LoginKey(), Compat.PlayerGUID(), Compat.Now())
 	SK:RegisterEvent("GUILD_ROSTER_UPDATE", function()
 		SK:Debounce("roster", 2, function() Identity:ReadRoster() end)
 	end)
+	SK.After(Identity.LEFT_FIRST, function() Identity:CheckLeft() end)
 	SK:RegisterEvent("PLAYER_GUILD_UPDATE", function()
 		Identity:UpdateGuildKey()
+		Identity:CheckLeft()
 		Compat.RequestRoster()
 	end)
 	Compat.RequestRoster()

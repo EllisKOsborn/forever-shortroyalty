@@ -32,6 +32,30 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.19 (not released yet; owner, 9 Dec: "only works for people in the
+  Short Royalty guild? We have had to kick some people and are worried
+  about them seeing everything", then "Do it"):** a character that left
+  its guild forgets that guild's saved data. `SK.DB.charGuild[guid]` = the
+  guild key it was last in the roster of (set in `Identity:ReadRoster`
+  when we're in the entries), false = confirmed in no guild. Pure
+  `DBM.OthersIn(g, key, account, charGuild, me)` (another account
+  character last seen in it, or never checked and still in its saved
+  roster without leftAt) and `DBM.LeftGuilds(guilds, account, charGuild,
+  me, roster)` (only buckets with `members[me]`, never the current key,
+  never the same guild under another key = the AdoptRenamedGuild test
+  without me); `DBM:Forget(me, where, roster)` deletes them, prints "You're
+  no longer in X …" (`DBM.GuildLabel`), fires GUILD_DATA_FORGOTTEN; with no
+  bucket left and `where == false` also clears feed, lootNight, lootRules,
+  tradeSeen/Hidden, words.witness/guildDays. `Identity:CheckLeft()`: no
+  guild in every check for `LEFT_AFTER` 120 s (every `LEFT_EVERY` 30 s; one
+  chain), run `LEFT_FIRST` 20 s after login, on PLAYER_GUILD_UPDATE and
+  when UpdateGuildKey confirms no guild. Joining another guild forgets the
+  old one when the new roster arrives (after AdoptRenamedGuild, so renames
+  keep data). Only works on this version and later; can't reach kept
+  copies (told the owner). Restricting the addon to the guild name was
+  not done: other guilds only ever see their own data. Tests
+  `tests/v01819_left_guild_spec.lua`; rename_spec's "different guild"
+  case now expects the old bucket gone. TESTING 186–187.
 - **v0.18.18 (released 9 Dec on `main`, owner: "push"; owner, 9 Dec: "I keep getting push
   notifications on the pop-up to reserve … get rid of it, only on a login
   per day"):** `UI/ReserveReminder.lua` shows a box only from

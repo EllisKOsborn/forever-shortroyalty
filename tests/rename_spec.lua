@@ -34,7 +34,8 @@ describe("Guild rename", function()
 		for i = 20, 30 do W.member("N" .. i, "Player-1-" .. i) end
 		W.member("Pocus Hocus", W.player.guid)
 		SK.Identity:ReadRoster()
-		assert.is_not_nil(SK.DB.guilds["Sweaty Pumpers"])
+		-- v0.18.19: the guild we left is forgotten, not carried over
+		assert.is_nil(SK.DB.guilds["Sweaty Pumpers"])
 		assert.equal(12, SK.Count(SK.DBM:Guild().members))
 		assert.is_nil(SK.DBM:Guild().renamedFrom)
 	end)

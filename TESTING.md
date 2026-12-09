@@ -745,3 +745,14 @@ addon read.
      play for an hour, join the raid group, /reload, log out and in again
      on the same day: it doesn't come back. The next day's first login
      shows it again (if you still haven't reserved).
+
+## v0.18.19 Leaving the guild clears its data
+
+186. [ ] Someone whose account has **only one** character in the guild,
+     with the addon (not an officer). Remove that character from the guild
+     (or they type /gquit) and they stay logged in about 2 minutes: chat
+     says "You're no longer in Short Royalty, so its guild data was removed
+     from this computer." Their Roster and Raids are empty. Invite them
+     back: within a few minutes it fills in again from guildmates.
+187. [ ] A character whose account has another character still in the
+     guild leaves: nothing is removed (the message doesn't show).

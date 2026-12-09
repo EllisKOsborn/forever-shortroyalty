@@ -56,6 +56,7 @@ local DEFAULTS = {
 	own = {},             -- [guid] = full profile of our own characters (never sent)
 	cooldownSpells = {},  -- [guid] = { [recipeID] = true } recipes with cooldowns
 	account = {},  -- [guid] = true for characters seen on this account
+	charGuild = {}, -- v0.18.19 [guid] = guild key the character was last seen in, false = confirmed in no guild
 	seenGuids = {}, -- [name] = { guid, first, logins, changedFrom } (GUID stability check for /sr debug)
 	feed = {},      -- recent milestones, newest first, max 50 (local only, never sent)
 	favourites = { recipes = {}, crafters = {} }, -- starred recipes and crafters (v0.3, local only)
@@ -167,6 +168,85 @@ function DBM:Guild(key)
 		SK.DB.guilds[key] = g
 	end
 	return g
+end
+
+-- v0.18.19 (owner: kicked players shouldn't keep seeing everything).
+-- Once the addon is sure a character of ours has left a guild, that guild's
+-- saved data is deleted from this computer, unless another character on
+-- this account is still known to be in it. Only works for people who run
+-- this version; a copy of the file kept elsewhere can't be reached.
+
+-- Is another character on this account (not `me`) still known to be in
+-- guild `key`? Known = last seen in it, or never checked since v0.18.19 and
+-- still in that guild's saved roster (kept, to be safe). Pure; tested.
+function DBM.OthersIn(g, key, account, charGuild, me)
+	local members = g.members or {}
+	for guid in pairs(account) do
+		if guid ~= me then
+			local at = charGuild[guid]
+			if at == key then return true end
+			local m = members[guid]
+			if at == nil and m and not m.leftAt then return true end
+		end
+	end
+	return false
+end
+
+-- Guild keys to forget now that `me` is confirmed in charGuild[me] (a key
+-- or false). A guild counts only if `me` was in its saved roster, and never
+-- one that is really the current guild under another key (half or more of
+-- its other members are in `roster`, { [guid] = true }, as in
+-- AdoptRenamedGuild). Pure; tested.
+function DBM.LeftGuilds(guilds, account, charGuild, me, roster)
+	local out, now = {}, charGuild[me]
+	if now == nil then return out end
+	for key, g in pairs(guilds) do
+		if key ~= now and g.members and g.members[me] and not DBM.OthersIn(g, key, account, charGuild, me) then
+			-- The same test as AdoptRenamedGuild, leaving `me` out.
+			local active, shared, size = 0, 0, 0
+			for guid in pairs(roster or {}) do
+				if guid ~= me then size = size + 1 end
+			end
+			for guid, m in pairs(g.members) do
+				if guid ~= me and not m.leftAt then
+					active = active + 1
+					if roster and roster[guid] then shared = shared + 1 end
+				end
+			end
+			local same = active > 0 and shared >= active * 0.5 and shared >= math.min(3, size)
+			if not same then out[#out + 1] = key end
+		end
+	end
+	table.sort(out)
+	return out
+end
+
+-- A guild key's readable name ("Short Royalty-Realm" -> "Short Royalty").
+function DBM.GuildLabel(key)
+	return (tostring(key):match("^(.-)%-") or tostring(key))
+end
+
+-- Records where `me` is (a guild key, or false) and deletes the guilds it
+-- left. With no guild left at all, the guild-wide things kept outside the
+-- guild buckets go too (milestones, loot nights, loot rules, trade timers,
+-- guildmates' Short Words colours). Returns the keys deleted.
+function DBM:Forget(me, where, roster)
+	local db = SK.DB
+	if not db or not me then return {} end
+	db.charGuild = db.charGuild or {}
+	db.charGuild[me] = where
+	local gone = DBM.LeftGuilds(db.guilds, db.account, db.charGuild, me, roster)
+	for _, key in ipairs(gone) do
+		db.guilds[key] = nil
+		SK:Print(("You're no longer in %s, so its guild data was removed from this computer."):format(DBM.GuildLabel(key)))
+	end
+	if #gone > 0 and where == false and not next(db.guilds) then
+		db.feed, db.lootNight, db.lootRules = {}, {}, nil
+		db.tradeSeen, db.tradeHidden = {}, {}
+		if type(db.words) == "table" then db.words.witness, db.words.guildDays = nil, nil end
+	end
+	if #gone > 0 then SK:Fire("GUILD_DATA_FORGOTTEN", gone) end
+	return gone
 end
 
 -- Called after a full roster read. `present` = { [guid] = true }.

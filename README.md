@@ -400,6 +400,7 @@ what it does:
 - **Stays out of your way.** Sync pauses in combat, in every kind of instance and whenever the game locks addon chat. It stops messaging guildmates who have logged off, and hides the game's "No player named … is currently playing" when the addon caused it (v0.8.2). The window is safe to open in combat.
 - **Private where it matters.** Notes, officer notes, gold, bags and chat are never sent. You choose whether gear and recipes are shared.
 - **Tidies up.** Members who leave are forgotten 30 days later.
+- **Leaving the guild clears it** (v0.18.19). When you leave or are kicked, your addon deletes that guild's saved data from your computer about 2 minutes later (unless another of your characters is still in it). From then on you get nothing new: only guild members are sent anything.
 
 ---
 
@@ -471,6 +472,17 @@ recipes are recorded (the addon reminds you), and log in on each **alt** once.
 <a id="faq"></a>
 
 ## ❓ FAQ
+
+<details>
+<summary><b>Can someone we kicked still see our data?</b></summary>
+
+Nothing new reaches them: only guild members are sent anything, and officer
+data only ever goes to officers. Since v0.18.19 their own addon also deletes
+the guild's saved data once it's sure they've left (about 2 minutes after
+they log in without a guild). That only works if they run v0.18.19 or later;
+someone who keeps an older version or a copy of the saved file keeps what
+they had at the time of the kick. Notes and officer notes were never shared.
+</details>
 
 <details>
 <summary><b>Someone shows no data. Why?</b></summary>

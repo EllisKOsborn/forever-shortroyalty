@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.18.19 (not released yet): leaving the guild clears its data
+
+- **Players who leave or are kicked lose the guild's data** (owner, 9 Dec:
+  "We have had to kick some people and are worried about them seeing
+  everything"). Once the addon is sure a character has left the guild
+  (no guild for 2 minutes in a row, or its new guild's roster arrives), it
+  deletes that guild's saved data from their computer: members, gear,
+  professions, raids, sign-ups, reserves, points and officer data. With no
+  guild left on the account, milestones, loot nights, loot rules, trade
+  timers and guildmates' Short Words colours go too. It waits while another
+  character on the same account is still in the guild. Already true
+  before: kicked players get nothing new (only guild members are sent
+  anything, and messages from outside the guild are ignored), officer data
+  only ever went to officers, and notes were never shared. **Limits:** it
+  only works for players who run this version and log in; someone who
+  keeps an old version or a copy of the saved file keeps that copy.
+
 ## v0.18.18 (9 Dec 2026): reserve pop-up once a day
 
 - **Reserve pop-up once a day** (owner, 9 Dec: it kept popping up at
