@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.18 (not released yet)
+## v0.18.18 (9 Dec 2026): reserve pop-up once a day
 
 - **Reserve pop-up once a day** (owner, 9 Dec: it kept popping up at
   random). The "reserve your loot" box now only shows at your first login
