@@ -144,6 +144,23 @@ function Board.IsGroup(ev)
 	return type(ev) == "table" and (ev.g == true or Board.IsDungeon(ev))
 end
 
+-- v0.18.21 (owner, 10 Dec: "The warnings about signing etc are a bit much.
+-- Can we create a 'mandatory' vs 'voluntary' listings? … only the
+-- mandatory weekly raids get those pop-ups and everything else just shows
+-- voluntary, come if you want"): an officer's raid is mandatory unless
+-- marked voluntary (`vo` = true; raids made before v0.18.21 stay
+-- mandatory). Group events are always voluntary. Only mandatory raids get
+-- the sign-up and reserve pop-ups, the officers' "no answer" rows, the
+-- planner's away clashes and attendance (so the Raider check). Pure.
+function Board.IsVoluntary(ev)
+	return type(ev) == "table" and (ev.vo == true or Board.IsGroup(ev))
+end
+function Board.IsMandatory(ev)
+	return type(ev) == "table" and not Board.IsVoluntary(ev)
+end
+Board.VOLUNTARY_TEXT = "Voluntary: come if you want"
+Board.MANDATORY_TEXT = "Mandatory raid"
+
 -- v0.18.8: can this event have soft reserves and a Loot night? Instances
 -- decided, not a member's alt run (`g`), and at least one with loot (not
 -- only "Other group"). Pure.
@@ -264,6 +281,7 @@ function Board.ValidEvent(e, now)
 	if e.g ~= nil and e.g ~= true then return false, "bad group flag" end
 	if e.tt ~= nil and (not str(e.tt, Board.TITLE_MAX) or e.tt:find("[%c|]")) then return false, "bad name" end
 	if e.ru ~= nil and not Board.ValidRuns(e.ru, e) then return false, "bad runs" end
+	if e.vo ~= nil and e.vo ~= true then return false, "bad voluntary flag" end
 	return true
 end
 
@@ -408,8 +426,10 @@ function Board.MergeEvent(board, e, now, isLead, isMember)
 	-- v0.18.16: the same version of a raid, but this copy carries its runs
 	-- and ours lost them (a copy relayed by a version before v0.18.15
 	-- has the same time without them): take the runs.
-	if have and have.u == e.u and have.ru == nil and e.ru ~= nil then
-		have.ru = Board.CopyRuns(e.ru)
+	-- v0.18.21: the same for the voluntary mark.
+	if have and have.u == e.u and ((have.ru == nil and e.ru ~= nil) or (have.vo == nil and e.vo == true)) then
+		if have.ru == nil and e.ru ~= nil then have.ru = Board.CopyRuns(e.ru) end
+		if e.vo == true then have.vo = true end
 		return true
 	end
 	if have and have.u >= e.u then return false, "not newer" end
@@ -421,7 +441,7 @@ function Board.MergeEvent(board, e, now, isLead, isMember)
 		end
 	end
 	board.events[e.id] = { id = e.id, by = e.by, c = e.c, raid = e.raid, rs = e.rs, at = e.at, u = e.u, x = e.x, eb = e.eb,
-		sr = e.sr, g = e.g, tt = e.tt, ru = Board.CopyRuns(e.ru) }
+		sr = e.sr, g = e.g, tt = e.tt, ru = Board.CopyRuns(e.ru), vo = e.vo }
 	return true
 end
 
@@ -549,6 +569,8 @@ function Board.Digest(board)
 		for k in pairs(e.ru or {}) do runKeys[#runKeys + 1] = k end
 		table.sort(runKeys)
 		for _, k in ipairs(runKeys) do parts[#parts + 1] = "R" .. k .. "=" .. tostring(e.ru[k]) end
+		-- v0.18.21: and the voluntary mark.
+		if e.vo then parts[#parts + 1] = "V" end
 		local guids = {}
 		for guid in pairs(board.signups[id] or {}) do guids[#guids + 1] = guid end
 		table.sort(guids)
@@ -788,7 +810,7 @@ end
 function Board.NoAnswerRows(_, ev, ctx, rows, skip)
 	local A = SK.Absences
 	local guild = ctx.guild
-	if not (A and guild and ev and ev.at) or Board.IsGroup(ev) then return {} end
+	if not (A and guild and ev and ev.at) or Board.IsVoluntary(ev) then return {} end
 	local groupOf = A.Players(guild)
 	local done = {}
 	for _, list in ipairs({ rows or {}, skip or {} }) do
@@ -1070,8 +1092,9 @@ end
 
 -- keys = a raid key, or a list of keys (v0.14.0; empty = to be decided).
 -- sr = v0.16.0 series id, or true for "this raid starts a series".
+-- vo = v0.18.21 true for a voluntary raid (officers; groups always are).
 -- Returns the new event, or nil and why.
-function Board:Create(keys, at, sr, title)
+function Board:Create(keys, at, sr, title, vo)
 	local board, guid, now = self:Get(), me(), Compat.Now()
 	if not board or not guid then return nil, "no guild" end
 	if type(keys) == "string" then keys = { keys } end
@@ -1095,7 +1118,8 @@ function Board:Create(keys, at, sr, title)
 		Board.Prune(board, now)
 	end
 	local raid, rs = Board.RaidFields(keys)
-	local e = { by = guid, c = now, raid = raid, rs = rs, at = at, u = now, g = group, tt = Board.CleanTitle(title) }
+	local e = { by = guid, c = now, raid = raid, rs = rs, at = at, u = now, g = group, tt = Board.CleanTitle(title),
+		vo = (lead and vo == true) or nil }
 	e.id = guid .. ":" .. string.format("%d", now)
 	while board.events[e.id] do
 		e.c = e.c + 1
@@ -1111,12 +1135,12 @@ end
 -- v0.16.0: a weekly series (owner: "the ability to create recurring raids
 -- would be very useful"): the same time and instances, `weeks` raids from
 -- firstAt. Returns the raids made, or nil and why (nothing is made then).
-function Board:CreateSeries(keys, firstAt, weeks, title)
+function Board:CreateSeries(keys, firstAt, weeks, title, vo)
 	local board, now = self:Get(), Compat.Now()
 	if not board then return nil, "no guild" end
 	weeks = math.max(1, math.min(Board.MAX_WEEKS, math.floor(tonumber(weeks) or 1)))
 	if weeks == 1 then
-		local e, why = self:Create(keys, firstAt, nil, title)
+		local e, why = self:Create(keys, firstAt, nil, title, vo)
 		return e and { e } or nil, why
 	end
 	local starts = Board.WeeklyStarts(firstAt, weeks)
@@ -1132,7 +1156,7 @@ function Board:CreateSeries(keys, firstAt, weeks, title)
 	end
 	local out = {}
 	for i, at in ipairs(starts) do
-		local e, why = self:Create(keys, at, i == 1 and true or out[1].sr, title)
+		local e, why = self:Create(keys, at, i == 1 and true or out[1].sr, title, vo)
 		if not e then return (#out > 0) and out or nil, why end
 		out[#out + 1] = e
 	end
@@ -1160,6 +1184,30 @@ function Board:CancelSeries(id)
 	for _, e in ipairs(Board.SeriesFrom(board, id)) do
 		e.x, e.eb, e.u = true, guid, math.max(now, e.u + 1)
 		keys[#keys + 1] = "E:" .. e.id
+	end
+	if #keys > 0 then changed(keys) end
+	return #keys
+end
+
+-- v0.18.21: officers mark a raid voluntary (vo true) or mandatory; with
+-- series, this one and the later ones of its series. Group events are
+-- always voluntary. Returns how many changed, or nil and why.
+function Board:SetVoluntary(id, vo, series)
+	local board, guid, now = self:Get(), me(), Compat.Now()
+	local e = board and board.events[id]
+	if not e or e.x then return nil, "unknown raid" end
+	if not Board.CanLead(guid) or not Board.CanManage(id, guid) then
+		return nil, "only officers and raid leaders can change raids"
+	end
+	if Board.IsGroup(e) then return nil, "groups are always voluntary" end
+	local list = series and Board.SeriesFrom(board, id) or { e }
+	local keys = {}
+	for _, ev in ipairs(list) do
+		if not Board.IsGroup(ev) and (ev.vo == true) ~= (vo == true) then
+			ev.vo = vo == true or nil
+			ev.eb, ev.u = guid, math.max(now, ev.u + 1)
+			keys[#keys + 1] = "E:" .. ev.id
+		end
 	end
 	if #keys > 0 then changed(keys) end
 	return #keys

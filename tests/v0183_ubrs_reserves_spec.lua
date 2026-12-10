@@ -86,14 +86,16 @@ describe("v0.18.3 UBRS: reserves", function()
 		assert.same({ TOOTH }, R:Get().picks[id][DAN].i)
 	end)
 
-	it("the reserve reminder covers a UBRS group I signed up for", function()
+	-- v0.18.21 (owner: only mandatory raids get the pop-ups): a UBRS group
+	-- is voluntary, so it's listed but never pops up.
+	it("the reserve reminder lists a UBRS group I signed up for, without a pop-up", function()
 		H.loadUI(SK)
 		assert.is_true((B:SignUp(id, "y", "DPS")))
 		local raids = SK.ReserveReminder.Raids(W.now, ME)
 		assert.equal(1, #raids)
 		assert.is_false(raids[1].empty)
 		local say = SK.ReserveReminder.Pick(raids, W.now, false, nil, false)
-		assert.truthy(say)
+		assert.is_nil(say)
 	end)
 
 	it("the Raids page shows Reserve loot once signed up", function()

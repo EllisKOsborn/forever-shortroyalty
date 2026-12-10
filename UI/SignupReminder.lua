@@ -35,7 +35,7 @@ function SR.Pick(raids, now, raider, inCombat, inInstance)
 	local first, count = nil, 0
 	for _, r in ipairs(raids) do
 		local ev = r.ev
-		if not r.answered and not ev.x and not Board.IsGroup(ev) and ev.at > now and ev.at <= now + SR.AHEAD then
+		if not r.answered and not ev.x and Board.IsMandatory(ev) and ev.at > now and ev.at <= now + SR.AHEAD then
 			count = count + 1
 			first = first or ev
 		end

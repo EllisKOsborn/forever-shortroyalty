@@ -1083,6 +1083,7 @@ function raids() {
         <div style="display:flex;gap:2px;align-items:center;margin-top:4px"><span class="menu" style="width:90px;margin-right:6px">${btn("20:00").replace("</span>", '<i class="arrow"></i></span>')}</span><span class="chip">Barrow</span><span class="chip on">Hyjal</span><span class="chip on">Onyxia</span></div>
         <div style="display:flex;gap:2px;margin-top:6px"><span class="chip">UBRS</span><span class="chip">Other</span></div>
         <div style="margin-top:6px"><span class="menu" style="width:170px">${btn("Weekly, 8 raids").replace("</span>", '<i class="arrow"></i></span>')}</span></div>
+        <div style="display:flex;gap:2px;margin-top:6px"><span class="chip on">Mandatory</span><span class="chip">Voluntary</span></div>
         <div class="search" style="margin-top:6px;padding:0 8px;line-height:calc(var(--sz-control) - 2px);font-size:13px"><span class="dim">Name (optional), e.g. Alt Ony</span></div>
         <div class="small dim" style="margin-top:6px">Hyjal Summit + Onyxia's Lair (40)</div>
         <div style="margin-top:8px">${btn("Create raid", "primary")}</div>`
@@ -1152,7 +1153,7 @@ function raids() {
       { click: true, sel: (e) => e === events[0], sort: { key: "w" }, style: `left:0;top:${t0}px;bottom:0;width:${LW}px` }) +
     `<div class="abs display" style="left:${RX}px;top:${t0 + 2}px;font-size:15px">${S.multi ? "Hyjal + Onyxia (40)" : "Onyxia's Lair (40)"}</div>
     ${officer ? `<div class="abs" style="right:0;top:${t0 + 26}px;display:flex;gap:2px;align-items:center"><span class="dim" style="font-size:12px;margin-right:8px">Officers</span><span class="chip">Barrow</span><span class="chip ${S.multi ? "on" : ""}">Hyjal</span><span class="chip on">Onyxia</span><span class="chip">UBRS</span></div>` : ""}
-    <div class="abs dim small" style="left:${RX}px;top:${t0 + 24}px">Fri 11 Dec, 20:00  ·  made by ${nm(M[3])}</div>
+    <div class="abs dim small" style="left:${RX}px;top:${t0 + 24}px">Fri 11 Dec, 20:00  ·  <span class="acc">Mandatory</span>  ·  made by ${nm(M[3])}</div>
     ${btn("···", "", `style="position:absolute;right:0;top:${t0}px;width:28px;padding:0;justify-content:center"`)}
     <div class="abs dim" style="left:${RX}px;top:${t0 + 46}px;font-size:12px">Your answer</div>
     <div class="abs" style="left:${RX}px;top:${t0 + 64}px;display:flex;gap:8px">${btn("Sign up", "on")}${btn("Tentative")}${btn("Can't come")}<span style="width:4px"></span>

@@ -32,6 +32,26 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.21 (not released; owner, 10 Dec: "The warnings about signing
+  etc are a bit much … only the mandatory weekly raids get those pop-ups
+  and everything else just shows voluntary, come if you want"):** event
+  field `vo = true` = voluntary (missing = mandatory, so older raids stay
+  mandatory; `ValidEvent` accepts only true). `Board.IsVoluntary(ev)` (vo
+  or `IsGroup`: dungeon and members' groups always voluntary),
+  `IsMandatory`, `VOLUNTARY_TEXT/MANDATORY_TEXT`. `Board:Create(keys, at,
+  sr, title, vo)` / `CreateSeries(…, vo)` (lead rank only),
+  `Board:SetVoluntary(id, vo, series)` (lead + CanManage, not groups).
+  Sync like `ru`: RB carries vo, `MergeEvent` at equal u adopts vo/ru
+  ours lacks, `Digest` adds "V", HandleRB answers a stripped copy.
+  Voluntary skipped by `SR.Pick`, `Rem.Pick` (so UBRS groups lost the
+  reserve pop-up), `NoAnswerRows`, `Att.EventsNow` (attendance + Raider
+  check) and the planner's clash days. UI: `RT.KindText` in the detail
+  sub line, `RT.MineText(…, vo)`, Raids list " vol", `EventTipLines`,
+  calendar dim until answered, day box `box.kinds` chips (officers,
+  `settings.newRaid.vo`, `RT.FormWhat(keys, officer, vo)`), ··· menu
+  `RT.KindItems(ev, later)` → `RT:SetKind`. Tests
+  `tests/v01821_voluntary_spec.lua`; pictures raids-calendar-day,
+  raids-signed, raids-multi. TESTING 189.
 - **v0.18.20 (released 9 Dec on `main`, owner: "push"; owner, 9 Dec, screenshot "Raid today: UBRS,
   18:00 / Nothing reserved yet" 2.5 h after the run ended):** `Rem.Pick`'s
   "day" kind (both signed-up raid day and in tonight's raid group) only

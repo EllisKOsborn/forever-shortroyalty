@@ -762,3 +762,13 @@ addon read.
 188. [ ] Signed up for a raid today without reserving: log in for the first
      time that day **after** the raid's start time. No "Raid today" box.
      (Before the start, the first login of the day still shows it.)
+
+## v0.18.21 Mandatory and voluntary raids
+
+189. [ ] Officer: in the Calendar's day box, pick **Voluntary** and make a
+     raid. Its page shows "Voluntary" next to the time; a member with no
+     answer reads "Voluntary: come if you want. Sign up if you're coming."
+     Raider-rank members get **no** sign-up pop-up for it, and nobody gets
+     a reserve pop-up for it. The raid's ··· menu "Make this raid
+     mandatory" brings the pop-ups back (next login). A guildmate on the
+     new version sees the same mark within a few minutes.

@@ -41,7 +41,8 @@ function Rem.Pick(raids, now, inRaid, tonightID, inCombat)
 	for _, r in ipairs(raids) do
 		local ev, have = r.ev, #(r.mine or {})
 		-- v0.18.2: nothing to nag about while the raid has no loot list yet.
-		if not r.locked and not r.empty and have < r.limit and not ev.x then
+		-- v0.18.21: only mandatory raids (owner: voluntary ones get no pop-up).
+		if not r.locked and not r.empty and have < r.limit and not ev.x and Board.IsMandatory(ev) then
 			local name = #Board.Keys(ev) > 0 and Board.EventName(ev) or "the raid"
 			local short = have == 0 and "Nothing reserved yet." or string.format("Only %d of %d reserved.", have, r.limit)
 			-- v0.18.20 (owner, 9 Dec: it showed 2.5 hours after the

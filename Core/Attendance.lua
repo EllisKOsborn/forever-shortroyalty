@@ -462,8 +462,9 @@ end
 function Att.EventsNow(board, now)
 	local out = {}
 	for _, e in pairs(board and board.events or {}) do
-		-- v0.16.8: dungeon groups aren't checked (owner: "raids only").
-		if not e.x and not SK.RaidBoard.IsGroup(e) and now >= e.at - Att.ROSTER_BEFORE and now <= e.at + Att.LONGEST then
+		-- v0.16.8: dungeon groups aren't checked (owner: "raids only");
+		-- v0.18.21: nor voluntary raids (come if you want).
+		if not e.x and not SK.RaidBoard.IsVoluntary(e) and now >= e.at - Att.ROSTER_BEFORE and now <= e.at + Att.LONGEST then
 			out[#out + 1] = e
 		end
 	end

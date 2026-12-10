@@ -137,7 +137,7 @@ function RT.MonthGrid(year, month, board, now, me, mine, guild)
 		for _, e in ipairs(list) do
 			local su = Board.SignupOf(board, e.id, me)
 			raids[#raids + 1] = { id = e.id, at = e.at, text = date("%H:%M", e.at) .. " " .. Board.EventName(e, true),
-				mine = su and su.s or nil, place = Board.PlaceOf(board, e.id, me or "") }
+				mine = su and su.s or nil, place = Board.PlaceOf(board, e.id, me or ""), vo = Board.IsVoluntary(e) }
 		end
 		cells[i] = { at = at, day = d.day, inMonth = d.month == month, today = key == todayKey,
 			past = at < todayStart, raids = raids, away = SK.Absences.IsAway(mine, at),
@@ -158,7 +158,8 @@ function RT.EventRows(board, now, me)
 	for _, e in ipairs(Board.Upcoming(board, now)) do
 		local mine = Board.SignupOf(board, e.id, me)
 		rows[#rows + 1] = { id = e.id, at = e.at, when = Board.ShortWhen(e.at, now), raidName = Board.EventName(e, true),
-			size = Board.EventSize(e), counts = Board.Counts(board, e.id), mine = mine and mine.s, ev = e }
+			size = Board.EventSize(e), counts = Board.Counts(board, e.id), mine = mine and mine.s, ev = e,
+			vo = Board.IsVoluntary(e) }
 	end
 	return rows
 end
@@ -172,6 +173,8 @@ function RT.EventTipLines(r)
 	if (c.t or 0) > 0 then n = n .. ", " .. c.t .. " tentative" end
 	if (c.n or 0) > 0 then n = n .. ", " .. c.n .. " can't come" end
 	lines[#lines + 1] = n
+	-- v0.18.21: voluntary or mandatory.
+	if r.ev then lines[#lines + 1] = Board.IsVoluntary(r.ev) and Board.VOLUNTARY_TEXT or Board.MANDATORY_TEXT end
 	return lines
 end
 
@@ -179,13 +182,17 @@ end
 -- place = "i" | "b" | nil (v0.10.0: officers' pick, shown to everyone);
 -- group = 1..8 when they're In with a group (v0.11.0).
 RT.PLACE_TEXT = { i = Theme.Paint("good", "You're in"), b = Theme.Paint("accent", "You're on the bench") }
-function RT.MineText(su, place, group, jobs)
+-- vo (v0.18.21) = a voluntary raid: no red "haven't answered" nag.
+function RT.MineText(su, place, group, jobs, vo)
 	local tail = place and ("  ·  " .. RT.PLACE_TEXT[place] ..
 		((place == "i" and group and group > 0) and Theme.Paint("good", ", group " .. group) or "")) or ""
 	if jobs and #jobs > 0 then
 		tail = tail .. "  ·  " .. Theme.Paint("accent", jobs[1] .. (#jobs > 1 and (" +" .. (#jobs - 1)) or ""))
 	end
-	if not su then return Theme.Paint("spark", "You haven't answered yet") .. tail end
+	if not su then
+		if vo then return Theme.Paint("dim", Board.VOLUNTARY_TEXT .. ". Sign up if you're coming.") .. tail end
+		return Theme.Paint("spark", "You haven't answered yet") .. tail
+	end
 	local role = su.r and SK.Data.ROLE_NAMES[su.r]
 	return "You: " .. Theme.Paint(STATUS_TONE[su.s], Board.STATUS_NAME[su.s]) .. (role and su.s ~= "n" and (" as " .. role) or "")
 		.. (su.b and Theme.Paint("faint", " (added by an officer)") or "") .. tail
@@ -232,7 +239,9 @@ local function setEventCell(fs, r, col)
 	if col.key == "when" then
 		fs:SetText(r.when)
 	elseif col.key == "raid" then
-		fs:SetText(r.raidName .. (r.mine and (" " .. Theme.Paint(STATUS_TONE[r.mine], "•")) or ""))
+		-- v0.18.21: voluntary raids read "vol" (come if you want).
+		fs:SetText(r.raidName .. (r.vo and Theme.Paint("faint", " vol") or "") ..
+			(r.mine and (" " .. Theme.Paint(STATUS_TONE[r.mine], "•")) or ""))
 	elseif col.key == "signed" then
 		fs:SetText(RT.SignedCount(r.counts.y, r.size))
 	end
@@ -618,7 +627,8 @@ function RT:CreateRaid(dayAt)
 	-- or nil and why; and how many were made.
 	-- v0.18.8: the name typed in the day box (optional).
 	local title = RT.dayBox and RT.dayBox.name and RT.dayBox.name:GetText() or nil
-	local list, why = Board:CreateSeries(RT.FormKeys(Board.OfficerView()), at, form.weeks or 1, title)
+	local officer = Board.OfficerView()
+	local list, why = Board:CreateSeries(RT.FormKeys(officer), at, form.weeks or 1, title, officer and form.vo == true)
 	local e = list and list[1]
 	if e then
 		RT.selected = e.id
@@ -664,13 +674,14 @@ end
 
 -- v0.18.8: what the day box is about to make, in a few words. Pure:
 -- keys = the instances, officer = Board.OfficerView().
-function RT.FormWhat(keys, officer)
+function RT.FormWhat(keys, officer, vo)
 	if #keys == 0 then return "No instance picked: the raid is \"to be decided\". Pick them later on the Raids page." end
 	local probe = { raid = keys[1], rs = #keys ~= 1 and table.concat(keys, ",") or nil }
 	local dungeon = Board.IsDungeon(probe)
 	probe.g = (not officer and not dungeon) or nil
 	local name = Board.EventName(probe) .. " (" .. Board.EventSize(probe) .. ")"
-	if officer and not dungeon then return name end
+	-- v0.18.21: vo = the officer picked Voluntary.
+	if officer and not dungeon then return vo and (name .. ": voluntary, come if you want (no pop-ups).") or name end
 	if not Board.HasLoot(probe) then
 		return name .. ": a group, not a guild raid. No attendance or soft reserves. Give it a name."
 	end
@@ -825,6 +836,36 @@ function RT.DoImport(id, text)
 	return msg
 end
 
+-- v0.18.21: "Mandatory" / "Voluntary", for the raid's line under its
+-- title (short: the officers' instance chips share that line; the answer
+-- line says "come if you want"). Pure apart from Theme.
+function RT.KindText(ev)
+	if Board.IsVoluntary(ev) then return Theme.Paint("dim", "Voluntary") end
+	return Theme.Paint("accent", "Mandatory")
+end
+
+-- v0.18.21: the officers' ··· entries that switch a raid (and the rest of
+-- its series) between mandatory and voluntary. Pure: ev, later = how many
+-- raids of the series from this one on (SeriesFrom).
+function RT.KindItems(ev, later)
+	if not ev or ev.x or Board.IsGroup(ev) then return {} end
+	local vo = not Board.IsVoluntary(ev)
+	local word = vo and "voluntary (no sign-up or reserve pop-ups)" or "mandatory (sign-up and reserve pop-ups)"
+	local out = { { text = "Make this raid " .. word, vo = vo, series = false } }
+	if later > 1 then
+		out[#out + 1] = { text = "Make this and the " .. (later - 1) .. " later " .. (vo and "voluntary" or "mandatory"),
+			vo = vo, series = true }
+	end
+	return out
+end
+
+function RT:SetKind(vo, series)
+	local n, why = Board:SetVoluntary(RT.selected, vo, series)
+	if not n then SK:Print("Couldn't change it: %s.", tostring(why))
+	else SK:Print("%d %s now %s.", n, n == 1 and "raid is" or "raids are", vo and "voluntary" or "mandatory") end
+	RT:Refresh()
+end
+
 function RT:DetailOptions()
 	local items = {
 		{ text = "Copy the line-up as text", onClick = function() RT:CopyLineUp() end },
@@ -837,15 +878,20 @@ function RT:DetailOptions()
 	if RT.Manage() and RT.selected then
 		local board0 = Board:Get()
 		local ev0 = board0 and board0.events[RT.selected]
+		-- v0.16.0: a weekly series.
+		local later = board0 and #Board.SeriesFrom(board0, RT.selected) or 0
+		-- v0.18.21: mandatory or voluntary (officers' raids).
+		if Board.OfficerView() then
+			for _, it in ipairs(RT.KindItems(ev0, later)) do
+				items[#items + 1] = { text = it.text, onClick = function() RT:SetKind(it.vo, it.series) end }
+			end
+		end
 		items[#items + 1] = { text = "Cancel this " .. Board.Kind(ev0), onClick = function()
 			local ok, why = Board:Cancel(RT.selected)
 			if not ok then SK:Print("Couldn't cancel: %s.", tostring(why)) end
 			RT.selected = nil
 			RT:Refresh()
 		end }
-		-- v0.16.0: a weekly series.
-		local board = Board:Get()
-		local later = board and #Board.SeriesFrom(board, RT.selected) or 0
 		if later > 1 then
 			items[#items + 1] = { text = "Cancel this and the " .. (later - 1) .. " later in the series", onClick = function()
 				local n = Board:CancelSeries(RT.selected)
@@ -928,7 +974,9 @@ function RT:RefreshUpcoming(board, now, me)
 	else
 		self.sub:SetPoint("RIGHT", self.detail, "RIGHT", 0, 0)
 	end
-	self.sub:SetText(Board.When(ev.at) .. (creator and ("  ·  made by " .. Theme.ClassText(creator.name, creator.class)) or ""))
+	-- v0.18.21: mandatory or voluntary, for everyone to see.
+	self.sub:SetText(Board.When(ev.at) .. "  ·  " .. RT.KindText(ev) ..
+		(creator and ("  ·  made by " .. Theme.ClassText(creator.name, creator.class)) or ""))
 	local mine = Board.SignupOf(board, ev.id, me)
 	for _, b in ipairs(self.signButtons) do
 		b.active = mine ~= nil and mine.s == b.status
@@ -945,7 +993,7 @@ function RT:RefreshUpcoming(board, now, me)
 	end
 	local myGroup = SK.RaidGroups.SlotOf(board, SK.RaidGroups.SlotId(ev), me or "")
 	self.mine:SetText(RT.MineText(mine, Board.PlaceOf(board, ev.id, me or ""), myGroup,
-		SK.RaidAssign.JobsOf(board, ev.id, me or "")))
+		SK.RaidAssign.JobsOf(board, ev.id, me or ""), Board.IsVoluntary(ev)))
 	local rows2, sum = Board.LineUp(board, ev, RT.Ctx())
 	-- v0.16.2: players away that day who didn't answer, after everyone else.
 	local awayRows = Board.AwayRows(board, ev, RT.Ctx(), rows2, Board.OfficerView() and SK.OfficerDir:Get() or nil)
@@ -1936,6 +1984,18 @@ function RT:BuildDay(cal)
 	})
 	box.repeatMenu.tooltip = "Make the same raid every week (same day and time), up to " .. Board.MAX_WEEKS ..
 		" at once. Each one can be changed or cancelled on its own; the ··· menu cancels the rest of a series."
+	-- v0.18.21: officers' raids are mandatory (sign-up and reserve
+	-- pop-ups) or voluntary (come if you want, no pop-ups).
+	box.kinds = {}
+	for _, k in ipairs({ { false, "Mandatory", "Raiders get the sign-up and reserve pop-ups, and it counts for attendance." },
+		{ true, "Voluntary", "Come if you want: no pop-ups, and it doesn't count for attendance." } }) do
+		local c = W.Chip(box, k[2], function()
+			RT.NewRaidForm().vo = k[1] or nil
+			RT:DrawDay()
+		end)
+		c.value, c.tooltip = k[1], k[3]
+		box.kinds[#box.kinds + 1] = c
+	end
 	box.create = W.Button(box, "Create raid", nil, S.control, function()
 		local e, why, n = RT:CreateRaid(RT.dayCell and RT.dayCell.at)
 		if e and n > 1 then
@@ -2047,6 +2107,7 @@ function RT:DrawDay()
 	end
 	for _, c in ipairs(box.keys) do c:SetShown(canMake) end
 	for _, c in ipairs(box.dkeys) do c:SetShown(canMake) end
+	for _, c in ipairs(box.kinds) do c:Hide() end
 	if canMake then
 		local keys = RT.FormKeys(officer)
 		local probe = { raid = (keys[1] or Board.TBD), rs = #keys == 1 and nil or table.concat(keys, ",") }
@@ -2077,6 +2138,19 @@ function RT:DrawDay()
 		box.repeatMenu:SetPoint("TOPLEFT", SP.m, -y)
 		box.repeatMenu:Refresh()
 		y = y + S.control + SP.xs
+		-- v0.18.21: Mandatory / Voluntary (officers' raids; groups always
+		-- are voluntary).
+		if officer and not group then
+			local vo, kprev = RT.NewRaidForm().vo == true, nil
+			for _, c in ipairs(box.kinds) do
+				c:ClearAllPoints()
+				if kprev then c:SetPoint("LEFT", kprev, "RIGHT", SP.xxs, 0) else c:SetPoint("TOPLEFT", SP.m, -y) end
+				c:SetActive(c.value == vo)
+				c:Show()
+				kprev = c
+			end
+			y = y + S.controlSmall + 2 + SP.xs
+		end
 		box.name:ClearAllPoints()
 		box.name:SetPoint("TOPLEFT", SP.m, -y)
 		y = y + S.control + SP.xs
@@ -2084,7 +2158,7 @@ function RT:DrawDay()
 		box.what:SetPoint("TOPLEFT", SP.m, -y)
 		box.what:SetPoint("RIGHT", -SP.m, 0)
 		box.what:SetWidth(RT.DAY_W - 2 * SP.m)
-		box.what:SetText(RT.FormWhat(keys, officer))
+		box.what:SetText(RT.FormWhat(keys, officer, RT.NewRaidForm().vo == true))
 		y = y + math.max(28, W.TextHeight(box.what, RT.DAY_W - 2 * SP.m))
 		box.create:ClearAllPoints()
 		box.create:SetPoint("TOPLEFT", SP.m, -y)
@@ -2144,8 +2218,10 @@ function RT:RefreshCalendar(now)
 				b.id = r.id
 				local status = r.place == "i" and "You're in" or r.place == "b" and "You're on the bench"
 					or r.mine and Board.STATUS_NAME[r.mine] or "Not signed up"
-				b.tip = r.text .. "  ·  " .. status
-				local tone = r.place == "i" and "good" or r.place == "b" and "accent" or r.mine and RAID_TONE[r.mine] or "text"
+				b.tip = r.text .. "  ·  " .. status .. (r.vo and ("  ·  " .. Board.VOLUNTARY_TEXT) or "")
+				-- v0.18.21: a voluntary raid you haven't answered is dim.
+				local tone = r.place == "i" and "good" or r.place == "b" and "accent" or r.mine and RAID_TONE[r.mine]
+					or (r.vo and "dim" or "text")
 				b.text:SetText(Theme.Paint(cell.past and "faint" or tone, r.text))
 				b:Show()
 			else

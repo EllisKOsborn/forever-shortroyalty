@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.18.21 (not released yet): mandatory and voluntary raids
+
+- **Mandatory or voluntary raids** (owner, 10 Dec: "The warnings about
+  signing etc are a bit much … only the mandatory weekly raids get those
+  pop-ups and everything else just shows voluntary, come if you want").
+  Officers pick **Mandatory** or **Voluntary** in the Calendar's day box
+  when making a raid (or a weekly series), and can switch an existing raid
+  (or it and the rest of its series) from the raid's ··· menu. Every raid
+  made before this version stays mandatory.
+- A **voluntary** raid gets no sign-up pop-up, no reserve pop-up, no "No
+  answer" rows for officers, and doesn't count for attendance or the
+  Raider check. Its page says "Voluntary" next to the time, and with no
+  answer yet: "Voluntary: come if you want. Sign up if you're coming."
+  The Raids list marks it "vol"; the calendar shows it dimmer until you
+  answer. Signing up, groups, reserves and Loot night work as before.
+- **Dungeon groups (UBRS) and members' groups are always voluntary**, so
+  they no longer get the raid-day reserve pop-up either.
+- Older versions show every raid as mandatory until they update, and a
+  guildmate on an older version passing a raid on keeps its mark (the
+  newer games fill it back in).
+
 ## v0.18.20 (9 Dec 2026): no reserve pop-up after the raid
 
 - **The reserve pop-up stops when the raid starts** (owner, 9 Dec: "Raid
