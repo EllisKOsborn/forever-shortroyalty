@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.22 (not released yet): loot lists for the new raids
+## v0.18.22 (10 Dec 2026): loot lists for the new raids
 
 - **Barrow Deeps, Hyjal Summit and Onyxia have full loot lists** (owner,
   10 Dec: "softres.it has been updated with the new loot from Forever
