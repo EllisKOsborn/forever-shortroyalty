@@ -32,6 +32,17 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **softres.it (10 Dec, owner: "softres.it has been updated with the new
+  loot from Forever raids"): NOT used.** Its raid page carries full lists
+  (Hyjal 158, Barrow 64, Onyxia 27 items, with boss names), but its Terms of
+  Service forbid copying the materials, public display and mirroring, so it
+  gets the Wowhead treatment: never copy, scrape or fetch it into the repo
+  or the addon. Downloaded copies were deleted. Checked in passing: every
+  ID on those lists exists in Forever's own wago `Item` table (build
+  1.60.1.71346, InventoryType matches the slot); `ItemSparse` names only 26
+  of them (raid loot held back). Offered the owner: ask softres.it for
+  permission (then import, checked against Forever's Item table), or let
+  drops and Paste a list fill the lists.
 - **v0.18.21 (released 10 Dec on `main`, owner: "push"; owner, 10 Dec: "The warnings about signing
   etc are a bit much … only the mandatory weekly raids get those pop-ups
   and everything else just shows voluntary, come if you want"):** event
