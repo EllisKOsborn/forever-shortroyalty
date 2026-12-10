@@ -10,6 +10,12 @@
   anything else). It lists only the kinds the raid has, with how many,
   works together with the search, and remembers your choice. Cloaks are
   their own kind, so "Cloth" is cloth armour only.
+- **Shift-click an item to link it in chat** (owner, 10 Dec: "if I
+  shift-click an item into chat it should link it as well"). In every
+  item list of the addon (Reserves, Points, History, Loot night…),
+  Shift-click puts the item's link into the chat box you're typing in, or
+  opens the chat box with it. An item the game hasn't loaded yet is asked
+  for first; one it can't link at all goes in as its name in brackets.
 
 ## v0.18.23 (10 Dec 2026): soft reserves off for a raid
 

@@ -800,3 +800,9 @@ addon read.
      rings show; pick **Mail** and type "head": only mail helms. The menu
      text isn't cut off. Close and reopen the window: the kind stays.
      Tokens (Corrupted Helms) are under **Other**.
+193. [ ] Open the chat box (Enter), then Shift-click an item on Loot →
+     Reserves: its link appears in the chat box (hover it in chat to see
+     the item). With the chat box closed, Shift-click opens it with the
+     link. Shift-click doesn't change your chosen item. Try one of the new
+     Hyjal or Barrow Deeps items too: tell Claude whether it comes out as
+     a link or as plain "[Name]" text.

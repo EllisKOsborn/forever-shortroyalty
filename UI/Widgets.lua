@@ -596,6 +596,47 @@ end
 --   header = false,                                     -- optional: no header row
 -- }
 ---------------------------------------------------------------------------
+-- v0.18.24 (owner, 10 Dec: "if I shift-click an item into chat it should
+-- link it as well"): the item ID of a list row: `item`, or a History
+-- entry's `e.i`. Pure.
+function W.RowItem(data)
+	if type(data) ~= "table" then return nil end
+	if type(data.item) == "number" then return data.item end
+	if type(data.e) == "table" and type(data.e.i) == "number" then return data.e.i end
+	return nil
+end
+
+-- Puts an item's link in chat (the open chat box, else opens one). An item
+-- the game hasn't loaded yet is asked for and tried again a few times
+-- (LINK_TRIES, LINK_WAIT s apart); one it never gives a link for goes in
+-- as plain "[Name]" text. Returns "link", "waiting" or nil.
+W.LINK_TRIES, W.LINK_WAIT = 4, 0.5
+local function linkOf(id)
+	local link = SK.Compat.ItemLink(id)
+	if type(link) == "string" and link:find("|Hitem:", 1, true) then return link end
+end
+function W.PlainItem(id)
+	local look = SK.Reserves and SK.Reserves.ItemLook and SK.Reserves.ItemLook(id) or {}
+	local name = look.name or SK.Compat.ItemName(id) or ("item " .. id)
+	return "[" .. tostring(name):gsub("|", "") .. "]"
+end
+function W.LinkItem(id)
+	if type(id) ~= "number" then return nil end
+	local link = linkOf(id)
+	if link then SK.Compat.InsertChatLink(link) return "link" end
+	SK.Compat.RequestItem(id)
+	local tries = 0
+	local function again()
+		tries = tries + 1
+		local l = linkOf(id)
+		if l then SK.Compat.InsertChatLink(l)
+		elseif tries < W.LINK_TRIES then SK.After(W.LINK_WAIT, again)
+		else SK.Compat.InsertChatLink(W.PlainItem(id)) end
+	end
+	SK.After(W.LINK_WAIT, again)
+	return "waiting"
+end
+
 function W.List(parent, opts)
 	local list = CreateFrame("Frame", nil, parent)
 	list.opts = opts
@@ -716,6 +757,11 @@ function W.List(parent, opts)
 				cx = cx + col.width
 			end
 			row:SetScript("OnClick", function(self, button)
+				-- v0.18.24: Shift-click a row with an item puts its link in chat.
+				if self.item and button == "LeftButton" and SK.Compat.ShiftDown() then
+					local id = opts.linkItem and opts.linkItem(self.item) or W.RowItem(self.item)
+					if id then W.LinkItem(id) return end
+				end
 				if self.item and opts.onClick then opts.onClick(self.item, button, self) end
 			end)
 			row:SetScript("OnEnter", function(self)

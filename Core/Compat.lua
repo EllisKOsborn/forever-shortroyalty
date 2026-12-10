@@ -916,6 +916,23 @@ function Compat.SendTell(name)
 	return false
 end
 
+-- v0.18.24: puts a link (or text) into the chat box being typed in, the
+-- way the game's own Shift-click does (ChatFrameUtil.InsertLink, Forever's
+-- Blizzard_ChatFrameBase/Mainline/ChatFrameUtilOverrides.lua; it returns
+-- false when no chat box is open), else opens the chat box with it.
+function Compat.InsertChatLink(text)
+	if type(text) ~= "string" or text == "" then return false end
+	local CFU = rawget(_G, "ChatFrameUtil")
+	if CFU and type(CFU.InsertLink) == "function" then
+		local ok, done = pcall(CFU.InsertLink, text)
+		if ok and done then return true end
+	elseif type(rawget(_G, "ChatEdit_InsertLink")) == "function" then
+		local ok, done = pcall(_G.ChatEdit_InsertLink, text)
+		if ok and done then return true end
+	end
+	return Compat.OpenChat(text)
+end
+
 -- Opens one of your own profession windows (v0.3.4, the reminder banner).
 -- Blizzard's Forever UI has OpenProfessionUIToSkillLine (Blizzard_Professions
 -- bootstrap, always loaded) and C_TradeSkillUI.OpenTradeSkill(skillLineID);

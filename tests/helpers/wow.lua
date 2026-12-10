@@ -223,6 +223,12 @@ function W.reset()
 	_G.ChatFrameUtil = {
 		SendTell = function(name) W.chat[#W.chat + 1] = { "tell", name } end,
 		OpenChat = function(text) W.chat[#W.chat + 1] = { "open", text } end,
+		-- v0.18.24: only when a chat box is being typed in (W.chatBoxOpen).
+		InsertLink = function(text)
+			if not rawget(W, "chatBoxOpen") then return false end
+			W.chat[#W.chat + 1] = { "insert", text }
+			return true
+		end,
 		AddMessageEventFilter = function(event, fn)
 			W.chatFilters[event] = W.chatFilters[event] or {}
 			table.insert(W.chatFilters[event], fn)

@@ -46,6 +46,16 @@ bridged to the addon only by copy and paste.
   `LT.ResKind()` = `settings.reserveKind` (saved). Labels kept short
   because buttons are upper case. Tests `tests/v01824_reserve_kinds_spec.lua`;
   picture `loot.png`. TESTING 192.
+  Also (owner: "if I shift-click an item into chat it should link it as
+  well"): `W.List` rows on Shift + LeftButton call `W.LinkItem(id)` instead
+  of onClick (id = `opts.linkItem(data)` or pure `W.RowItem(data)`: `item`
+  number or a History row's `e.i`). `W.LinkItem`: `Compat.ItemLink` →
+  `Compat.InsertChatLink` (ChatFrameUtil.InsertLink, verified in Forever's
+  ChatFrameUtilOverrides.lua; false with no chat box open → `OpenChat`);
+  not loaded → `RequestItem`, retry `LINK_TRIES` 4 × `LINK_WAIT` 0.5 s,
+  then `W.PlainItem` "[Name]". Stub `ChatFrameUtil.InsertLink` uses
+  `W.chatBoxOpen`. Tests `tests/v01824_shift_link_spec.lua`. TESTING 193.
+  Unknown: whether Forever links held-back raid items (not in its data).
 - **v0.18.23 (released 10 Dec on `main`, owner: "push"; owner, 10 Dec: "we maybe want to pause SR
   for the first few raids. can we add a toggle for SR for each raid?"):**
   event field `ns = true` = soft reserves off (missing = on; `ValidEvent`
