@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.23 (not released yet)
+## v0.18.23 (10 Dec 2026): soft reserves off for a raid
 
 - **Soft reserves off for a raid** (owner, 10 Dec: "we maybe want to
   pause SR for the first few raids. can we add a toggle for SR for each
