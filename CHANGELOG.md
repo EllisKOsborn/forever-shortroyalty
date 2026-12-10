@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.18.24 (not released yet)
+
+- **Filter reserves by kind** (owner, 10 Dec: "on the SR, maybe we need
+  to split out into people being able to filter to ring, cloth, mail,
+  etc"). Loot → Reserves has a menu beside the search box: All items,
+  Cloth, Leather, Mail, Plate, Rings, Necks, Cloaks, Trinkets, Weapons,
+  Off-hand (shields and held in off-hand), Relics and Other (tokens and
+  anything else). It lists only the kinds the raid has, with how many,
+  works together with the search, and remembers your choice. Cloaks are
+  their own kind, so "Cloth" is cloth armour only.
+
 ## v0.18.23 (10 Dec 2026): soft reserves off for a raid
 
 - **Soft reserves off for a raid** (owner, 10 Dec: "we maybe want to

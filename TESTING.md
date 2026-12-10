@@ -792,3 +792,11 @@ addon read.
      night gives no bonus. ··· → **Turn soft reserves back on** brings
      everything back. A guildmate on the new version sees the change
      within a few minutes.
+
+## v0.18.24 Filter reserves by kind
+
+192. [ ] Loot → Reserves on a Hyjal raid: the menu right of the search box
+     lists kinds with counts (e.g. "Rings (5)"). Pick **Rings**: only
+     rings show; pick **Mail** and type "head": only mail helms. The menu
+     text isn't cut off. Close and reopen the window: the kind stays.
+     Tokens (Corrupted Helms) are under **Other**.

@@ -32,6 +32,20 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.24 (not released yet; owner, 10 Dec: "on the SR, maybe we need to
+  split out into people being able to filter to ring, cloth, mail, etc"):**
+  Loot → Reserves `LT.kindMenu` (W.Menu, `LT.KIND_W` 140, right of the
+  search box, which is now LEFT_W − KIND_W − SP.s, placeholder "Search
+  name, slot, ID"). `LT.ITEM_KINDS` (all, cloth, leather, mail, plate,
+  ring, neck, back "Cloaks", trinket, weapon, offhand "Off-hand", relic,
+  other); pure `LT.ItemKind(look, equipLoc, classID, subClassID)` (look's
+  slot/type from LOOT_ITEMS, else the game's `Compat.ItemEquipInfo` via
+  `LT.EQUIP_SLOT` / `LT.ARMOUR_TYPE`; Back before Cloth; Off Hand + a
+  weapon type = weapon, Shield/Held In Off-hand = offhand), `LT.KindOf(id)`,
+  pure `LT.KindItems(ids, kindFn)` (All + kinds present with counts),
+  `LT.ResKind()` = `settings.reserveKind` (saved). Labels kept short
+  because buttons are upper case. Tests `tests/v01824_reserve_kinds_spec.lua`;
+  picture `loot.png`. TESTING 192.
 - **v0.18.23 (released 10 Dec on `main`, owner: "push"; owner, 10 Dec: "we maybe want to pause SR
   for the first few raids. can we add a toggle for SR for each raid?"):**
   event field `ns = true` = soft reserves off (missing = on; `ValidEvent`

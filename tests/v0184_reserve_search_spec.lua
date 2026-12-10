@@ -69,7 +69,7 @@ describe("v0.18.4 Reserves: search the item list", function()
 		LT:Refresh()
 		assert.equal(0, #LT.itemList.items)
 		assert.is_nil(LT.item)
-		assert.equal("No items match your search.", LT.itemList.emptyText)
+		assert.equal("No items match your search or filter.", LT.itemList.emptyText)
 
 		LT.resQuery = ""
 		LT:Refresh()

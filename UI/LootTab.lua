@@ -17,6 +17,7 @@ LT.VIEWS = { { "reserves", "Reserves" }, { "points", "Points" }, { "history", "H
 	{ "night", "Loot night" }, { "rules", "Rules" } }
 LT.OFFICER_VIEWS = { night = true, rules = true }
 LT.LEFT_W = 330
+LT.KIND_W = 140 -- v0.18.24: the Reserves kind menu
 LT.RIGHT_W = S.contentW - LT.LEFT_W - SP.xl
 LT.NIGHT_LEFT_W = 270
 LT.NIGHT_RIGHT_W = S.contentW - LT.NIGHT_LEFT_W - SP.xl
@@ -202,6 +203,91 @@ function LT.MatchItem(id, query, lookFn)
 		if not hay:find(word, 1, true) then return false end
 	end
 	return true
+end
+
+-- v0.18.24 (owner, 10 Dec: "on the SR, maybe we need to split out into
+-- people being able to filter to ring, cloth, mail, etc"): the Reserves
+-- list's item kinds, in menu order.
+LT.ITEM_KINDS = {
+	{ key = "all", text = "All items" },
+	{ key = "cloth", text = "Cloth" },
+	{ key = "leather", text = "Leather" },
+	{ key = "mail", text = "Mail" },
+	{ key = "plate", text = "Plate" },
+	{ key = "ring", text = "Rings" },
+	{ key = "neck", text = "Necks" },
+	{ key = "back", text = "Cloaks" },
+	{ key = "trinket", text = "Trinkets" },
+	{ key = "weapon", text = "Weapons" },
+	{ key = "offhand", text = "Off-hand" }, -- shields and held in off-hand,
+	{ key = "relic", text = "Relics" },
+	{ key = "other", text = "Other" }, -- tokens, bags, anything else,
+}
+-- The game's equip slots (GetItemInfoInstant) as the loot list's slot
+-- words, for items the list doesn't describe (drops learned in game).
+LT.EQUIP_SLOT = {
+	INVTYPE_FINGER = "Finger", INVTYPE_NECK = "Neck", INVTYPE_CLOAK = "Back",
+	INVTYPE_TRINKET = "Trinket", INVTYPE_RELIC = "Relic",
+	INVTYPE_WEAPON = "One-Hand", INVTYPE_2HWEAPON = "Two-Hand",
+	INVTYPE_WEAPONMAINHAND = "Main Hand", INVTYPE_WEAPONOFFHAND = "Off Hand",
+	INVTYPE_SHIELD = "Off Hand", INVTYPE_HOLDABLE = "Held In Off-hand",
+	INVTYPE_RANGED = "Ranged", INVTYPE_RANGEDRIGHT = "Ranged", INVTYPE_THROWN = "Ranged",
+}
+LT.ARMOUR_TYPE = { [1] = "Cloth", [2] = "Leather", [3] = "Mail", [4] = "Plate", [6] = "Shield" }
+local WEAPON_SLOT = { ["One-Hand"] = true, ["Two-Hand"] = true, ["Main Hand"] = true, Ranged = true }
+
+-- An item's kind key (LT.ITEM_KINDS) from its look (slot, type) or, when
+-- the list says nothing, the game's equipLoc / classID / subClassID. Pure.
+function LT.ItemKind(look, equipLoc, classID, subClassID)
+	local slot, kind = look and look.slot, look and look.type
+	if not slot and not kind then
+		slot = LT.EQUIP_SLOT[equipLoc or ""]
+		if classID == 4 then kind = LT.ARMOUR_TYPE[subClassID] end
+		if classID == 2 and not slot then slot = "One-Hand" end
+	end
+	if slot == "Finger" then return "ring" end
+	if slot == "Neck" then return "neck" end
+	if slot == "Back" then return "back" end
+	if slot == "Trinket" then return "trinket" end
+	if slot == "Relic" then return "relic" end
+	if kind == "Shield" or slot == "Held In Off-hand" then return "offhand" end
+	if slot == "Off Hand" then return kind and kind ~= "" and "weapon" or "offhand" end
+	if WEAPON_SLOT[slot] then return "weapon" end
+	if kind == "Cloth" or kind == "Leather" or kind == "Mail" or kind == "Plate" then return kind:lower() end
+	return "other"
+end
+
+-- The kind of a loot-list item, from the list or the game.
+function LT.KindOf(id)
+	local look = R.ItemLook(id)
+	if look.slot or look.type then return LT.ItemKind(look) end
+	return LT.ItemKind(look, Compat.ItemEquipInfo(id))
+end
+
+-- The kind menu's rows: All items, then only the kinds this list has,
+-- each with how many. Pure: ids, kindFn(id) -> key.
+function LT.KindItems(ids, kindFn)
+	local n = {}
+	for _, i in ipairs(ids or {}) do
+		local k = kindFn(i)
+		n[k] = (n[k] or 0) + 1
+	end
+	local out = {}
+	for _, k in ipairs(LT.ITEM_KINDS) do
+		if k.key == "all" then
+			out[#out + 1] = { value = "all", text = k.text }
+		elseif n[k.key] then
+			out[#out + 1] = { value = k.key, text = k.text .. " (" .. n[k.key] .. ")" }
+		end
+	end
+	return out
+end
+
+-- The chosen kind (saved), "all" when unset or not in the list.
+function LT.ResKind()
+	local k = SK.DB.settings.reserveKind
+	for _, it in ipairs(LT.ITEM_KINDS) do if it.key == k then return k end end
+	return "all"
 end
 
 function LT.HistoryRows(store, st, me, filter, query, nameFn, itemFn)
@@ -436,11 +522,33 @@ function LT:Build(page)
 	local listTop = -(S.control + SP.s + 18 + SP.m)
 	-- v0.18.4 (owner: "a way to search for items specifically when
 	-- reserving, rather than scrolling through the list").
-	self.resSearch = W.SearchBox(rv, LT.LEFT_W, "Search items: name, slot or ID", function(text)
+	self.resSearch = W.SearchBox(rv, LT.LEFT_W - LT.KIND_W - SP.s, "Search name, slot, ID", function(text)
 		LT.resQuery = text
 		LT:Refresh()
 	end)
 	self.resSearch:SetPoint("TOPLEFT", 0, listTop)
+	-- v0.18.24: filter by kind (Cloth, Rings, Weapons…).
+	self.kindMenu = W.Menu(rv, {
+		width = LT.KIND_W,
+		items = function()
+			local board, st = Board:Get(), R:State()
+			local ev = board and LT.raidID and board.events[LT.raidID]
+			local out = LT.KindItems(ev and st and R.EventLoot(st, ev) or {}, LT.KindOf)
+			-- the saved kind stays choosable even when this list has none
+			local cur = LT.ResKind()
+			local have = false
+			for _, it in ipairs(out) do if it.value == cur then have = true end end
+			if not have then
+				for _, k in ipairs(LT.ITEM_KINDS) do
+					if k.key == cur then out[#out + 1] = { value = cur, text = k.text .. " (0)" } end
+				end
+			end
+			return out
+		end,
+		get = function() return LT.ResKind() end,
+		set = function(v) SK.DB.settings.reserveKind = v; LT:Refresh() end,
+	})
+	self.kindMenu:SetPoint("TOPLEFT", LT.LEFT_W - LT.KIND_W, listTop)
 	self.itemList = W.List(rv, {
 		columns = LT.ITEM_COLUMNS, setCell = setCell, onEnter = rowTip,
 		onClick = function(r) LT.item = r.item; LT:Refresh() end,
@@ -1497,8 +1605,10 @@ function LT:RefreshReserves(st, me, now)
 	end
 	local rows = {}
 	local loot = R.EventLoot(st, ev)
+	local kind = LT.ResKind()
+	self.kindMenu:Refresh()
 	for _, i in ipairs(loot) do
-		if LT.MatchItem(i, LT.resQuery, R.ItemLook) then
+		if LT.MatchItem(i, LT.resQuery, R.ItemLook) and (kind == "all" or LT.KindOf(i) == kind) then
 			local count = 0
 			for _, r in ipairs(R.ReservedBy(picks, i)) do count = count + r.count end
 			rows[#rows + 1] = { item = i, mine = me and R.PointsOf(st, me, i) or 0, count = count }
@@ -1510,7 +1620,7 @@ function LT:RefreshReserves(st, me, now)
 	local shown = false
 	for _, r in ipairs(rows) do if r.item == LT.item then shown = true end end
 	if not shown then LT.item = rows[1] and rows[1].item end
-	self.itemList:SetEmptyText(#loot > 0 and "No items match your search."
+	self.itemList:SetEmptyText(#loot > 0 and "No items match your search or filter."
 		or "No loot list for this raid yet. Officers add items, and drops are learned.")
 	self.itemList:SetItems(rows)
 	self.itemList:SetSelected(function(r) return r.item == LT.item end)

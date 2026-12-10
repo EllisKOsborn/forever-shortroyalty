@@ -1212,7 +1212,8 @@ function loot() {
     return head +
       menu("Onyxia's Lair, Today 20:00", `left:0;top:${t0}px;width:260px`) +
       `<div class="abs" style="left:0;top:${t0 + 34}px">Your reserve (1 of 1): ${itm(2)}  <span class="dim small">·  you can change it until an officer locks reserves</span></div>
-      <div class="abs" style="left:0;top:${t0 + 74}px;width:${LW}px">${box("", "Search items: name, slot or ID")}</div>` +
+      <div class="abs" style="left:0;top:${t0 + 74}px;width:${LW - 140 - 8}px">${box("", "Search name, slot, ID")}</div>` +
+      menu("All items", `left:${LW - 140}px;top:${t0 + 74}px;width:140px`) +
       list([{ key: "n", t: "Item", w: 190 }, { key: "p", t: "Points", w: 74, r: 1 }, { key: "b", t: "Reserved", w: 60, r: 1 }], items,
         (it, c) => c.key === "n" ? (it.i === 2 ? '<span class="acc">• </span>' : "") + itm(it.i) : c.key === "p" ? pts(it.mine) : it.by || DASH,
         { click: true, sel: (it) => it.i === 2, style: `left:0;top:${t0 + 74 + T.sizes.control + T.space.s}px;bottom:44px;width:${LW}px` }) +
