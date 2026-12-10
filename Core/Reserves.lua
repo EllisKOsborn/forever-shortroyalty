@@ -387,7 +387,11 @@ end
 -- v0.14.0 (owner: "One list for the night"): a night with several
 -- instances has one list with all their loot, and the largest of their
 -- reserve limits. A night still to be decided: no loot yet, 1 reserve.
+-- v0.18.23: 0 when soft reserves are off for the raid (Board.ReservesOff),
+-- so nobody's reserves count, the night gives no bonus and nothing is
+-- reserved.
 function R.EventPicks(st, ev)
+	if SK.RaidBoard.ReservesOff(ev) then return 0 end
 	local n
 	for _, k in ipairs(SK.RaidBoard.Keys(ev)) do n = math.max(n or 0, R.PicksFor(st, k)) end
 	return n or 1
@@ -898,6 +902,7 @@ function R:SetMyPicks(raidID, items)
 	local ev = R.Event(raidID)
 	if not store or not g or not ev or ev.x then return nil, "unknown raid" end
 	local limit = R.EventPicks(self:State(), ev)
+	if #items > 0 and SK.RaidBoard.ReservesOff(ev) then return nil, "soft reserves are off for this raid" end
 	if #items > limit then return nil, "this raid allows " .. limit .. (limit == 1 and " reserve" or " reserves") end
 	-- v0.18.16 (owner: "they shouldn't be reservable full stop"): only the
 	-- night's loot list, whatever item ID is typed or scripted in.

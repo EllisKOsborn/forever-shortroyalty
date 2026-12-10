@@ -175,6 +175,7 @@ function RT.EventTipLines(r)
 	lines[#lines + 1] = n
 	-- v0.18.21: voluntary or mandatory.
 	if r.ev then lines[#lines + 1] = Board.IsVoluntary(r.ev) and Board.VOLUNTARY_TEXT or Board.MANDATORY_TEXT end
+	if r.ev and Board.ReservesOff(r.ev) then lines[#lines + 1] = "Soft reserves off (rolls only)" end
 	return lines
 end
 
@@ -840,8 +841,10 @@ end
 -- title (short: the officers' instance chips share that line; the answer
 -- line says "come if you want"). Pure apart from Theme.
 function RT.KindText(ev)
-	if Board.IsVoluntary(ev) then return Theme.Paint("dim", "Voluntary") end
-	return Theme.Paint("accent", "Mandatory")
+	-- v0.18.23: and "SR off" when soft reserves are off for the raid.
+	local off = Board.ReservesOff(ev) and ("  ·  " .. Theme.Paint("dim", "SR off")) or ""
+	if Board.IsVoluntary(ev) then return Theme.Paint("dim", "Voluntary") .. off end
+	return Theme.Paint("accent", "Mandatory") .. off
 end
 
 -- v0.18.21: the officers' ··· entries that switch a raid (and the rest of
@@ -857,6 +860,28 @@ function RT.KindItems(ev, later)
 			vo = vo, series = true }
 	end
 	return out
+end
+
+-- v0.18.23: the officers' ··· entries that turn soft reserves off (or
+-- back on) for a raid and the rest of its series. Pure: ev, later as in
+-- KindItems. Not for members' groups (they have no reserves).
+function RT.ReserveItems(ev, later)
+	if not ev or ev.x or ev.g then return {} end
+	local on = Board.ReservesOff(ev)
+	local out = { { text = on and "Turn soft reserves back on for this raid"
+		or "Turn soft reserves off for this raid (rolls only)", on = on, series = false } }
+	if later > 1 then
+		out[#out + 1] = { text = "Turn soft reserves " .. (on and "on" or "off") .. " for this and the " .. (later - 1) .. " later",
+			on = on, series = true }
+	end
+	return out
+end
+
+function RT:SetSR(on, series)
+	local n, why = Board:SetReserves(RT.selected, on, series)
+	if not n then SK:Print("Couldn't change it: %s.", tostring(why))
+	else SK:Print("Soft reserves are now %s for %d %s.", on and "on" or "off", n, n == 1 and "raid" or "raids") end
+	RT:Refresh()
 end
 
 function RT:SetKind(vo, series)
@@ -884,6 +909,10 @@ function RT:DetailOptions()
 		if Board.OfficerView() then
 			for _, it in ipairs(RT.KindItems(ev0, later)) do
 				items[#items + 1] = { text = it.text, onClick = function() RT:SetKind(it.vo, it.series) end }
+			end
+			-- v0.18.23: soft reserves on or off.
+			for _, it in ipairs(RT.ReserveItems(ev0, later)) do
+				items[#items + 1] = { text = it.text, onClick = function() RT:SetSR(it.on, it.series) end }
 			end
 		end
 		items[#items + 1] = { text = "Cancel this " .. Board.Kind(ev0), onClick = function()
@@ -984,7 +1013,9 @@ function RT:RefreshUpcoming(board, now, me)
 	end
 	self.role:Refresh()
 	-- Reserve loot: signed up or tentative, and the instances are decided.
+	-- v0.18.23: not while soft reserves are off for the raid.
 	local canReserve = mine ~= nil and (mine.s == "y" or mine.s == "t") and #keys > 0 and not ev.x
+		and not Board.ReservesOff(ev)
 	self.reserveBtn:SetShown(canReserve)
 	if canReserve then
 		local R = SK.Reserves

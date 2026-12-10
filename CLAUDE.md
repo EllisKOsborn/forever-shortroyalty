@@ -32,6 +32,23 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.23 (not released yet; owner, 10 Dec: "we maybe want to pause SR
+  for the first few raids. can we add a toggle for SR for each raid?"):**
+  event field `ns = true` = soft reserves off (missing = on; `ValidEvent`
+  accepts only true). `Board.ReservesOff(ev)`, `RESERVES_OFF_TEXT`,
+  `Board:SetReserves(id, on, series)` (lead + CanManage, not `g` alt runs;
+  members' UBRS groups can be switched by officers). Sync like `vo`:
+  MergeEvent at equal u adopts ns, stored copy and RB carry it, `Digest`
+  adds "N", HandleRB answers a copy without it. `R.EventPicks` returns 0
+  when off, so `PicksOf` is empty everywhere (no SR in rolls, no grants,
+  no reserve pop-up since `have < limit` fails); `R:SetMyPicks` refuses
+  items ("soft reserves are off for this raid"), clearing still works;
+  stored picks stay and count again when turned back on. Wins still
+  record as before (a win resets that item's points). UI: ··· menu
+  `RT.ReserveItems(ev, later)` → `RT:SetSR`, `RT.KindText` adds "SR off",
+  `EventTipLines` line, raid `reserveBtn` hidden, LootTab RefreshReserves
+  says so. No day-box chip (turn it off after making the raid). Tests
+  `tests/v01823_sr_toggle_spec.lua`. TESTING 191. No new picture.
 - **v0.18.22 (released 10 Dec on `main`, owner: "release"; owner, 10 Dec: "softres.it has been updated
   with the new loot from Forever raids", then: softres.it's owner "already
   said yes" (a friend's guild)): loot lists from softres.it.** Its Terms of

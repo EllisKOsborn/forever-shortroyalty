@@ -1480,13 +1480,21 @@ function LT:RefreshReserves(st, me, now)
 		return
 	end
 	local limit = R.EventPicks(st, ev)
-	local mine = R:MyPicks(ev.id)
+	-- v0.18.23: soft reserves off for this raid: the loot list stays to
+	-- look at, nothing can be reserved (reserves made before are kept and
+	-- count again if officers turn them back on).
+	local off = Board.ReservesOff(ev)
+	local mine = off and {} or R:MyPicks(ev.id)
 	local lock = store.locks[ev.id]
 	local locked = lock and not lock.x
 	local picks = R.PicksOf(store, ev.id, limit, R.EventLootSet(st, ev))
-	self.mineLine:SetText(string.format("Your %s (%d of %d): %s%s", limit == 1 and "reserve" or "reserves", #mine, limit,
-		#mine > 0 and LT.PicksText(mine) or Theme.Paint("spark", "none yet"),
-		Theme.Paint("dim", locked and "  ·  locked by an officer" or "  ·  you can change it until an officer locks reserves")))
+	if off then
+		self.mineLine:SetText(Theme.Paint("dim", Board.RESERVES_OFF_TEXT))
+	else
+		self.mineLine:SetText(string.format("Your %s (%d of %d): %s%s", limit == 1 and "reserve" or "reserves", #mine, limit,
+			#mine > 0 and LT.PicksText(mine) or Theme.Paint("spark", "none yet"),
+			Theme.Paint("dim", locked and "  ·  locked by an officer" or "  ·  you can change it until an officer locks reserves")))
+	end
 	local rows = {}
 	local loot = R.EventLoot(st, ev)
 	for _, i in ipairs(loot) do
@@ -1522,11 +1530,13 @@ function LT:RefreshReserves(st, me, now)
 		return a.name < b.name
 	end)
 	self.whoList:SetItems(whoRows)
-	self.whoLabel:SetText(string.format("WHO RESERVED WHAT  ·  %d %s EACH", limit, limit == 1 and "RESERVE" or "RESERVES"))
+	self.whoLabel:SetText(off and "WHO RESERVED WHAT  ·  SOFT RESERVES OFF"
+		or string.format("WHO RESERVED WHAT  ·  %d %s EACH", limit, limit == 1 and "RESERVE" or "RESERVES"))
 	local canPick = not locked or Board.CanLead(me)
 	self.reserveBtn:SetDisabled(not (canPick and LT.item ~= nil and #mine < limit))
 	self.clearBtn:SetDisabled(not (canPick and #mine > 0))
-	self.resNote:SetText(#mine >= limit and "To change, clear yours first." or "Pick the same item twice for double points (still one roll).")
+	self.resNote:SetText(off and "No reserves for this raid." or #mine >= limit and "To change, clear yours first."
+		or "Pick the same item twice for double points (still one roll).")
 end
 
 function LT:RefreshPoints(st, me, officer)

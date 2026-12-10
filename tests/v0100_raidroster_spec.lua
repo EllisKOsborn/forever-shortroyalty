@@ -227,7 +227,8 @@ describe("v0.10.0 Discord without a program", function()
 		for _, it in ipairs(RT:DetailOptions()) do names[#names + 1] = it.text end
 		assert.same({ "Copy the line-up as text", "Copy for Discord", "Post with the Discord bot",
 			"Import sign-ups from Discord", "Make this raid voluntary (no sign-up or reserve pop-ups)",
-			"Cancel this raid" }, names) -- v0.18.21: the Mandatory / Voluntary switch
+			"Turn soft reserves off for this raid (rolls only)",
+			"Cancel this raid" }, names) -- v0.18.21: the Mandatory / Voluntary switch; v0.18.23: SR off
 		RT:CopyDiscord()
 		assert.equal(0, #SK.errors)
 	end)

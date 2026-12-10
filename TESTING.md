@@ -781,3 +781,14 @@ addon read.
      for most, their real icon (not a blank square or a question mark).
      Hovering one shows its slot, such as "One-Hand Fist Weapon". Tell
      Claude about any item that drops but isn't on the list.
+
+## v0.18.23 Soft reserves off for a raid
+
+191. [ ] Officer: on a raid's page, ··· → **Turn soft reserves off for
+     this raid**. The line under its title reads "SR off"; a signed-up
+     member no longer sees **Reserve loot** there, Loot → Reserves for it
+     says "Soft reserves are off for this raid", and nobody gets the
+     reserve pop-up for it. On the night, rolls show no SR and End of
+     night gives no bonus. ··· → **Turn soft reserves back on** brings
+     everything back. A guildmate on the new version sees the change
+     within a few minutes.

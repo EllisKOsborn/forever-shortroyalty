@@ -159,6 +159,15 @@ function Board.IsMandatory(ev)
 	return type(ev) == "table" and not Board.IsVoluntary(ev)
 end
 Board.VOLUNTARY_TEXT = "Voluntary: come if you want"
+-- v0.18.23 (owner, 10 Dec: "we maybe want to pause SR for the first few
+-- raids. can we add a toggle for SR for each raid?"): `ns` = true turns
+-- soft reserves off for that raid (missing = on, so older raids keep
+-- them). Its loot is rolled MS / OS with no reserves and no bonus
+-- points. Pure.
+function Board.ReservesOff(ev)
+	return type(ev) == "table" and ev.ns == true
+end
+Board.RESERVES_OFF_TEXT = "Soft reserves are off for this raid: loot is rolled MS / OS."
 Board.MANDATORY_TEXT = "Mandatory raid"
 
 -- v0.18.8: can this event have soft reserves and a Loot night? Instances
@@ -282,6 +291,7 @@ function Board.ValidEvent(e, now)
 	if e.tt ~= nil and (not str(e.tt, Board.TITLE_MAX) or e.tt:find("[%c|]")) then return false, "bad name" end
 	if e.ru ~= nil and not Board.ValidRuns(e.ru, e) then return false, "bad runs" end
 	if e.vo ~= nil and e.vo ~= true then return false, "bad voluntary flag" end
+	if e.ns ~= nil and e.ns ~= true then return false, "bad reserves flag" end
 	return true
 end
 
@@ -426,10 +436,12 @@ function Board.MergeEvent(board, e, now, isLead, isMember)
 	-- v0.18.16: the same version of a raid, but this copy carries its runs
 	-- and ours lost them (a copy relayed by a version before v0.18.15
 	-- has the same time without them): take the runs.
-	-- v0.18.21: the same for the voluntary mark.
-	if have and have.u == e.u and ((have.ru == nil and e.ru ~= nil) or (have.vo == nil and e.vo == true)) then
+	-- v0.18.21: the same for the voluntary mark (v0.18.23: and reserves off).
+	if have and have.u == e.u and ((have.ru == nil and e.ru ~= nil) or (have.vo == nil and e.vo == true)
+		or (have.ns == nil and e.ns == true)) then
 		if have.ru == nil and e.ru ~= nil then have.ru = Board.CopyRuns(e.ru) end
 		if e.vo == true then have.vo = true end
+		if e.ns == true then have.ns = true end
 		return true
 	end
 	if have and have.u >= e.u then return false, "not newer" end
@@ -441,7 +453,7 @@ function Board.MergeEvent(board, e, now, isLead, isMember)
 		end
 	end
 	board.events[e.id] = { id = e.id, by = e.by, c = e.c, raid = e.raid, rs = e.rs, at = e.at, u = e.u, x = e.x, eb = e.eb,
-		sr = e.sr, g = e.g, tt = e.tt, ru = Board.CopyRuns(e.ru), vo = e.vo }
+		sr = e.sr, g = e.g, tt = e.tt, ru = Board.CopyRuns(e.ru), vo = e.vo, ns = e.ns }
 	return true
 end
 
@@ -571,6 +583,8 @@ function Board.Digest(board)
 		for _, k in ipairs(runKeys) do parts[#parts + 1] = "R" .. k .. "=" .. tostring(e.ru[k]) end
 		-- v0.18.21: and the voluntary mark.
 		if e.vo then parts[#parts + 1] = "V" end
+		-- v0.18.23: and soft reserves off.
+		if e.ns then parts[#parts + 1] = "N" end
 		local guids = {}
 		for guid in pairs(board.signups[id] or {}) do guids[#guids + 1] = guid end
 		table.sort(guids)
@@ -1205,6 +1219,31 @@ function Board:SetVoluntary(id, vo, series)
 	for _, ev in ipairs(list) do
 		if not Board.IsGroup(ev) and (ev.vo == true) ~= (vo == true) then
 			ev.vo = vo == true or nil
+			ev.eb, ev.u = guid, math.max(now, ev.u + 1)
+			keys[#keys + 1] = "E:" .. ev.id
+		end
+	end
+	if #keys > 0 then changed(keys) end
+	return #keys
+end
+
+-- v0.18.23: officers turn soft reserves off (on = false) or back on for a
+-- raid; with series, this one and the later ones of its series. Not for
+-- member groups (they have no reserves). Returns how many changed, or nil
+-- and why.
+function Board:SetReserves(id, on, series)
+	local board, guid, now = self:Get(), me(), Compat.Now()
+	local e = board and board.events[id]
+	if not e or e.x then return nil, "unknown raid" end
+	if not Board.CanLead(guid) or not Board.CanManage(id, guid) then
+		return nil, "only officers and raid leaders can change raids"
+	end
+	if e.g then return nil, "groups have no soft reserves" end
+	local list = series and Board.SeriesFrom(board, id) or { e }
+	local keys = {}
+	for _, ev in ipairs(list) do
+		if not ev.g and (ev.ns == true) == (on == true) then
+			ev.ns = (not on) or nil
 			ev.eb, ev.u = guid, math.max(now, ev.u + 1)
 			keys[#keys + 1] = "E:" .. ev.id
 		end

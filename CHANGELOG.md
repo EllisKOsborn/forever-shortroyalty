@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.18.23 (not released yet)
+
+- **Soft reserves off for a raid** (owner, 10 Dec: "we maybe want to
+  pause SR for the first few raids. can we add a toggle for SR for each
+  raid?"). Officers open a raid's ··· menu: **Turn soft reserves off for
+  this raid**, or for it and the rest of its weekly series; **Turn soft
+  reserves back on** undoes it. With reserves off, nobody can reserve, the
+  reserve pop-up and the raid's Reserve loot button don't show, loot is
+  rolled MS / OS with no reserves, and the night gives no bonus points.
+  Reserves made before are kept and count again if reserves are turned
+  back on. The raid's page reads "SR off" next to Mandatory / Voluntary,
+  and Loot → Reserves says reserves are off. Members on older versions
+  can still pick items, but those picks never count for officers on this
+  version.
+
 ## v0.18.22 (10 Dec 2026): loot lists for the new raids
 
 - **Barrow Deeps, Hyjal Summit and Onyxia have full loot lists** (owner,

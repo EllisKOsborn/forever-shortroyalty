@@ -42,7 +42,7 @@ local function wireItem(board, key)
 	if id then
 		local e = board.events[id]
 		return e and "e", e and { id = e.id, by = e.by, c = e.c, raid = e.raid, rs = e.rs, at = e.at, u = e.u, x = e.x, eb = e.eb,
-			sr = e.sr, g = e.g, tt = e.tt, ru = Board.CopyRuns(e.ru), vo = e.vo }
+			sr = e.sr, g = e.g, tt = e.tt, ru = Board.CopyRuns(e.ru), vo = e.vo, ns = e.ns }
 	end
 	local aid, akey = key:match("^A:(.+)|(.+)$")
 	if aid then
@@ -159,10 +159,10 @@ function RS:HandleRB(msg, from)
 		elseif why ~= "not newer" then self.stats.rejected = self.stats.rejected + 1; self.lastReject = why end
 		if type(e) == "table" and type(e.id) == "string" and (ok or why == "not newer") then
 			local have = board.events[e.id]
-			if have and have.u == e.u and ((have.ru and e.ru == nil) or (have.vo and e.vo == nil)) then
+			if have and have.u == e.u and ((have.ru and e.ru == nil) or (have.vo and e.vo == nil) or (have.ns and e.ns == nil)) then
 				-- v0.18.16: an older version's copy without the runs: answer
 				-- with ours, even though the times are equal (v0.18.21: or
-				-- without the voluntary mark).
+				-- without the voluntary mark; v0.18.23: or reserves off).
 				self.heard[eventKey(e.id)] = nil
 				ours[#ours + 1] = eventKey(e.id)
 			else
