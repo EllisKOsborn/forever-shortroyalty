@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.24 (not released yet)
+## v0.18.24 (10 Dec 2026): filter reserves by kind, Shift-click links
 
 - **Filter reserves by kind** (owner, 10 Dec: "on the SR, maybe we need
   to split out into people being able to filter to ring, cloth, mail,
