@@ -772,3 +772,12 @@ addon read.
      a reserve pop-up for it. The raid's ··· menu "Make this raid
      mandatory" brings the pop-ups back (next login). A guildmate on the
      new version sees the same mark within a few minutes.
+
+## v0.18.22 Loot lists for Barrow Deeps, Hyjal Summit and Onyxia
+
+190. [ ] Loot → Reserves on a Barrow Deeps, Hyjal Summit or Onyxia raid:
+     the item list is full (Hyjal about 170 items, Barrow about 60,
+     Onyxia 27), and items the game can't name yet still show a name and,
+     for most, their real icon (not a blank square or a question mark).
+     Hovering one shows its slot, such as "One-Hand Fist Weapon". Tell
+     Claude about any item that drops but isn't on the list.

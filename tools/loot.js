@@ -1,5 +1,6 @@
 // Builds Data/Loot.lua: the loot each raid can drop, for Reserve+ (v0.9.0),
-// from warcraft.wiki.gg, checked against WoW Forever's own item data.
+// from warcraft.wiki.gg and softres.it, checked against WoW Forever's own
+// item data.
 //
 // Usage:
 //   node tools/loot.js                    every raid in RAIDS below
@@ -29,6 +30,11 @@
 //      Itemtip}}), with Forever's own name and quality winning when its data
 //      has the item. The game can't name an item its data doesn't hold, so
 //      without this the page showed "item 17068".
+//   6. (v0.18.22) Forever's new raids (Barrow Deeps, Hyjal Summit, and
+//      Forever's Onyxia) have no wiki loot pages: their lists come from
+//      softres.it (used with its owner's permission), each ID checked
+//      against Forever's Item table (see SOFTRES). A wiki page for Forever
+//      still wins once one exists.
 // A raid with no loot page yet keeps the list it has. The addon also learns
 // every item that drops and officers can add items, so a wrong or missing
 // list is never a dead end. Rerun this after a Forever patch or when the
@@ -43,19 +49,115 @@ const OUT = path.join(ROOT, "Data", "Loot.lua");
 const API = "https://warcraft.wiki.gg/api.php";
 const AGENT = "ShortRoyaltyLootTool/1.0 (guild addon data script; github.com/EllisKOsborn/forever-shortroyalty)";
 
-// Our raid keys (Data/Attunements.lua) -> wiki pages to try, in order, then
-// a search. Forever pages first; Onyxia falls back to the original game's.
+// Our raid keys (Data/Attunements.lua) -> where to look, in order:
+//   pages:    the wiki's pages for Forever's raid;
+//   softres:  (v0.18.22) the raid's name on softres.it (see SOFTRES below);
+//   fallback: other wiki pages (the original game's raid), then a search.
 const RAIDS = {
-  barrow: { name: "Barrow Deeps", pages: ["Barrow Deeps loot", "Barrow Deeps loot (Forever)", "Barrow Deeps (instance)"], search: "Barrow Deeps loot" },
-  hyjal: { name: "Hyjal Summit", pages: ["Hyjal Summit loot (Forever)", "Hyjal Summit (Forever) loot", "Hyjal Summit (instance)"], search: "Hyjal Summit Forever loot" },
+  barrow: { name: "Barrow Deeps", pages: ["Barrow Deeps loot", "Barrow Deeps loot (Forever)", "Barrow Deeps (instance)"], softres: "Barrow Deeps", search: "Barrow Deeps loot" },
+  // "Hyjal Summit (instance)" is the Burning Crusade raid: last resort only.
+  hyjal: { name: "Hyjal Summit", pages: ["Hyjal Summit loot (Forever)", "Hyjal Summit (Forever) loot"], softres: "Hyjal Summit", fallback: ["Hyjal Summit (instance)"], search: "Hyjal Summit Forever loot" },
   // v0.18.4: the Classic loot page is now a table of [[links]] (no {{loot}}
   // templates), so the list hadn't been checked since; read it like UBRS.
-  ony: { name: "Onyxia's Lair", pages: ["Onyxia's Lair loot (Forever)", "Onyxia's Lair loot (Classic)"], minQ: 2 },
+  // v0.18.22: Forever's Onyxia drops new items (Corrupted Helms, Black
+  // Court Bindings): softres.it's Forever list before the Classic page.
+  ony: { name: "Onyxia's Lair", pages: ["Onyxia's Lair loot (Forever)"], softres: "Onyxia's Lair", fallback: ["Onyxia's Lair loot (Classic)"], minQ: 2 },
   // v0.18.3: dungeon groups (owner, 7 Dec: test reserves in a UBRS run). No
   // loot page: the instance page's Loot table of [[links]], uncommon and
   // better only (minQ 2).
   ubrs: { name: "Upper Blackrock Spire", pages: ["Upper Blackrock Spire loot (Forever)", "Upper Blackrock Spire (Forever)", "Upper Blackrock Spire (Classic)"], minQ: 2 },
 };
+
+// v0.18.22 (owner, 10 Dec: "softres.it has been updated with the new loot
+// from Forever raids"; softres.it's owner gave us permission the same day,
+// its terms otherwise forbid copying): the Forever raids' lists come from
+// softres.it until the wiki has pages for them. One public raid page there
+// lists every item of its raids (id, name, quality, slot, boss); only those
+// facts are read, never anyone's reserves. One request per run. Every ID is
+// checked against Forever's own item data (softresList): the Item table
+// must hold it with the same slot, and ItemSparse's name must agree when it
+// has one (it holds most raid loot back, names included).
+const SOFTRES = "https://softres.it/raid/" + (process.env.SOFTRES_RAID || "mbk5VMEe");
+
+function htmlDecode(s) {
+  return s.replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+}
+// The raid page's HTML -> { [raid name]: [{ id, name, quality, slot, from }] },
+// {} when the page isn't what we expect. Pure.
+function softresInstances(html) {
+  const m = /data-page="([^"]*)"/.exec(html || "");
+  if (!m) return {};
+  let d;
+  try { d = JSON.parse(htmlDecode(m[1])); } catch (e) { return {}; }
+  const out = {};
+  for (const inst of (d && d.props && d.props.raid && d.props.raid.instances) || []) {
+    if (typeof inst.name !== "string" || !Array.isArray(inst.items)) continue;
+    out[inst.name] = inst.items
+      .filter((it) => it && Number.isInteger(it.id) && it.id > 0 && typeof it.name === "string")
+      .map((it) => ({ id: it.id, name: it.name, quality: it.quality, slot: it.slot, from: it.from }));
+  }
+  return out;
+}
+function softresFetch() {
+  const file = path.join(os.tmpdir(), "sr-softres.html");
+  try { curl(SOFTRES, file); } catch (e) { console.log("softres.it: couldn't load the page; lists from it are kept"); return {}; }
+  const got = softresInstances(fs.readFileSync(file, "utf8"));
+  fs.unlinkSync(file); // read the facts, keep no copy
+  return got;
+}
+
+// Forever's InventoryType (Blizzard_APIDocumentationGenerated
+// ItemConstantsDocumentation.lua) -> the slot words the lists use.
+const INV_SLOT = { 1: "Head", 2: "Neck", 3: "Shoulder", 4: "Shirt", 5: "Chest", 6: "Waist", 7: "Legs", 8: "Feet", 9: "Wrist", 10: "Hands", 11: "Finger", 12: "Trinket", 13: "One-Hand", 14: "Off Hand", 15: "Ranged", 16: "Back", 17: "Two-Hand", 18: "Bag", 19: "Tabard", 20: "Chest", 21: "Main Hand", 22: "Off Hand", 23: "Held In Off-hand", 25: "Thrown", 26: "Ranged", 28: "Relic" };
+// ItemClass 2 = weapon (ItemWeaponSubclass), 4 = armour (ItemArmorSubclass), 1 = bag.
+const WEAPON = { 0: "Axe", 1: "Axe", 2: "Bow", 3: "Gun", 4: "Mace", 5: "Mace", 6: "Polearm", 7: "Sword", 8: "Sword", 10: "Staff", 13: "Fist Weapon", 15: "Dagger", 16: "Thrown", 18: "Crossbow", 19: "Wand", 20: "Fishing Pole" };
+const ARMOUR = { 1: "Cloth", 2: "Leather", 3: "Mail", 4: "Plate", 6: "Shield", 7: "Libram", 8: "Idol", 9: "Totem" };
+function typeOf(row) {
+  if (!row) return undefined;
+  if (row.cls === 2) return WEAPON[row.sub];
+  if (row.cls === 4) return ARMOUR[row.sub];
+  if (row.cls === 1) return "Bag";
+  return undefined;
+}
+// softres.it says "Shield" where the game's slot is the off hand.
+function sameSlot(said, inv) {
+  const mine = INV_SLOT[inv];
+  if (!said || !mine) return true; // tokens (no slot of their own) and unknown words
+  const a = said.toLowerCase(), b = mine.toLowerCase();
+  return a === b || (a === "shield" && b === "off hand") || (a === "off hand" && b === "held in off-hand");
+}
+
+// One softres.it raid -> the same shape as fromPage's result, or null.
+// forever = { names, quality, items: { [id]: { inv, cls, sub, icon } } }. Pure.
+function softresList(raidName, items, forever) {
+  const ids = [], names = {}, looks = {}, inForever = {}, problems = [];
+  for (const it of items || []) {
+    const id = it.id;
+    if (looks[id]) continue;
+    const row = forever.items[id];
+    const fn = forever.names[id];
+    const label = clean(it.name, 80) || String(id);
+    if (fn && normName(fn) !== normName(it.name)) {
+      problems.push(`${raidName}: softres.it's ${label} (${id}) is ${fn} in Forever's data; left out`);
+      continue;
+    }
+    if (!row) problems.push(`${raidName}: ${label} (${id}) isn't in Forever's item data; check softres.it`);
+    else if (!sameSlot(it.slot, row.inv)) problems.push(`${raidName}: ${label} (${id}): softres.it says ${it.slot}, Forever's data ${INV_SLOT[row.inv]}`);
+    const look = { name: (fn && clean(fn, 80)) || label };
+    const q = fn && forever.quality[id] !== undefined ? forever.quality[id] : QUALITY[String(it.quality || "").toLowerCase()];
+    if (q !== undefined) look.q = q;
+    if (row && row.icon > 0) look.icon = row.icon; // the game's file ID: a real icon for items the game can't name yet
+    look.slot = (row && INV_SLOT[row.inv]) || clean(it.slot, 24);
+    const t = typeOf(row);
+    if (t) look.type = t;
+    if (t && t === look.slot) delete look.slot; // a bag: "Bag", not "Bag, Bag"
+    if (fn) { look.f = true; inForever[id] = true; }
+    ids.push(id); names[id] = look.name; looks[id] = look;
+  }
+  if (!ids.length) return null;
+  for (const p of sameNames(ids, looks)) problems.push(`${raidName}: ${p}`);
+  return { ids, status: "forever", source: "softres.it", names, inForever, looks, problems };
+}
 
 // Links that are never items.
 const NOT_ITEMS = /^(File|Category|Template|Special|Help|User|Image):|^(Priest|Warlock|Mage|Rogue|Druid|Hunter|Shaman|Warrior|Paladin|Tier \d+|Patch .*|World of Warcraft.*)$/;
@@ -352,7 +454,28 @@ function foreverItems() {
       if (iQ >= 0 && cells[iQ] !== undefined && cells[iQ] !== "") quality[Number(cells[iId])] = Number(cells[iQ]);
     }
   }
-  return { build, names, quality };
+  // v0.18.22: the Item table holds every item, even those ItemSparse holds
+  // back: slot (InventoryType), class/subclass and icon file ID.
+  const icsv = path.join(os.tmpdir(), "sr-item.csv");
+  curl("https://wago.tools/db2/Item/csv?build=" + build, icsv);
+  const items = itemTable(fs.readFileSync(icsv, "utf8"));
+  return { build, names, quality, items };
+}
+
+// Forever's Item table CSV (numbers only) -> { [id]: { inv, cls, sub, icon } }. Pure.
+function itemTable(text) {
+  const lines = text.split(/\r?\n/);
+  const head = lines[0].split(",");
+  const col = (n) => head.indexOf(n);
+  const iId = col("ID"), iCls = col("ClassID"), iSub = col("SubclassID"), iInv = col("InventoryType"), iIcon = col("IconFileDataID");
+  const out = {};
+  for (const line of lines.slice(1)) {
+    const c = line.split(",");
+    const id = Number(c[iId]);
+    if (!Number.isInteger(id) || id <= 0) continue;
+    out[id] = { inv: Number(c[iInv]), cls: Number(c[iCls]), sub: Number(c[iSub]), icon: Number(c[iIcon]) || 0 };
+  }
+  return out;
 }
 
 // The current file's lists (kept for raids the wiki has nothing for yet).
@@ -428,16 +551,31 @@ function main() {
     const status = /Forever/i.test(page.title) ? "forever" : "classic";
     return { ids: items, status, source: page.title, names, inForever, looks, build: forever.build, problems: found2 };
   }
+  let softres = null; // loaded once, only when a raid needs it
   for (const [key, raid] of Object.entries(RAIDS)) {
     let got = null;
     const tried = new Set();
-    const pages = raid.pages.slice();
-    if (raid.search) { const t = searchTitle(raid.search); if (t) pages.push(t); }
-    for (const t of pages) {
-      if (got || tried.has(t)) continue;
-      tried.add(t);
-      const page = wikitext(t);
-      if (page && (/\{\{\s*loot\s*\|/i.test(page.text) || /==\s*Loot\s*==/i.test(page.text))) got = fromPage(key, raid, page);
+    const tryPages = (list) => {
+      for (const t of list) {
+        if (got || tried.has(t)) continue;
+        tried.add(t);
+        const page = wikitext(t);
+        if (page && (/\{\{\s*loot\s*\|/i.test(page.text) || /==\s*Loot\s*==/i.test(page.text))) got = fromPage(key, raid, page);
+      }
+    };
+    tryPages(raid.pages);
+    if (!got && raid.softres) {
+      if (!softres) softres = softresFetch();
+      if (softres[raid.softres]) got = softresList(raid.name, softres[raid.softres], forever);
+      if (got) {
+        const gone = (old[key] && old[key].source === got.source ? old[key].ids : []).filter((id) => !got.ids.includes(id));
+        for (const id of gone) got.problems.push(`${raid.name}: ${old[key].names[id] || id} (${id}) is no longer on softres.it's list`);
+      }
+    }
+    if (!got) {
+      const rest = (raid.fallback || []).slice();
+      if (raid.search) { const t = searchTitle(raid.search); if (t) rest.push(t); }
+      tryPages(rest);
     }
     // Never swap a list for nothing: no page with items keeps the old list.
     if (!got) {
@@ -471,10 +609,11 @@ function strip(s) { return s.replace(/^-- Generated .*$/m, "").replace(/^-- Fore
 function render(result, build) {
   const L = [];
   L.push("-- Raid loot lists for Reserve+ (v0.9.0). GENERATED by tools/loot.js: don't edit by hand.");
-  L.push("-- Generated " + new Date().toISOString().slice(0, 10) + " from warcraft.wiki.gg (CC BY-SA; facts only: which items, their IDs).");
+  L.push("-- Generated " + new Date().toISOString().slice(0, 10) + " from warcraft.wiki.gg (CC BY-SA; facts only: which items, their IDs)");
+  L.push("-- and softres.it (Forever's new raids; used with its owner's permission, 10 Dec 2026).");
   L.push("-- Forever item data: wago.tools build " + build + ".");
   L.push("--");
-  L.push("-- status: \"forever\" = the wiki's page for Forever; \"classic\" = the original game's");
+  L.push("-- status: \"forever\" = a list for Forever (the wiki's page or softres.it); \"classic\" = the original game's");
   L.push("-- loot (Forever may change it); \"todo\" = no loot page yet. Every item is");
   L.push("-- marked whether Forever's own item data holds it yet: raid loot is often");
   L.push("-- held back until the raid opens. The addon also learns every item that");
@@ -502,9 +641,9 @@ function render(result, build) {
   L.push("");
   L.push("-- What each listed item looks like (v0.14.1), so the Loot page can show");
   L.push("-- items the game can't name yet: name, q = quality (0 poor .. 5");
-  L.push("-- legendary), icon (a file in Interface\\Icons), slot and type, from the");
-  L.push("-- item's wiki tooltip; f = Forever's own data has the item (its name and");
-  L.push("-- quality are used then).");
+  L.push("-- legendary), icon (a file in Interface\\Icons, or the game's file ID as a");
+  L.push("-- number), slot and type, from the item's wiki tooltip or Forever's Item");
+  L.push("-- table; f = Forever's own data has the item (its name and quality are used then).");
   L.push("SK.Data.LOOT_ITEMS = {");
   const seen = new Set();
   for (const key of Object.keys(RAIDS)) {
@@ -529,4 +668,4 @@ function render(result, build) {
 
 if (require.main === module) main();
 
-module.exports = { resolveItem, resolveItems, sameNames, namesIndex, normName, itemTitles, itemTips, pickIDs };
+module.exports = { resolveItem, resolveItems, sameNames, namesIndex, normName, itemTitles, itemTips, pickIDs, softresInstances, softresList, itemTable, sameSlot, typeOf };

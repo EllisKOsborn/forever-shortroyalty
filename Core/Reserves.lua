@@ -360,7 +360,11 @@ function R.ItemLook(id)
 		if look.q == nil then look.q = data.q end
 		-- The game's icon for an item it doesn't know is a question mark: use
 		-- the listed one unless the game knows the item.
-		if (not name or not look.icon) and data.icon then look.icon = R.ICON_PATH .. data.icon end
+		-- v0.18.22: a number is the game's own file ID (from Forever's Item
+		-- table, for softres.it's lists), used as it is.
+		if (not name or not look.icon) and data.icon then
+			look.icon = type(data.icon) == "number" and data.icon or R.ICON_PATH .. data.icon
+		end
 	end
 	return look
 end

@@ -83,3 +83,68 @@ test("links the page marks (quest) aren't reservable", () => {
   console.log = log;
   assert.deepStrictEqual(t, ["Onyxia", "Deathbringer"]);
 });
+
+// v0.18.22: softres.it's lists, checked against Forever's Item table.
+const { softresInstances, softresList, itemTable, sameSlot, typeOf } = require("./loot.js");
+
+test("softres.it: the raid page's instances, facts only", () => {
+  const page = { component: "Raid", props: { raid: { reserves: [{ name: "Someone", item: 1 }], instances: [
+    { name: "Hyjal Summit", items: [
+      { id: 278209, name: "Bandalar's Grasp", quality: "Epic", slot: "One-Hand", from: "Bandalar", tags: [] },
+      { id: "x", name: "bad" }, { id: 5, name: 7 },
+    ] },
+  ] } } };
+  const attr = JSON.stringify(page).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+  const got = softresInstances(`<div id="app" data-page="${attr}"></div>`);
+  assert.deepStrictEqual(Object.keys(got), ["Hyjal Summit"]);
+  assert.deepStrictEqual(got["Hyjal Summit"], [{ id: 278209, name: "Bandalar's Grasp", quality: "Epic", slot: "One-Hand", from: "Bandalar" }]);
+  assert.deepStrictEqual(softresInstances("<html>no app</html>"), {});
+  assert.deepStrictEqual(softresInstances('<div data-page="{broken"></div>'), {});
+});
+
+test("softres.it: Forever's Item table CSV", () => {
+  const t = itemTable("ID,ClassID,SubclassID,Material,InventoryType,SheatheType,ItemPetFoodID,Sound_override_subclassID,IconFileDataID\n278209,2,13,1,13,7,0,-1,7957629\n278607,4,2,8,3,0,0,-1,0\n");
+  assert.deepStrictEqual(t[278209], { inv: 13, cls: 2, sub: 13, icon: 7957629 });
+  assert.deepStrictEqual(t[278607], { inv: 3, cls: 4, sub: 2, icon: 0 });
+  assert.strictEqual(typeOf(t[278209]), "Fist Weapon");
+  assert.strictEqual(typeOf(t[278607]), "Leather");
+  assert.strictEqual(typeOf({ cls: 15, sub: 0 }), undefined);
+  assert.ok(sameSlot("Shield", 14) && sameSlot("Head", 0) && sameSlot("Head", 1));
+  assert.ok(!sameSlot("Feet", 1));
+});
+
+test("softres.it: every ID checked against Forever's data", () => {
+  const forever = {
+    names: { 17068: "Deathbringer", 99: "Something Else" },
+    quality: { 17068: 4 },
+    items: {
+      278209: { inv: 13, cls: 2, sub: 13, icon: 7957629 },
+      278607: { inv: 3, cls: 4, sub: 2, icon: 0 },
+      17068: { inv: 13, cls: 2, sub: 0, icon: 132400 },
+      99: { inv: 1, cls: 4, sub: 1, icon: 1 },
+      17966: { inv: 18, cls: 1, sub: 0, icon: 133655 },
+    },
+  };
+  const r = softresList("Hyjal Summit", [
+    { id: 278209, name: "Bandalar's Grasp", quality: "Epic", slot: "One-Hand" },
+    { id: 278209, name: "Bandalar's Grasp", quality: "Epic", slot: "One-Hand" }, // twice: once
+    { id: 278607, name: "Auroral Epaulets", quality: "Epic", slot: "Feet" }, // slot disagrees: kept, reported
+    { id: 17068, name: "Deathbringer", quality: "Rare", slot: "One-Hand" }, // Forever's quality wins
+    { id: 99, name: "Wrong Item", quality: "Epic", slot: "Head" }, // Forever names it otherwise: left out
+    { id: 424242, name: "Mystery", quality: "Epic", slot: "Head" }, // not in Forever's data: kept, reported
+    { id: 17966, name: "Onyxia Hide Backpack", quality: "Uncommon", slot: "Bag" },
+  ], forever);
+  assert.deepStrictEqual(r.ids, [278209, 278607, 17068, 424242, 17966]);
+  assert.strictEqual(r.status, "forever");
+  assert.strictEqual(r.source, "softres.it");
+  assert.deepStrictEqual(r.looks[278209], { name: "Bandalar's Grasp", q: 4, icon: 7957629, slot: "One-Hand", type: "Fist Weapon" });
+  assert.deepStrictEqual(r.looks[278607], { name: "Auroral Epaulets", q: 4, slot: "Shoulder", type: "Leather" }); // no icon file: none
+  assert.deepStrictEqual(r.looks[17068], { name: "Deathbringer", q: 4, icon: 132400, slot: "One-Hand", type: "Axe", f: true });
+  assert.deepStrictEqual(r.looks[17966], { name: "Onyxia Hide Backpack", q: 2, icon: 133655, type: "Bag" });
+  assert.deepStrictEqual(r.inForever, { 17068: true });
+  assert.strictEqual(r.problems.length, 3);
+  assert.ok(r.problems.some((p) => /Auroral Epaulets.*says Feet.*Shoulder/.test(p)));
+  assert.ok(r.problems.some((p) => /Wrong Item.*Something Else.*left out/.test(p)));
+  assert.ok(r.problems.some((p) => /Mystery.*isn't in Forever's item data/.test(p)));
+  assert.strictEqual(softresList("Hyjal Summit", [], forever), null);
+});

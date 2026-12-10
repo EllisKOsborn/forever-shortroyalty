@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.18.22 (not released yet): loot lists for the new raids
+
+- **Barrow Deeps, Hyjal Summit and Onyxia have full loot lists** (owner,
+  10 Dec: "softres.it has been updated with the new loot from Forever
+  raids"; softres.it's owner gave permission). `tools/loot.js` reads
+  softres.it's lists for raids with no Forever page on the wiki: Hyjal
+  169 items, Barrow Deeps 64, Onyxia 27 (Forever's Onyxia, with its new
+  items, replaces the original game's list). Every ID is checked against
+  Forever's own Item table (it must be there, with the same slot) and its
+  item names where Forever shows them; anything that doesn't fit is
+  reported like the wiki's problems. The Loot lists job does this every
+  2 hours, so softres.it's later additions arrive by themselves.
+- Items the game can't show yet get their **real icon** (the game's own
+  file ID from Forever's Item table) and their armour or weapon type.
+- With lists known, the reserve pop-up comes back for mandatory Barrow
+  Deeps and Hyjal raids (once a day, at your first login).
+
 ## v0.18.21 (10 Dec 2026): mandatory and voluntary raids
 
 - **Mandatory or voluntary raids** (owner, 10 Dec: "The warnings about

@@ -3,7 +3,10 @@
 -- raid loot back until the raid opens: the page showed "item 17068").
 local H = require("tests.helpers.load")
 
-local STORMRAGE, BACKPACK, UNKNOWN = 16900, 17966, 290001
+-- v0.18.22: Eye of Rend left Onyxia's list (Forever drops Corrupted
+-- Helm tokens); Eye of Rend (UBRS, from the wiki) shows the same thing.
+local STORMRAGE, BACKPACK, UNKNOWN = 12587, 17966, 290001
+local BANDALAR = 278209 -- Hyjal, from softres.it: icon = the game's file ID
 
 local function setup()
 	local SK, W = H.load()
@@ -29,7 +32,12 @@ describe("v0.14.1 item looks in Data/Loot.lua", function()
 				assert.is_string(info.name)
 				assert.is_nil(info.name:find("[|%c]"), "name with a chat code: " .. id)
 				assert.is_true(info.q == nil or (info.q >= 0 and info.q <= 7))
-				if info.icon then assert.truthy(info.icon:match("^[a-z0-9_%-]+$"), "odd icon for " .. id) end
+				-- v0.18.22: a number is the game's own icon file ID (softres.it lists).
+				if type(info.icon) == "number" then
+					assert.is_true(info.icon > 0 and info.icon == math.floor(info.icon), "odd icon for " .. id)
+				elseif info.icon then
+					assert.truthy(info.icon:match("^[a-z0-9_%-]+$"), "odd icon for " .. id)
+				end
 				for _, k in ipairs({ "slot", "type" }) do
 					if info[k] then assert.is_nil(info[k]:find("[|%c]")) end
 				end
@@ -44,11 +52,22 @@ describe("v0.14.1 Reserves.ItemLook", function()
 	it("uses the list's look while the game can't name the item", function()
 		local SK = setup()
 		local look = SK.Reserves.ItemLook(STORMRAGE)
-		assert.equal("Stormrage Cover", look.name)
-		assert.equal(4, look.q)
-		assert.equal("Interface\\Icons\\inv_helmet_09", look.icon)
+		assert.equal("Eye of Rend", look.name)
+		assert.equal(3, look.q)
+		assert.equal("Interface\\Icons\\inv_helmet_46", look.icon)
 		assert.equal("Head, Leather", SK.Reserves.SlotText(look))
 		assert.is_true(look.listed)
+	end)
+
+	it("v0.18.22: a listed file ID is the icon as it is (no Interface\\Icons path)", function()
+		local SK = setup()
+		local look = SK.Reserves.ItemLook(BANDALAR)
+		assert.equal("Bandalar's Grasp", look.name)
+		assert.equal(4, look.q)
+		assert.equal(7957629, look.icon)
+		assert.equal("One-Hand Fist Weapon", SK.Reserves.SlotText(look))
+		H.loadUI(SK)
+		assert.truthy(SK.LootTab.ItemText(BANDALAR):find("|T7957629:", 1, true))
 	end)
 
 	it("the game's own name, quality and icon win once it knows the item", function()
@@ -92,13 +111,13 @@ describe("v0.14.1 the Loot page", function()
 
 	it("item text: icon, quality colour and name; 'item N' only when nothing knows it", function()
 		local text = LT.ItemText(STORMRAGE)
-		assert.truthy(text:find("Stormrage Cover", 1, true))
-		assert.truthy(text:find("|TInterface\\Icons\\inv_helmet_09:", 1, true))
+		assert.truthy(text:find("Eye of Rend", 1, true))
+		assert.truthy(text:find("|TInterface\\Icons\\inv_helmet_46:", 1, true))
 		assert.truthy(text:find("|c", 1, true))
 		assert.is_nil(LT.ItemText(STORMRAGE, true):find("|T", 1, true))
-		assert.equal("Stormrage Cover", LT.ItemName(STORMRAGE))
+		assert.equal("Eye of Rend", LT.ItemName(STORMRAGE))
 		assert.equal("item " .. UNKNOWN, LT.ItemName(UNKNOWN))
-		assert.equal("Stormrage Cover ×2, Deathbringer", LT.PicksText({ STORMRAGE, STORMRAGE, 17068 }, LT.ItemName))
+		assert.equal("Eye of Rend ×2, Deathbringer", LT.PicksText({ STORMRAGE, STORMRAGE, 17068 }, LT.ItemName))
 	end)
 
 	it("the Reserves list is in name order, with no 'item N' rows, and rows have tooltips", function()

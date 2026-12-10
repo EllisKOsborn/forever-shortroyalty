@@ -32,17 +32,33 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
-- **softres.it (10 Dec, owner: "softres.it has been updated with the new
-  loot from Forever raids"): NOT used.** Its raid page carries full lists
-  (Hyjal 158, Barrow 64, Onyxia 27 items, with boss names), but its Terms of
-  Service forbid copying the materials, public display and mirroring, so it
-  gets the Wowhead treatment: never copy, scrape or fetch it into the repo
-  or the addon. Downloaded copies were deleted. Checked in passing: every
-  ID on those lists exists in Forever's own wago `Item` table (build
-  1.60.1.71346, InventoryType matches the slot); `ItemSparse` names only 26
-  of them (raid loot held back). Offered the owner: ask softres.it for
-  permission (then import, checked against Forever's Item table), or let
-  drops and Paste a list fill the lists.
+- **v0.18.22 (not released; owner, 10 Dec: "softres.it has been updated
+  with the new loot from Forever raids", then: softres.it's owner "already
+  said yes" (a friend's guild)): loot lists from softres.it.** Its Terms of
+  Service otherwise forbid copying, so this is by **permission only**; no
+  other use of the site. `tools/loot.js`: RAIDS `softres` (raid name on the
+  site) and `fallback` pages; order = wiki Forever `pages` → softres.it →
+  `fallback` (Classic / TBC Hyjal) → search. `SOFTRES` = public raid page
+  `softres.it/raid/mbk5VMEe` (env `SOFTRES_RAID`), one request per run,
+  pure `softresInstances(html)` (Inertia `data-page` →
+  `props.raid.instances[].items` {id, name, quality, slot, from}; reserves
+  never read; the HTML file is deleted after reading). `foreverItems()`
+  also reads wago's **Item** table (`itemTable`: InventoryType, ClassID,
+  SubclassID, IconFileDataID; it holds items ItemSparse holds back). Pure
+  `softresList(raidName, items, forever)`: ItemSparse name differs → left
+  out + problem; not in Item → kept + problem; slot ≠ InventoryType
+  (`sameSlot`, Shield = Off Hand) → kept + problem; look = name, q, icon =
+  **file ID number**, slot from `INV_SLOT`, type `typeOf` (enums from
+  ItemConstantsDocumentation.lua), status "forever", source "softres.it".
+  `R.ItemLook`: a number icon is used as is. Lists 10 Dec (build
+  1.60.1.71346): Hyjal 169, Barrow 64, Ony 27 (Forever's: Corrupted Helm
+  tokens etc.; Stormrage Cover and other Classic T2 helms gone), 0 problems;
+  223 of 343 looks have an icon (new items with IconFileDataID 0 have none).
+  PublishBundled now takes 3 logins (MAX_PASTE 150). Reserve pop-ups return
+  for mandatory Barrow/Hyjal raids. Tests `tools/loot.test.js` (softres),
+  older specs blank `SK.Data.LOOT.barrow/hyjal.items` where they need an
+  empty raid; v0141 uses Eye of Rend (12587) and Bandalar's Grasp (278209).
+  TESTING 190. Unverified in game: numeric icons (`|T<fileID>:…|t`).
 - **v0.18.21 (released 10 Dec on `main`, owner: "push"; owner, 10 Dec: "The warnings about signing
   etc are a bit much … only the mandatory weekly raids get those pop-ups
   and everything else just shows voluntary, come if you want"):** event

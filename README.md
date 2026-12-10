@@ -246,10 +246,11 @@ reserve the same trinket for months and nobody new can take it from you.
 - **Points → Everyone → Change points:** add or take points with a reason (a penalty can go below 0), or **move** points to another character and item (someone asked to main an alt). Right-click a change in the History to undo it.
 - **Rules:** reserves per player for each raid, the bonus per night, adding items to a raid's loot list (one item, or since v0.18.3 **Paste a list**: item addresses such as `wowhead.com/forever/item=12345`, item links or IDs, many at once; everyone's addon gets the list from the History, no update needed), and **Rolling** (v0.17.0): the roll timer (10 seconds to start), and whether chat lines are sent on the button press or typed into the chat box for you to press Enter.
 
-**Loot lists fill themselves in**, from three places:
+**Loot lists fill themselves in**, from four places:
 1. **The game's Encounter Journal**, if Forever turns it on for its raids: every player's addon reads the loot from it. `/sr debug` says whether it's on.
-2. **warcraft.wiki.gg**: `tools/loot.js` reads each raid's loot page, finds the item IDs and checks them against Forever's own item data. It also saves each item's name, quality, icon and slot from the item's wiki tooltip (Forever's own name and quality win once its data has the item). A GitHub job reruns it **every 2 hours** and, when a list changed, **releases a new version by itself** (v0.18.3). An officer's addon on that version then shares the new items with everyone through the History, so players on an older version get them too; nobody pastes anything. Every item's ID must be confirmed by its name (v0.18.4: Forever's item data or the item's own wiki tooltip), because wiki links are sometimes wrong; anything it can't confirm opens a GitHub issue rather than being dropped. Onyxia's list comes from the original game for now, and so does Upper Blackrock Spire's (v0.18.3, from the instance page's loot table); Barrow Deeps and Hyjal Summit have no loot page yet.
-3. **Drops:** the officer's addon adds every rare or better item it sees in a loot window, for everyone (in a raid group or, since v0.18.3, a party).
+2. **warcraft.wiki.gg**: `tools/loot.js` reads each raid's loot page, finds the item IDs and checks them against Forever's own item data. It also saves each item's name, quality, icon and slot from the item's wiki tooltip (Forever's own name and quality win once its data has the item). A GitHub job reruns it **every 2 hours** and, when a list changed, **releases a new version by itself** (v0.18.3). An officer's addon on that version then shares the new items with everyone through the History, so players on an older version get them too; nobody pastes anything. Every item's ID must be confirmed by its name (v0.18.4: Forever's item data or the item's own wiki tooltip), because wiki links are sometimes wrong; anything it can't confirm opens a GitHub issue rather than being dropped. Upper Blackrock Spire's list comes from the original game for now (v0.18.3, from the instance page's loot table).
+3. **[softres.it](https://softres.it)** (v0.18.22, used with its owner's permission): the full lists for Forever's new raids, **Barrow Deeps** and **Hyjal Summit**, and Forever's **Onyxia** (with its new items, such as the Corrupted Helms), until the wiki has pages for them. The same job reads them, and every item must exist in Forever's own item data with the same slot (and the same name, where Forever's data shows it). Items the game can't show yet get their real icon from Forever's data.
+4. **Drops:** the officer's addon adds every rare or better item it sees in a loot window, for everyone (in a raid group or, since v0.18.3, a party).
 
 <p align="center"><img src="docs/images/loot-night-handout.png" alt="Hand out: disenchanter, loot rules, items still to hand out" width="100%"></p>
 
@@ -735,6 +736,8 @@ Reserve+ (v0.9.0) follows the guild's TBC loot rules, which used
 Kerath Raidcheck and Gargul (features only, no code; v0.17.0's roll-outs
 follow the officers' description of how they used Gargul); Onyxia's item IDs
 were checked on [warcraft.wiki.gg](https://warcraft.wiki.gg/wiki/Onyxia%27s_Lair_loot_(Classic)).
+The loot lists for Barrow Deeps, Hyjal Summit and Forever's Onyxia (v0.18.22)
+come from [softres.it](https://softres.it), with its owner's permission.
 
 Libraries: Ace3 (AceComm, CallbackHandler, LibStub, ChatThrottleLib),
 [LibSerialize](https://github.com/rossnichols/LibSerialize) by Ross Nichols,

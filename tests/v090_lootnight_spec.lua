@@ -37,7 +37,7 @@ describe("v0.9.0 loot lists", function()
 		local R = SK.Reserves
 		local list = R.LootList(R:State(), "ony")
 		assert.is_true(#list >= 18)
-		assert.is_nil(SK.Data.LOOT.barrow.items[1]) -- new raid: nothing published yet
+		SK.Data.LOOT.barrow.items = {} -- v0.18.22: a raid with no bundled list (as before softres.it's came)
 		assert.is_truthy(R:AddLoot("barrow", NEW_ITEM))
 		local b, added = R.LootList(R:State(), "barrow")
 		assert.same({ NEW_ITEM }, b)
@@ -343,6 +343,7 @@ describe("v0.9.0 the Loot page", function()
 		assert.is_true(#rows >= 2)
 		SK.DB.settings.lootView = "rules"
 		LT:Refresh()
+		SK.Data.LOOT.barrow.items = {} -- v0.18.22: as before softres.it's list came
 		LT.lootRaid, LT.lootText = "barrow", tostring(NEW_ITEM)
 		LT:AddLootItem()
 		assert.same({ NEW_ITEM }, (R.LootList(R:State(), "barrow")))
@@ -397,6 +398,7 @@ describe("v0.9.0 loot lists without typing (journal, wiki data, drops)", functio
 
 	it("reads a raid's loot from the game's Encounter Journal when Forever turns it on", function()
 		local SK = setup()
+		SK.Data.LOOT.barrow.items = {} -- v0.18.22: the journal alone (softres.it's list aside)
 		journal(false)
 		SK.Reserves:ReadJournal()
 		local list = SK.Reserves.LootList(SK.Reserves:State(), "barrow")
@@ -406,6 +408,7 @@ describe("v0.9.0 loot lists without typing (journal, wiki data, drops)", functio
 
 	it("does nothing when the game turns the journal off, or it isn't there", function()
 		local SK = setup()
+		SK.Data.LOOT.barrow.items = {} -- v0.18.22: as before softres.it's list came
 		journal(true)
 		SK.Reserves:ReadJournal()
 		assert.same({}, (SK.Reserves.LootList(SK.Reserves:State(), "barrow")))
@@ -417,10 +420,18 @@ describe("v0.9.0 loot lists without typing (journal, wiki data, drops)", functio
 	it("the bundled list comes from tools/loot.js (wiki + Forever's item data)", function()
 		local SK = setup()
 		local ony = SK.Data.LOOT.ony
-		assert.equal("Onyxia's Lair loot (Classic)", ony.source)
+		-- v0.18.22: Forever's Onyxia list from softres.it (was the wiki's Classic page).
+		assert.equal("softres.it", ony.source)
+		assert.equal("forever", ony.status)
 		local set = {}
 		for _, i in ipairs(ony.items) do set[i] = true end
 		assert.is_true(set[17068] and set[17064] and set[18423] and true) -- Deathbringer, Shard of the Scale, Head of Onyxia
+		assert.is_true(set[279033]) -- Corrupted Helm of the Harbinger: new in Forever
+		assert.is_nil(set[16900]) -- Stormrage Cover: not in Forever's Onyxia
+		for _, key in ipairs({ "barrow", "hyjal" }) do
+			assert.equal("forever", SK.Data.LOOT[key].status)
+			assert.is_true(#SK.Data.LOOT[key].items >= 50)
+		end
 		assert.is_nil(set[228759]) -- not the Season of Discovery copy
 		assert.is_nil(set[21108])  -- not the quest book
 	end)
@@ -568,7 +579,8 @@ describe("v0.9.1 reserve reminders", function()
 		local SK, W = setup()
 		H.loadUI(SK)
 		SK.DB.settings.reduceMotion = true
-		local ev = raidAt(SK, W, 2, "y", "hyjal") -- no loot list in Data/Loot.lua yet
+		SK.Data.LOOT.hyjal.items = {} -- v0.18.22: Hyjal has softres.it's list now; as before it came
+		local ev = raidAt(SK, W, 2, "y", "hyjal")
 		local Rem = SK.ReserveReminder
 		local raids = Rem.Raids(W.now, ME)
 		assert.equal(1, #raids)

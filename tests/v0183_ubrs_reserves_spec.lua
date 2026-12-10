@@ -280,6 +280,7 @@ describe("v0.18.3 pasting a loot list", function()
 		SK.DB.settings.lootView = "rules"
 		SK.MainFrame:Open("loot")
 		local LT = SK.LootTab
+		SK.Data.LOOT.barrow.items = {} -- v0.18.22: as before softres.it's list came
 		LT.lootRaid = "barrow"
 		LT:PasteLootList()
 		assert.truthy(SK.DebugWindow.asking)
@@ -322,8 +323,12 @@ describe("v0.18.3 an officer's addon shares its bundled loot lists", function()
 	it("an officer's game shares them once; a member's never; a player on an older list can reserve them", function()
 		local SK, W = setup()
 		local R = SK.Reserves
-		local n = R:PublishBundled()
-		assert.is_true(n >= 80) -- Onyxia + UBRS
+		-- v0.18.22: Barrow, Hyjal and Onyxia from softres.it + UBRS = over
+		-- MAX_PASTE, so it takes more than one go (one per login in game).
+		local n, total = R:PublishBundled(), 0
+		assert.equal(R.MAX_PASTE, n)
+		while n > 0 do total = total + n; n = R:PublishBundled() end
+		assert.is_true(total >= 300)
 		assert.equal(0, R:PublishBundled()) -- nothing left to share
 		-- Kept out of the History list, found by a search.
 		H.loadUI(SK)
@@ -339,7 +344,7 @@ describe("v0.18.3 an officer's addon shares its bundled loot lists", function()
 		for _ = 1, 10 do SK.Sync:Flush() end
 		local entries = {}
 		for _, s in ipairs(sent) do if s.msg.t == "LE" then for _, e in ipairs(s.msg.l) do entries[#entries + 1] = e end end end
-		assert.equal(n, #entries)
+		assert.equal(total, #entries)
 		assert.equal(R.AUTO_REASON, entries[1].r)
 		assert.is_true((R.ValidEntry(entries[1], W.now)))
 		-- A member's game: nothing.

@@ -1,5 +1,6 @@
-# Reserve+ loot lists: rebuild Data/Loot.lua from warcraft.wiki.gg and
-# Forever's item data (tools/loot.js) and commit it to main if a list
+# Reserve+ loot lists: rebuild Data/Loot.lua from warcraft.wiki.gg,
+# softres.it (v0.18.22, Forever's new raids, with its owner's permission)
+# and Forever's item data (tools/loot.js) and commit it to main if a list
 # changed (a new loot page, new items).
 # v0.18.3 (owner, 7 Dec: "You need to find a way of automating this."):
 # every 2 hours (was daily), and a change is RELEASED by itself:
@@ -31,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Rebuild Data/Loot.lua (warcraft.wiki.gg + Forever's item data)
+      - name: Rebuild Data/Loot.lua (warcraft.wiki.gg + softres.it + Forever's item data)
         env:
           LOOT_PROBLEMS: ${{ runner.temp }}/loot-problems.md
         run: |
