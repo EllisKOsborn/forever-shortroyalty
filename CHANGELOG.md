@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.21 (not released yet): mandatory and voluntary raids
+## v0.18.21 (10 Dec 2026): mandatory and voluntary raids
 
 - **Mandatory or voluntary raids** (owner, 10 Dec: "The warnings about
   signing etc are a bit much … only the mandatory weekly raids get those
