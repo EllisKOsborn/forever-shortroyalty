@@ -529,6 +529,11 @@ function Commands.ReserveLines()
 	local take = SK.Handout.take
 	add("Take all to my bags (v0.18.11): pressed %d, handed to the game %d, refused %d, stayed in the loot window %d (last: %s)",
 		take.presses, take.taken, take.refused, take.stayed, tostring(take.last or "none"))
+	-- v0.18.25: the last master-loot popup and why each entry was or wasn't in it.
+	local pop, last = Compat.lootMenu or {}, SK.LootNight.menuLast
+	add("Master-loot popup (v0.18.25): opened %d times this session%s; item link: %s; Roll entry: %s; Take all: %s",
+		pop.opened or 0, pop.at and (", last at " .. date("%H:%M", pop.at)) or "", tostring(pop.link or "-"),
+		tostring(last and last.roll or "-"), tostring(last and last.take or "-"))
 	local hc = SK.Handout.chat
 	add("\"I gave …\" lines (v0.18.12): posted %d, not posted %d; \"I tried to trade you\" whispers %d",
 		hc.gave, hc.gaveFailed, hc.tried)
@@ -586,6 +591,7 @@ local HELP = {
 	"/sr loot - Reserve+: reserve items, your points, loot nights",
 	"/sr lm - the loot window: roll out, award and hand out loot (officers)",
 	"/sr loot off - turn every loot helper off on your game (/sr loot on turns it back on)",
+	"/sr takeall - master looter: every item in the open loot window to your bags",
 	"/sr rollbar - show the roll window to drag where you want it",
 }
 Commands.HELP = HELP
@@ -627,6 +633,8 @@ function Commands.Run(msg)
 		end
 	elseif cmd == "rollbar" then
 		SK.RollBar:Sample()
+	elseif cmd == "takeall" then
+		SK.Handout:TakeAll()
 	elseif cmd == "lm" or cmd == "lootwindow" then
 		SK.LootWindow:Toggle()
 	elseif not (cmd == "officer" and Commands.Officer()) then

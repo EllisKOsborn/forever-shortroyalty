@@ -386,7 +386,8 @@ describe("v0.18.11 Take all to my bags", function()
 
 	it("pure: last slot first", function()
 		local HO = setup().Handout
-		assert.same({ { slot = 3, itemID = 7 }, { slot = 1, itemID = 5 } },
+		-- v0.18.25: a slot whose link can't be read is taken too (by slot).
+		assert.same({ { slot = 3, itemID = 7 }, { slot = 2 }, { slot = 1, itemID = 5 } },
 			HO.TakeAllPlan({ { slot = 1, itemID = 5 }, { slot = 3, itemID = 7 }, { slot = 2 } }))
 	end)
 

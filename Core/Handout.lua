@@ -439,7 +439,7 @@ end
 function HO.TakeAllPlan(items)
 	local out = {}
 	for _, it in ipairs(items or {}) do
-		if it.itemID and it.slot then out[#out + 1] = { slot = it.slot, itemID = it.itemID } end
+		if it.slot then out[#out + 1] = { slot = it.slot, itemID = it.itemID } end
 	end
 	table.sort(out, function(a, b) return a.slot > b.slot end)
 	return out
@@ -465,7 +465,12 @@ function HO:TakeAll()
 	if me and not Board.OfficerView() and Board.CanLead(me) then
 		SK.DB.officer[me] = true -- Loot night and the trade timers need them
 	end
-	local plan = HO.TakeAllPlan(Compat.LootItems())
+	local plan = HO.TakeAllPlan(Compat.LootItems(true))
+	if #plan == 0 then
+		t.last = "no items in the loot window"
+		SK:Print("Take all: open the boss's loot window first (there's nothing in it to take).")
+		return 0
+	end
 	local taken, refused, notMe = 0, 0, 0
 	for _, p in ipairs(plan) do
 		local c = HO.MatchCandidate(Compat.MasterLootCandidates(p.slot), myName())
@@ -490,7 +495,7 @@ function HO:TakeAll()
 	-- pcall succeeding doesn't prove the game did it: look again.
 	local before = #plan
 	SK.After(HO.TAKE_CHECK, function()
-		local left = #Compat.LootItems()
+		local left = #Compat.LootItems(true)
 		if left > 0 and left >= before then
 			t.stayed = t.stayed + 1
 			t.last = "items stayed in the loot window"

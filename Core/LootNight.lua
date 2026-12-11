@@ -515,21 +515,43 @@ function LN.MenuEntry(isLead, tonight, rolling)
 			"(Request Roll is the game's own Need/Greed roll: it ignores reserves and points.) Hand the item out with Assign Loot after." }
 end
 
+-- v0.18.25: why each entry was or wasn't in the last popup (/sr debug).
+LN.menuLast = nil
+
 function LN:OnLogin()
 	Compat.OnItemAltClick(function(itemID) LN:AltClick(itemID, true) end)
 	Compat.OnMasterLootMenu(function(add, itemID)
-		if not R.IsItem(itemID) or not SK.LootMaster.On() or Compat.GroupState() ~= "raid" then return end
-		local now = Compat.Now()
-		local ev = LN.Tonight(Board:Get(), now)
-		local night = ev and LN:Night(ev.id, false)
-		local e = LN.MenuEntry(Board.IsLeadSelf(), ev, night ~= nil and LN.TimeLeft(night, now) ~= nil)
-		if e then add(e.text, function() SK.LootTab:RollFromMenu(itemID) end, e.title, e.tip, e.disabled) end
-		-- v0.18.11: everything in the loot window to my bags, rolled out later.
-		if Board.IsLeadSelf() then
-			add(LN.TAKE_TEXT, function() SK.Handout:TakeAll() end, "Every item to your bags",
-				"Assigns everything in this loot window to you. Roll them out later from your bags (Alt-click), " ..
-				"then trade them before their trade time runs out: the trade timers show who each is for.")
+		local seen = { at = Compat.Now() }
+		LN.menuLast = seen
+		-- The game only opens this popup for the master looter, so being here
+		-- is the check. v0.18.25 (owner, 11 Dec, raid night: "Take all" was
+		-- missing): Take all no longer needs an officer rank, a raid (not a
+		-- party) or an item link we can read; only the Loot master switch.
+		if not SK.LootMaster.On() then
+			seen.roll, seen.take = "Loot master tools off or Loot off", "Loot master tools off or Loot off"
+			return
 		end
+		if not R.IsItem(itemID) then
+			seen.roll = "the item's link couldn't be read"
+		elseif Compat.GroupState() ~= "raid" then
+			seen.roll = "not in a raid group"
+		else
+			local now = Compat.Now()
+			local ev = LN.Tonight(Board:Get(), now)
+			local night = ev and LN:Night(ev.id, false)
+			local e = LN.MenuEntry(Board.IsLeadSelf(), ev, night ~= nil and LN.TimeLeft(night, now) ~= nil)
+			if e then
+				add(e.text, function() SK.LootTab:RollFromMenu(itemID) end, e.title, e.tip, e.disabled)
+				seen.roll = e.disabled and ("greyed: " .. e.title) or "shown"
+			else
+				seen.roll = "not an officer or raid leader rank"
+			end
+		end
+		-- v0.18.11: everything in the loot window to my bags, rolled out later.
+		add(LN.TAKE_TEXT, function() SK.Handout:TakeAll() end, "Every item to your bags",
+			"Assigns everything in this loot window to you. Roll them out later from your bags (Alt-click), " ..
+			"then trade them before their trade time runs out: the trade timers show who each is for.")
+		seen.take = "shown"
 	end)
 end
 

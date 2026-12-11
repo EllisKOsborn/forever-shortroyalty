@@ -103,7 +103,7 @@ describe("v0.18.6 the game's master-loot popup", function()
 		assert.equal(0, #SK.errors)
 	end)
 
-	it("no raid tonight: greyed out with the reason; members see nothing", function()
+	it("no raid tonight: greyed out with the reason; a member master looting gets only Take all", function()
 		local SK, W = setup()
 		W.raid = { { name = "Pip", guid = ME }, { name = "Cat Nip", guid = CAT } }
 		local m = fakeMenu()
@@ -114,9 +114,16 @@ describe("v0.18.6 the game's master-loot popup", function()
 		W2.raid = { { name = "Pip", guid = ME }, { name = "Cat Nip", guid = CAT } }
 		m = fakeMenu()
 		SK2.LootNight:OnLogin()
-		assert.same({}, m.open(LINK))
-		-- No item link (money, a secret value): nothing added, no error.
-		assert.same({}, m.open(nil))
+		-- v0.18.25: the popup only opens for the master looter, so Take all
+		-- shows for any rank; the roll entry stays officers only.
+		items = m.open(LINK)
+		assert.equal(2, #items)
+		assert.equal("Take all to my bags", items[2].text)
+		assert.equal("not an officer or raid leader rank", SK2.LootNight.menuLast.roll)
+		-- No item link (money, a secret value): Take all still, no error.
+		items = m.open(nil)
+		assert.equal("Take all to my bags", items[2].text)
+		assert.equal("none", SK2.Compat.lootMenu.link)
 		assert.equal(0, #SK.errors + #SK2.errors)
 	end)
 

@@ -42,7 +42,7 @@ read_globals = {
 	"IsVeteranTrialAccount", "IsRestrictedAccount", "GameLimitedMode_IsActive", "InCombatLockdown", "UnitOnTaxi",
 	"IsInRaid", "GetRaidRosterInfo", "GetNumGroupMembers", "IsGuildLeader",
 	"SetRaidSubgroup", "SwapRaidSubgroup", "UnitIsGroupLeader", "UnitIsGroupAssistant", "InviteUnit", "ConvertToRaid",
-	"GetNumLootItems", "GetLootSlotLink", "GetLootSlotInfo", "RANDOM_ROLL_RESULT",
+	"GetNumLootItems", "GetLootSlotLink", "GetLootSlotInfo", "GetLootSlotType", "RANDOM_ROLL_RESULT",
 	"C_EncounterJournal", "EJ_GetCurrentTier", "EJ_GetInstanceByIndex", "EJ_GetNumLoot", "EJ_GetNumTiers",
 	"EJ_SelectInstance", "EJ_SelectTier", "GameRulesUtil",
 	"IsInInstance", "UnitGUID", "UnitFullName", "UnitName", "UnitClass", "UnitRace", "UnitLevel",

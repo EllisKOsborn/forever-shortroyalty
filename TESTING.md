@@ -806,3 +806,12 @@ addon read.
      link. Shift-click doesn't change your chosen item. Try one of the new
      Hyjal or Barrow Deeps items too: tell Claude whether it comes out as
      a link or as plain "[Name]" text.
+
+## v0.18.25 Take all is always there
+
+194. [ ] As master looter, click an item in a boss's loot window: the
+     popup has **Take all to my bags** (also in a party, and for a
+     character without an officer rank). Press it: everything goes to
+     your bags. The Loot master window shows **Take all** while the loot
+     window is open, and `/sr takeall` does the same. If the entry is
+     ever missing, send the `/sr debug` line "Master-loot popup".

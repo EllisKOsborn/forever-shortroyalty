@@ -221,8 +221,15 @@ function LW:Build()
 	f.owed = Theme.Text(f, "small", "dim")
 	f.owed:SetPoint("LEFT", f, "TOPLEFT", SP.m, -(y + S.controlSmall / 2))
 	f.hand = W.Button(f, "Hand out", nil, S.controlSmall, function() LW:FullView(true) end, "quiet")
-	f.hand:SetPoint("RIGHT", f, "TOPRIGHT", -SP.m, -(y + S.controlSmall / 2))
+	f.rowY = -(y + S.controlSmall / 2)
+	f.hand:SetPoint("RIGHT", f, "TOPRIGHT", -SP.m, f.rowY)
 	f.hand.tooltip = "What's still to hand out, the disenchanter and loot rules (Full view)."
+	-- v0.18.25 (owner, 11 Dec: "Take all" was missing from the game's popup
+	-- on raid night): the same thing here, while a loot window is open and
+	-- you're the master looter.
+	f.take = W.Button(f, "Take all", nil, S.controlSmall, function() SK.Handout:TakeAll() end, "quiet")
+	f.take:SetPoint("RIGHT", f.hand, "LEFT", -SP.s, 0)
+	f.take.tooltip = "Every item in the open loot window to your bags (master loot). Roll them out later with Alt-click."
 
 	self.frame = f
 	self:ApplyScale()
@@ -232,6 +239,9 @@ function LW:Build()
 		-- Closed by you (×, Esc, /sr lm): don't open it after the next reload.
 		if not LW.loggingOut then SK.DB.settings.lootWindowOpen = nil end
 	end)
+	SK:RegisterEvent("LOOT_OPENED", function() LW:Refresh() end)
+	SK:RegisterEvent("LOOT_CLOSED", function() LW:Refresh() end)
+	SK:RegisterEvent("LOOT_SLOT_CLEARED", function() LW:Refresh() end)
 	SK:RegisterEvent("UI_SCALE_CHANGED", function() LW:ApplyScale() end)
 	SK:RegisterEvent("DISPLAY_SIZE_CHANGED", function() LW:ApplyScale() end)
 	return f
@@ -293,7 +303,21 @@ function LW:Refresh()
 		or "Nothing to hand out")
 	f.owed:SetShown(lmOn)
 	f.hand:SetShown(lmOn and night ~= nil)
+	f.take:SetShown(LW.CanTake(lmOn, SK.Handout.Mode(Compat.MasterLoot()), #Compat.LootItems(true)))
+	if f.take:IsShown() and not f.hand:IsShown() then
+		f.take:ClearAllPoints()
+		f.take:SetPoint("RIGHT", f, "TOPRIGHT", -SP.m, f.rowY)
+	elseif f.take:IsShown() then
+		f.take:ClearAllPoints()
+		f.take:SetPoint("RIGHT", f.hand, "LEFT", -SP.s, 0)
+	end
 	W.ScanCutSoon(f, "loot window")
+end
+
+-- v0.18.25: the Take all button shows only with the Loot master switch
+-- on, master loot with me as the looter, and items in the loot window. Pure.
+function LW.CanTake(lmOn, mode, lootCount)
+	return lmOn and mode == "master" and (lootCount or 0) > 0 or false
 end
 
 -- The full Loot night on the Loot page (hand = straight to Hand out).

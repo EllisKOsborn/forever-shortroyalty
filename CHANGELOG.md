@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.18.25 (not released yet): Take all is always there
+
+- **Take all to my bags was missing** (owner, 11 Dec, after the first raid
+  night: "the 'loot everything to bags' was missing from the menu"). The
+  entry in the game's master-loot popup needed an officer rank, a raid
+  group, the Loot master switch and an item link Short Royalty could
+  read; if any one failed, it didn't show. The popup only opens for the
+  master looter, so now only the Loot master switch (and Loot off)
+  counts: any rank, raid or party, and an unreadable link no longer hides
+  it (those items are taken by their slot). "Roll with Short Royalty"
+  keeps its rules.
+- **Two more ways to do it:** a **Take all** button on the small Loot
+  master window (shown while you master loot an open loot window) and
+  `/sr takeall` (also works in a macro). An empty loot window now says so.
+- `/sr debug` has a **Master-loot popup** line: how often it opened, the
+  last time, whether the item link was readable, and why each entry was
+  or wasn't there. Which of the old checks hid it on raid night isn't
+  known; that line will tell next time.
+
 ## v0.18.24 (10 Dec 2026): filter reserves by kind, Shift-click links
 
 - **Filter reserves by kind** (owner, 10 Dec: "on the SR, maybe we need

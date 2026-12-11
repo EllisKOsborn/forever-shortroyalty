@@ -131,8 +131,10 @@ function W.reset()
 	_G.GetNumLootItems = function() return #W.loot end
 	_G.GetLootSlotLink = function(i)
 		local it = W.loot[i]
+		if it and it.unread then return nil end -- v0.18.25: a link we can't read
 		return it and ("|cffa335ee|Hitem:" .. it.itemID .. "::::::::60:::::|h[Item]|h|r") or nil
 	end
+	_G.GetLootSlotType = function(i) return W.loot[i] and 1 or 0 end
 	_G.GetLootSlotInfo = function(i)
 		local it = W.loot[i]
 		if it then return 134400, "Item", 1, nil, it.quality or 4 end

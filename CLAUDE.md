@@ -32,6 +32,22 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.25 (not released yet; owner, 11 Dec, after the first raid
+  night: "the 'loot everything to bags' was missing from the menu"):**
+  cause unknown (the hook matches Forever's GroupLootFrame.lua and
+  Blizzard_Menu); it needed LM.On + raid group + lead rank + a readable,
+  non-secret item link. Now `Compat.OnMasterLootMenu` calls fn with id
+  nil when the link is missing/secret (`Compat.lootMenu` {opened, at,
+  link}); `LN:OnLogin` adds Take all whenever `LM.On()` (popup = master
+  looter, so no rank/raid/link check); Roll entry unchanged. `LN.menuLast`
+  {roll, take} = why. `Compat.LootItems(true)` adds `{slot}` for item slots
+  without a readable link (`GetLootSlotType` 1, Enum.LootSlotType.Item);
+  `HO.TakeAllPlan` keeps any slot; `HO:TakeAll` prints when the plan is
+  empty. Backups: `LW` `f.take` "Take all" (pure `LW.CanTake(lmOn, mode,
+  count)`, refresh on LOOT_OPENED/CLOSED/SLOT_CLEARED, `f.rowY`) and
+  `/sr takeall`. `/sr debug` "Master-loot popup (v0.18.25)" line. Stub
+  `GetLootSlotType`, `W.loot[i].unread`. Tests
+  `tests/v01825_take_all_spec.lua` (+2 older tests updated). TESTING 194.
 - **v0.18.24 (released 10 Dec on `main`, owner: "push"; owner, 10 Dec: "on the SR, maybe we need to
   split out into people being able to filter to ring, cloth, mail, etc"):**
   Loot → Reserves `LT.kindMenu` (W.Menu, `LT.KIND_W` 140, right of the

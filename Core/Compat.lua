@@ -1136,15 +1136,29 @@ end
 -- fn(add, itemID, slot); add(text, onClick, tooltipTitle, tooltipText,
 -- disabled) puts a button under a divider.
 ---------------------------------------------------------------------------
+Compat.lootMenu = { opened = 0 }
 function Compat.OnMasterLootMenu(fn)
 	local Menu = rawget(_G, "Menu")
 	if type(Menu) ~= "table" or type(Menu.ModifyMenu) ~= "function" then return false end
 	local ok = pcall(Menu.ModifyMenu, "MENU_GROUP_LOOT", function(_, root)
+		-- v0.18.25: what the last popup looked like, for /sr debug.
+		local seen = Compat.lootMenu
+		seen.opened, seen.at = seen.opened + 1, Compat.Now()
+		if type(root) ~= "table" or not root.CreateButton then seen.link = "no menu to add to"; return end
 		local lf = rawget(_G, "LootFrame")
 		local link = type(lf) == "table" and lf.selectedItemLink or nil
-		if type(link) ~= "string" or Compat.IsSecret(link) then return end
-		local id = tonumber(link:match("|Hitem:(%d+)") or "")
-		if not id or type(root) ~= "table" or not root.CreateButton then return end
+		-- v0.18.25 (owner, 11 Dec: "Take all" was missing on raid night): an
+		-- item link we can't read no longer hides everything; fn gets id nil
+		-- and adds what doesn't need the item.
+		local id
+		if Compat.IsSecret(link) then
+			seen.link = "secret"
+		elseif type(link) ~= "string" then
+			seen.link = "none"
+		else
+			id = tonumber(link:match("|Hitem:(%d+)") or "")
+			seen.link = id and "read" or "not an item"
+		end
 		local divided = false
 		local function add(text, onClick, tipTitle, tipText, disabled)
 			if not divided and root.CreateDivider then root:CreateDivider() end
@@ -1158,7 +1172,7 @@ function Compat.OnMasterLootMenu(fn)
 				end)
 			end
 		end
-		SK:Safe("loot menu", fn, add, id, lf.selectedSlot)
+		SK:Safe("loot menu", fn, add, id, type(lf) == "table" and lf.selectedSlot or nil)
 	end)
 	Compat.lootMenuHooked = ok
 	return ok
@@ -1341,7 +1355,9 @@ end
 -- message (global RANDOM_ROLL_RESULT, so it follows the game's language).
 ---------------------------------------------------------------------------
 -- The items in the open loot window: { { itemID, quality } }.
-function Compat.LootItems()
+-- anySlot (v0.18.25, Take all): also item slots whose link can't be read,
+-- as { slot = n } without itemID (GetLootSlotType 1 = item).
+function Compat.LootItems(anySlot)
 	local out = {}
 	if not (GetNumLootItems and GetLootSlotLink) then return out end
 	local okN, n = pcall(GetNumLootItems)
@@ -1357,6 +1373,9 @@ function Compat.LootItems()
 				quality = okI and clean(q) or nil
 			end
 			out[#out + 1] = { itemID = id, slot = slot, quality = type(quality) == "number" and quality or nil }
+		elseif anySlot and GetLootSlotType then
+			local okT, kind = pcall(GetLootSlotType, slot)
+			if okT and clean(kind) == 1 then out[#out + 1] = { slot = slot } end
 		end
 	end
 	return out
