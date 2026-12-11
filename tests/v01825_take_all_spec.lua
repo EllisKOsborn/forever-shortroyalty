@@ -127,6 +127,19 @@ describe("v0.18.25 Take all is always there for the master looter", function()
 		assert.truthy(SK.LootNight.menuLast.take:find("off", 1, true))
 	end)
 
+	it("the game's menu code missing at login: hooked when a loot window opens", function()
+		local SK, W = setup()
+		lootReady(SK, W)
+		_G.Menu = nil
+		SK.LootNight:OnLogin()
+		assert.is_falsy(SK.Compat.lootMenuHooked)
+		local m = fakeMenu()
+		W.fire("LOOT_OPENED")
+		assert.is_true(SK.Compat.lootMenuHooked)
+		assert.same({ "Roll with Short Royalty", "Take all to my bags" }, texts(m.open(EPIC)))
+		assert.equal(0, #SK.errors)
+	end)
+
 	it("an empty loot window: says so instead of nothing", function()
 		local SK, W = setup()
 		lootReady(SK, W)
@@ -183,8 +196,7 @@ describe("v0.18.25 Take all on the Loot master window", function()
 		assert.is_true(f.take:IsShown())
 		f.take:GetScript("OnClick")(f.take, "LeftButton")
 		assert.equal(2, #given)
-		SK:Fire("LOOT_CLOSED")
-		SK.LootWindow:Refresh()
+		W.fire("LOOT_CLOSED") -- the window listens and redraws
 		assert.is_false(f.take:IsShown())
 		-- Not the master looter: never shown.
 		W.loot = { { itemID = DEATHBRINGER } }

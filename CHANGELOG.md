@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.25 (not released yet): Take all is always there
+## v0.18.25 (11 Dec 2026): Take all is always there
 
 - **Take all to my bags was missing** (owner, 11 Dec, after the first raid
   night: "the 'loot everything to bags' was missing from the menu"). The
@@ -17,7 +17,12 @@
 - `/sr debug` has a **Master-loot popup** line: how often it opened, the
   last time, whether the item link was readable, and why each entry was
   or wasn't there. Which of the old checks hid it on raid night isn't
-  known; that line will tell next time.
+  known (the looter had the latest version and an officer rank, and
+  "Roll with Short Royalty" was missing too); that line will tell next
+  time.
+- If the game's menu code wasn't ready at login, the popup entries are
+  hooked again when the next loot window opens, and the Alt-click hook no
+  longer depends on the popup hook working.
 
 ## v0.18.24 (10 Dec 2026): filter reserves by kind, Shift-click links
 

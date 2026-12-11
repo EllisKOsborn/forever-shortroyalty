@@ -519,8 +519,20 @@ end
 LN.menuLast = nil
 
 function LN:OnLogin()
-	Compat.OnItemAltClick(function(itemID) LN:AltClick(itemID, true) end)
-	Compat.OnMasterLootMenu(function(add, itemID)
+	-- v0.18.25: each hook on its own, so one failing can't stop the other.
+	SK:Safe("alt-click hook", Compat.OnItemAltClick, function(itemID) LN:AltClick(itemID, true) end)
+	if not LN:HookMenu() then
+		-- The game's menu code wasn't there at login: try again when a loot
+		-- window opens (the popup only comes from one).
+		SK:RegisterEvent("LOOT_OPENED", function()
+			if not Compat.lootMenuHooked then LN:HookMenu() end
+		end)
+	end
+end
+
+function LN:HookMenu()
+	if Compat.lootMenuHooked then return true end
+	return Compat.OnMasterLootMenu(function(add, itemID)
 		local seen = { at = Compat.Now() }
 		LN.menuLast = seen
 		-- The game only opens this popup for the master looter, so being here
