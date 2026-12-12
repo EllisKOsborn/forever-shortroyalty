@@ -254,6 +254,7 @@ SK.Data.LOOT = {
 			279040, -- Corrupted Boots of the Warden (not in Forever's data yet)
 			278451, -- Crown of Vigilance (not in Forever's data yet)
 			278390, -- Godhunter Grips (not in Forever's data yet)
+			278411, -- Legplates of Predatory Instinct (not in Forever's data yet)
 			278410, -- Spaulders of the King's Hunt (not in Forever's data yet)
 			278502, -- Stillwind's Bindings (not in Forever's data yet)
 			16665, -- Tome of Tranquilizing Shot
@@ -264,6 +265,7 @@ SK.Data.LOOT = {
 			279488, -- Nightsaber Leggings (not in Forever's data yet)
 			278506, -- Ring of Root and Star (not in Forever's data yet)
 			278456, -- Rootbinder's Boots (not in Forever's data yet)
+			278457, -- Starsong Circlet (not in Forever's data yet)
 			279490, -- Vanguard Greathelm (not in Forever's data yet)
 			278395, -- Band of the Bound Wyrm (not in Forever's data yet)
 			278405, -- Despair's End (not in Forever's data yet)
@@ -649,6 +651,7 @@ SK.Data.LOOT_ITEMS = {
 	[279040] = { name = "Corrupted Boots of the Warden", q = 4, icon = 132585 },
 	[278451] = { name = "Crown of Vigilance", q = 4, icon = 133121, slot = "Head", type = "Plate" },
 	[278390] = { name = "Godhunter Grips", q = 4, icon = 132953, slot = "Hands", type = "Leather" },
+	[278411] = { name = "Legplates of Predatory Instinct", q = 4, icon = 134673, slot = "Legs", type = "Plate" },
 	[278410] = { name = "Spaulders of the King's Hunt", q = 4, icon = 135041, slot = "Shoulder", type = "Mail" },
 	[278502] = { name = "Stillwind's Bindings", q = 4, icon = 132612, slot = "Wrist", type = "Leather" },
 	[16665] = { name = "Tome of Tranquilizing Shot", q = 2, icon = 133743, f = true },
@@ -659,6 +662,7 @@ SK.Data.LOOT_ITEMS = {
 	[279488] = { name = "Nightsaber Leggings", q = 4, icon = 134602, slot = "Legs", type = "Leather" },
 	[278506] = { name = "Ring of Root and Star", q = 4, icon = 134413, slot = "Finger" },
 	[278456] = { name = "Rootbinder's Boots", q = 4, icon = 132561, slot = "Feet", type = "Leather" },
+	[278457] = { name = "Starsong Circlet", q = 4, icon = 133157, slot = "Head", type = "Leather" },
 	[279490] = { name = "Vanguard Greathelm", q = 4, icon = 133071, slot = "Head", type = "Plate" },
 	[278395] = { name = "Band of the Bound Wyrm", q = 4, icon = 133383, slot = "Finger" },
 	[278405] = { name = "Despair's End", q = 4, icon = 136017, slot = "Held In Off-hand" },
