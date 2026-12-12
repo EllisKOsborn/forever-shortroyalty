@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.18.26 (12 Dec 2026): loot lists updated
+
+Made automatically by the Loot lists job from warcraft.wiki.gg and
+Forever's item data. An officer's addon on this version shares the new
+items with everyone, so players on an older version can reserve them too.
+
+- Barrow Deeps: 64 → 69 items.
+- Hyjal Summit: 169 → 193 items.
+- Onyxia's Lair: 27 → 28 items.
+
 ## v0.18.25 (11 Dec 2026): Take all is always there
 
 - **Take all to my bags was missing** (owner, 11 Dec, after the first raid
