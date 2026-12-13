@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.29 (not released yet): officers change someone's reserve, two raids a night count both
+## v0.18.29 (13 Dec 2026): officers change someone's reserve, two raids a night count both
 
 - **Officers can remove or change someone's soft reserve** (Nuhra,
   officer, 13 Dec: "Give me the option as officer to remove/change
