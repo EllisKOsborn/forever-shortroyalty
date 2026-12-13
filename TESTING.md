@@ -862,7 +862,14 @@ addon read.
 203. [ ] On a raid night with reserves, press **Lock reserves**: chat says
      "Reserves locked: +10 added for N player(s) …", Loot → Points shows
      the +10 at once, and a reserver's first roll reads "50 + 10 = 60".
-     Unlock and lock again: points don't go up a second time. An offline
+     Unlock: chat says tonight's bonus was taken back off and Points drops
+     by 10; lock again: back up by 10 (never 20). Unlock, change a reserve
+     to another item, lock: only the new item has +10. An offline
      bench player gets nothing. End of night says "Added at the lock".
      As an officer, change someone's reserve after the lock: the new item
      shows +10 too.
+204. [ ] Reserve the same item twice: Who reserved what shows one row
+     "<item> ×2" (not two rows), your reserve line reads "×2", and on Loot
+     night Start's raid chat line reads "reserved by Name ×2". As an
+     officer, click that row: "Change one to …" and "Remove one of the 2"
+     each change just one of the two.

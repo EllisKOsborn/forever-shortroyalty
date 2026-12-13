@@ -291,7 +291,13 @@ end
 -- my characters (the Reserves page also says so). Pure wording.
 function RV.ChangedText(officer, char, raid, items, itemName)
 	local names = {}
-	for _, i in ipairs(items or {}) do names[#names + 1] = itemName(i) end
+	-- v0.18.32: the same item twice reads "Name ×2".
+	local counts, order = {}, {}
+	for _, i in ipairs(items or {}) do
+		if not counts[i] then order[#order + 1] = i end
+		counts[i] = (counts[i] or 0) + 1
+	end
+	for _, i in ipairs(order) do names[#names + 1] = itemName(i) .. (counts[i] > 1 and (" ×" .. counts[i]) or "") end
 	local what = #names > 0 and ("now " .. table.concat(names, ", ")) or "all removed"
 	return string.format("%s changed %s reserves for %s: %s.", officer, char and (char .. "'s") or "your", raid, what)
 end

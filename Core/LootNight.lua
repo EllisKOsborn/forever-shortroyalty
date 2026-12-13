@@ -152,7 +152,8 @@ function LN.PostText(name, reservers)
 	if #reservers == 0 then return string.format("%s: nobody reserved it.", name) end
 	local parts = {}
 	for _, r in ipairs(reservers) do
-		parts[#parts + 1] = r.name .. (r.points and r.points ~= 0 and (" (" .. r.points .. ")") or "")
+		parts[#parts + 1] = r.name .. ((r.count or 1) > 1 and (" ×" .. r.count) or "")
+			.. (r.points and r.points ~= 0 and (" (" .. r.points .. ")") or "")
 	end
 	return string.format("%s: reserved by %s. Points count on MS rolls.", name, table.concat(parts, ", "))
 end

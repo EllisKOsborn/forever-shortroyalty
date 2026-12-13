@@ -192,6 +192,12 @@ function LT.LimitText(limits, keys)
 	return table.concat(parts, " + ")
 end
 
+-- v0.18.32 (owner, 13 Dec: "if someone reserves the same item twice, it
+-- displays x2 or x3 etc instead of the same item twice"). Pure.
+function LT.TimesText(n)
+	return (tonumber(n) or 1) > 1 and (" ×" .. n) or ""
+end
+
 function LT.PicksText(items, name)
 	local counts, order = {}, {}
 	for _, i in ipairs(items) do
@@ -200,7 +206,7 @@ function LT.PicksText(items, name)
 	end
 	local parts = {}
 	for _, i in ipairs(order) do
-		parts[#parts + 1] = (name or itemText)(i) .. (counts[i] > 1 and (" ×" .. counts[i]) or "")
+		parts[#parts + 1] = (name or itemText)(i) .. LT.TimesText(counts[i])
 	end
 	return table.concat(parts, ", ")
 end
@@ -501,7 +507,7 @@ local function setCell(fs, r, col)
 	local k = col.key
 	local v = r[k]
 	if k == "name" then fs:SetText(who(r.guid))
-	elseif k == "item" and type(v) == "number" then fs:SetText(itemText(v))
+	elseif k == "item" and type(v) == "number" then fs:SetText(itemText(v) .. LT.TimesText(r.copies))
 	elseif k == "points" or k == "mine" or k == "bonus" then fs:SetText(pts(v))
 	else fs:SetText(v ~= nil and tostring(v) or Theme.DASH) end
 end
@@ -1213,9 +1219,11 @@ LT.WHO_HINT = "Click to remove or change this reserve. To change it, pick the ne
 function LT.WhoItems(r, selected, itemNameFn)
 	local out = {}
 	if selected and selected ~= r.item then
-		out[#out + 1] = { text = "Change to " .. itemNameFn(selected), act = "change", to = selected }
+		out[#out + 1] = { text = ((r.copies or 1) > 1 and "Change one to " or "Change to ") .. itemNameFn(selected),
+			act = "change", to = selected }
 	end
-	out[#out + 1] = { text = "Remove this reserve", act = "remove" }
+	out[#out + 1] = { text = (r.copies or 1) > 1 and ("Remove one of the " .. r.copies) or "Remove this reserve",
+		act = "remove" }
 	if #(r.list or {}) > 1 then
 		out[#out + 1] = { text = "Remove all of " .. r.name .. "'s reserves", act = "clear" }
 	end
@@ -1328,7 +1336,7 @@ function LT:Reservers(night, itemID)
 	local picks = R.PicksOf(rs, night.e, ev and R.EventLimits(st, ev), ev and R.EventLootSet(st, ev))
 	local out = {}
 	for _, r in ipairs(R.ReservedBy(picks, itemID)) do
-		out[#out + 1] = { guid = r.guid, name = (nameOf(r.guid)), points = R.PointsOf(st, r.guid, itemID) }
+		out[#out + 1] = { guid = r.guid, name = (nameOf(r.guid)), points = R.PointsOf(st, r.guid, itemID), count = r.count }
 	end
 	return out, picks
 end
@@ -1799,9 +1807,11 @@ function LT:RefreshReserves(st, me, now)
 		for i, n in pairs(set) do for _ = 1, n do list[#list + 1] = i end end
 		table.sort(list)
 		local by = R.PickBy(store, ev.id, g)
+		-- v0.18.32: the same item twice is one row "×2".
 		for i, n in pairs(set) do
-			for _ = 1, (inst == "all" or inList(inst, i)) and n or 0 do
-				whoRows[#whoRows + 1] = { guid = g, item = i, points = R.PointsOf(st, g, i), name = (nameOf(g)), list = list, by = by }
+			if n > 0 and (inst == "all" or inList(inst, i)) then
+				whoRows[#whoRows + 1] = { guid = g, item = i, copies = n, points = R.PointsOf(st, g, i), name = (nameOf(g)),
+					list = list, by = by }
 			end
 		end
 	end
@@ -1943,8 +1953,8 @@ function LT:RefreshNight(st, now)
 	self.lockBtn:SetText(locked and "Unlock reserves" or "Lock reserves")
 	-- v0.18.32: the bonus goes in at the lock.
 	self.lockBtn.tooltip = locked
-		and ("Unlocking lets raiders change their reserves again. Tonight's +" .. st.bonus
-			.. " stays (undo it in the History if the lock was a mistake).")
+		and ("Unlocking lets raiders change their reserves again and takes tonight's +" .. st.bonus
+			.. " back off. Locking again adds it for the reserves as they are then.")
 		or ("Locking adds tonight's +" .. st.bonus .. " at once to everyone with a reserve who's in the raid group or online on the bench, "
 			.. "so tonight's rolls count it.")
 	-- v0.18.7: while Hand out or End of night is open, its button says how

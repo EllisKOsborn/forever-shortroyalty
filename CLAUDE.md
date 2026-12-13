@@ -44,8 +44,17 @@ bridged to the addon only by copy and paste.
   "raid". Relock never pays twice; `R:SetPicksFor` by an officer on a
   locked night grants the new item (the old item's bonus stays). A night
   never locked still saves at End of night. LootTab lockBtn tooltip and
-  endSum "Added at the lock." Tests `tests/v01832_bonus_at_lock_spec.lua`
-  (+ v090 "saves the bonus once" updated). TESTING 203.
+  endSum "Added at the lock." Then (owner: "yes" to unlock taking it back):
+  `R:Lock(id, true)` → `R:TakeBackNight(id)` undoes every
+  `R.NightEntries(store, st, id)` (kind n, not undone) with
+  `R.UNLOCK_REASON` and clears `night.saved`, so relock grants fresh (a
+  swap while unlocked never keeps two bonuses). Owner: same item twice
+  shows "×2": pure `LT.TimesText(n)`, Who reserved what one row per
+  player+item with `copies` (item cell "×n"), `LT.WhoItems` "Change one
+  to …" / "Remove one of the n", `LN.PostText` reservers' `count`
+  (`LT:Reservers` passes it), `RV.ChangedText` groups; the tooltip and
+  `LT.PicksText` already did. Tests `tests/v01832_bonus_at_lock_spec.lua`
+  (+ v090 "saves the bonus once" updated). TESTING 203–204.
 - **v0.18.31 (released 13 Dec on `main`, owner: "push"; owner, 13 Dec: "add a filter to the soft
   reserves so we can choose e.g. Barrow Deeps or Onyxia and choose
   reserves on that specifically"):** Loot → Reserves `LT.instMenu`

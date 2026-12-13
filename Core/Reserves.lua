@@ -912,6 +912,46 @@ function R:GrantLocked(raidID)
 	return e, SK.Count(extra)
 end
 
+-- v0.18.32 (owner, 13 Dec, to "unlocking takes tonight's bonus back off,
+-- locking again adds it fresh": "yes"): a raid's Night bonus entries, not
+-- undone, oldest first. Pure.
+R.UNLOCK_REASON = "Reserves unlocked: tonight's bonus comes back at the next lock"
+function R.NightEntries(store, st, raidID)
+	local out = {}
+	for _, e in pairs(store and store.ledger or {}) do
+		if e.k == "n" and e.e == raidID and not (st and st.undone[e.id]) then out[#out + 1] = e end
+	end
+	table.sort(out, function(a, b)
+		if a.c ~= b.c then return (a.c or 0) < (b.c or 0) end
+		return a.id < b.id
+	end)
+	return out
+end
+
+-- Officers, on unlock: take tonight's bonus back off (undo its History
+-- entries), so the next lock adds it fresh for the reserves as they are
+-- then (a reserve swapped while unlocked never keeps two bonuses).
+-- Returns how many entries were undone and how many players they covered.
+function R:TakeBackNight(raidID)
+	local store, st = self:Get(), self:State()
+	local undone, players = 0, {}
+	for _, e in ipairs(R.NightEntries(store, st, raidID)) do
+		if self:Undo(e.id, R.UNLOCK_REASON) then
+			undone = undone + 1
+			for g in pairs(e.g or {}) do players[g] = true end
+		end
+	end
+	if undone > 0 then
+		local LN = SK.LootNight
+		local night = LN and LN:Night(raidID, false)
+		if night and night.saved then
+			night.saved = nil
+			if LN.Changed then LN:Changed() end
+		end
+	end
+	return undone, SK.Count(players)
+end
+
 function R:Undo(id, why)
 	local store = self:Get()
 	local t = store and store.ledger[id]
@@ -1176,8 +1216,14 @@ function R:Lock(raidID, unlock, inRaid, online)
 	if not ok then return nil, why end
 	SK:Fire("RESERVES_UPDATED")
 	if SK.ReserveSync then SK.ReserveSync:QueueLock(raidID) end
-	-- v0.18.32: tonight's bonus at once.
-	if not unlock then
+	-- v0.18.32: tonight's bonus at once; unlocking takes it back off.
+	if unlock then
+		local undone, n = self:TakeBackNight(raidID)
+		if undone > 0 then
+			SK:Print("Reserves unlocked: tonight's bonus taken back off for %d %s. Lock again to add it for the reserves as they are then.",
+				n, n == 1 and "player" or "players")
+		end
+	else
 		local e, n = self:GrantLocked(raidID)
 		if e then
 			SK:Print("Reserves locked: +%d added for %d %s with a reserve (in the raid or online on the bench).",

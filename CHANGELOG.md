@@ -8,12 +8,22 @@
   tonight's +10 (or whatever Loot → Rules says) at once to everyone with a
   reserve who's in the raid group or online on the bench, so tonight's
   rolls already count it and Points shows it straight away. Offline bench
-  players still get nothing. Unlocking and locking again never adds it
-  twice. If an officer changes someone's reserve after the lock, the new
-  item gets tonight's bonus too (the old item keeps it; take it off with
-  Points → Everyone → Change points if needed). A lock by mistake can be
-  undone in the History. **End of night** only saves the bonus for a night
-  that was never locked.
+  players still get nothing. If an officer changes someone's reserve after
+  the lock, the new item gets tonight's bonus too (the old item keeps it;
+  take it off with Points → Everyone → Change points if needed). **End of
+  night** only saves the bonus for a night that was never locked.
+- **Unlocking takes tonight's bonus back off** (owner, 13 Dec: "yes", to
+  "unlocking takes it back off, locking again adds it fresh"). Locking
+  again adds it for the reserves as they are then, so a reserve swapped
+  while unlocked never keeps two bonuses, and locking twice never pays
+  twice. Points from earlier nights aren't touched. An unlock that's never
+  locked again leaves End of night to save the bonus as before.
+- **The same item twice reads "×2"** (owner, 13 Dec: "if someone reserves
+  the same item twice, it displays x2 or x3 etc instead of the same item
+  twice"). Who reserved what shows one row "Deathbringer ×2", the raid chat
+  line reads "reserved by Cat ×2 (20)", and the "changed your reserves"
+  line says "now Deathbringer ×2". The officer's menu on such a row reads
+  **Change one to …** and **Remove one of the 2**.
 
 ## v0.18.31 (13 Dec 2026): choose an instance on Loot → Reserves
 
