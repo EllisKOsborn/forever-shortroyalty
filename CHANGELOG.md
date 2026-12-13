@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.31 (not released yet)
+## v0.18.31 (13 Dec 2026): choose an instance on Loot → Reserves
 
 - **Choose an instance on Loot → Reserves** (owner, 13 Dec: "add a filter
   to the soft reserves so we can choose e.g. Barrow Deeps or Onyxia and
