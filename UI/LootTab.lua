@@ -192,6 +192,8 @@ function LT.LimitText(limits, keys)
 	return table.concat(parts, " + ")
 end
 
+LT.NO_PICKS_TEXT = "No soft reserves for this raid: officers set 0 reserves on Loot → Rules."
+
 -- v0.18.32 (owner, 13 Dec: "if someone reserves the same item twice, it
 -- displays x2 or x3 etc instead of the same item twice"). Pure.
 function LT.TimesText(n)
@@ -784,13 +786,14 @@ function LT:Build(page)
 	for _, raid in ipairs(Board.Instances(true)) do
 		self.picksCard:AddControl(string.format("%s (%d)", raid.name, raid.size or 0), nil, function(row)
 			return stepper(row, function() return R.PicksFor(R:State(), raid.key) end, function(n)
-				n = math.max(1, math.min(R.MAX_PICKS, n))
+				n = math.max(0, math.min(R.MAX_PICKS, n)) -- v0.18.33: 0 = no reserves there
 				if n ~= R.PicksFor(R:State(), raid.key) then LT:Result(R:SetPicks(raid.key, n)) end
 			end)
 		end)
 	end
 	self.picksCard:Finish()
-	self.picksCard:SetNote("Set it before people reserve. Two reserves may go on the same item: double points, one roll.")
+	self.picksCard:SetNote("Set it before people reserve. 0 = no reserves there. Two reserves may go on the same item: "
+		.. "double points, one roll.")
 	self.pointsCard = W.SettingsCard(ru, half, "Points")
 	self.pointsCard:SetPoint("TOPLEFT", half + SP.l, 0)
 	self.pointsCard:AddControl("Bonus per night", "For each reserve someone didn't get.", function(row)
@@ -1770,6 +1773,9 @@ function LT:RefreshReserves(st, me, now)
 	local picks = R.PicksOf(store, ev.id, R.EventLimits(st, ev), R.EventLootSet(st, ev))
 	if off then
 		self.mineLine:SetText(Theme.Paint("dim", Board.RESERVES_OFF_TEXT))
+	elseif limit == 0 then
+		-- v0.18.33: officers set 0 reserves for this raid's instances.
+		self.mineLine:SetText(Theme.Paint("dim", LT.NO_PICKS_TEXT))
 	else
 		self.mineLine:SetText(string.format("Your %s (%d of %d): %s%s", limit == 1 and "reserve" or "reserves", #mine, limit,
 			#mine > 0 and LT.PicksText(mine) or Theme.Paint("spark", "none yet"),
@@ -1841,7 +1847,7 @@ function LT:RefreshReserves(st, me, now)
 	end
 	self.reserveBtn:SetDisabled(not (canPick and LT.item ~= nil and #mine < limit and not instFull))
 	self.clearBtn:SetDisabled(not (canPick and #mine > 0))
-	self.resNote:SetText(off and "No reserves for this raid." or #mine >= limit and "To change, clear yours first."
+	self.resNote:SetText((off or limit == 0) and "No reserves for this raid." or #mine >= limit and "To change, clear yours first."
 		or instNote or "Pick the same item twice for double points (still one roll).")
 end
 

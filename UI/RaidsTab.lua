@@ -1015,7 +1015,7 @@ function RT:RefreshUpcoming(board, now, me)
 	-- Reserve loot: signed up or tentative, and the instances are decided.
 	-- v0.18.23: not while soft reserves are off for the raid.
 	local canReserve = mine ~= nil and (mine.s == "y" or mine.s == "t") and #keys > 0 and not ev.x
-		and not Board.ReservesOff(ev)
+		and not Board.ReservesOff(ev) and SK.Reserves.EventPicks(SK.Reserves:State(), ev) > 0 -- v0.18.33
 	self.reserveBtn:SetShown(canReserve)
 	if canReserve then
 		local R = SK.Reserves

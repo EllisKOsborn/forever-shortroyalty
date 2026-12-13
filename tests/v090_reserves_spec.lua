@@ -151,7 +151,8 @@ describe("v0.9.0 Reserve+ reserves per raid", function()
 		assert.equal(1, R.PicksFor(st, "ony"))
 		local store = R.New()
 		local yes = function() return true end
-		assert.is_false((R.Merge(store, { id = "O:1", by = "O", c = 1, k = "p", raid = "ony", n = 0 }, NOW, yes)))
+		-- v0.18.33: 0 is allowed (no reserves there), below 0 isn't.
+		assert.is_false((R.Merge(store, { id = "O:1", by = "O", c = 1, k = "p", raid = "ony", n = -1 }, NOW, yes)))
 		assert.is_false((R.Merge(store, { id = "O:2", by = "O", c = 2, k = "p", raid = "ony", n = R.MAX_PICKS + 1 }, NOW, yes)))
 		assert.is_true((R.Merge(store, { id = "O:3", by = "O", c = 3, k = "n", e = "r", b = 10, g = { [CAT] = { MACE, MACE } } }, NOW, yes)))
 		assert.equal(20, R.PointsOf(R.Replay(store), CAT, MACE)) -- two reserves on one item: double bonus

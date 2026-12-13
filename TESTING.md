@@ -873,3 +873,11 @@ addon read.
      night Start's raid chat line reads "reserved by Name ×2". As an
      officer, click that row: "Change one to …" and "Remove one of the 2"
      each change just one of the two.
+
+## v0.18.33 Zero reserves
+
+205. [ ] Loot → Rules: press − on Onyxia's reserves until it reads 0. On
+     an Onyxia raid, Loot → Reserves says "No soft reserves for this raid"
+     and Reserve this is greyed out; the raid page has no Reserve loot
+     button and nobody gets the reserve pop-up. On a Barrow + Onyxia night,
+     Barrow items can still be reserved. Press + to go back to 1.

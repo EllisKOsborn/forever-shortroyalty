@@ -32,6 +32,21 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.33 (not released yet; owner, 13 Dec: "Make it so I can go to 0
+  on soft reserves in the rules tab"):** kind p `n` may be 0
+  (`R.ValidEntry`, Rules stepper `math.max(0, …)`, card note "0 = no
+  reserves there"); `R.EventLimits` gives 0 for that key, so OverLimit
+  refuses ("allows 0 reserves"), `EventPicks` 0 = no reminder (have <
+  limit fails), LootTab `LT.NO_PICKS_TEXT` + Reserve this disabled, Raids
+  `reserveBtn` hidden when EventPicks is 0. Older clients reject n = 0
+  ("bad setting") and keep the old number. Tests
+  `tests/v01833_zero_reserves_spec.lua` (+ v090 "officers set how many"
+  now refuses -1). TESTING 205. Also: v0.18.32's GitHub release first
+  failed (CurseForge upload fine): the packager posts the whole
+  CHANGELOG.md as notes and it passed GitHub's 125,000-character limit;
+  release.yml step "Shorten the release notes" keeps the newest 15 `## `
+  sections in the build's copy (fix pushed straight to main, which re-ran
+  the v0.18.32 build: CurseForge may hold v0.18.32 twice).
 - **v0.18.32 (released 13 Dec on `main`, owner: "push"; owner, 13 Dec: "they want points to be
   added straight away, not at end of night", then "just change it to be as
   soon as the reserves are locked"):** `R:Lock` (not unlocking) calls

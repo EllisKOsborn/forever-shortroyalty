@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.18.33 (not released yet): 0 reserves on Loot → Rules
+
+- **Reserves per player can go to 0** (owner, 13 Dec: "Make it so I can go
+  to 0 on soft reserves in the rules tab"). On Loot → Rules the − button
+  now goes down to 0 for each raid. 0 means nothing can be reserved there:
+  the Reserves page says "No soft reserves for this raid", the raid's
+  Reserve loot button and the reserve pop-up don't show, and on a night
+  with two instances the other one keeps its own reserves. Games on older
+  versions ignore a 0 and keep the old number until they update.
+- GitHub release notes now hold only the newest 15 versions (the whole
+  changelog had grown past GitHub's limit, which held up v0.18.32's
+  release page; CurseForge was fine).
+
 ## v0.18.32 (13 Dec 2026): the bonus goes in when reserves are locked, same item twice shows ×2
 
 - **Tonight's bonus at the lock** (owner, 13 Dec: "they want points to be

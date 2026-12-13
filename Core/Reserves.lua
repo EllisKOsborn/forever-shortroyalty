@@ -154,7 +154,9 @@ function R.ValidEntry(e, now)
 	elseif k == "s" then
 		if not int(e.b) or e.b < 0 or e.b > R.MAX_BONUS then return false, "bad setting" end
 	elseif k == "p" then
-		if not str(e.raid, 20) or not int(e.n) or e.n < 1 or e.n > R.MAX_PICKS then return false, "bad setting" end
+		-- v0.18.33 (owner, 13 Dec: "Make it so I can go to 0 on soft
+		-- reserves in the rules tab"): 0 = no reserves for that instance.
+		if not str(e.raid, 20) or not int(e.n) or e.n < 0 or e.n > R.MAX_PICKS then return false, "bad setting" end
 	elseif k == "l" then
 		if not str(e.raid, 20) or not item(e.i) or not reason(e.r) then return false, "bad loot item" end
 	elseif k == "x" then
