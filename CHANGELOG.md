@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.30 (not released yet)
+## v0.18.30 (13 Dec 2026): type a name in the Points menus, no UBRS drops in the History
 
 - **Type a name in the Points form** (owner, 13 Dec: "why can't I just type
   someone's name in and select rather than only having a drop-down
