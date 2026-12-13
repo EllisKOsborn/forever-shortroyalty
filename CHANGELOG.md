@@ -13,6 +13,19 @@
     turned on, so a command that failed looked like nothing happened. Now
     it says "That command hit an error: …" in chat and keeps it for
     `/sr debug`.
+- **Reserves showing "item 16914" / "item 16939"** (owner's screenshot,
+  13 Dec). Those are Netherwind Crown and Dragonstalker's Helm, Classic
+  tier helms that were on Onyxia's list until v0.18.22 switched to
+  softres.it's Forever list (Forever drops Corrupted Helm tokens instead).
+  An officer's addon had shared the old list through the History, so they
+  stayed reservable, and the addon no longer knew their names. Now:
+  - an officer's addon takes items its shared list dropped off the raid's
+    list again (Forever's own lists only; drops seen in game and pasted
+    lists stay). A reserve on one stops counting, so that player is asked
+    to reserve again;
+  - items that leave a list keep their name and picture
+    (`SK.Data.LOOT_OLD`, kept by tools/loot.js), with "No longer on the
+    raid's loot list" on hover.
 - `/sr debug` has a "Slash commands" line: who else registered `/sr` or
   `/sk`, and whether the game itself uses `/sr`.
 - The loot lists already match softres.it (rechecked 13 Dec: Barrow Deeps

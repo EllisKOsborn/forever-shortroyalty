@@ -64,7 +64,9 @@ function LT.ItemTip(owner, id)
 		GameTooltip:SetText(itemText(id, true))
 		local slot = R.SlotText(look)
 		if slot then Theme.TipLine(GameTooltip, slot, "text") end
-		Theme.TipLine(GameTooltip, look.listed
+		Theme.TipLine(GameTooltip, look.old
+			and "No longer on the raid's loot list: Forever's raid drops something else. Reserve another item."
+			or look.listed
 			and ("Not in the game's item data yet: Forever adds raid loot when the raid opens, so details may change."
 				.. " From the loot list (warcraft.wiki.gg).")
 			or "The game is still loading this item.", "dim", true)
@@ -312,7 +314,7 @@ function LT.HistoryRows(store, st, me, filter, query, nameFn, itemFn)
 		local loot = e.k == "w" and not undone
 		-- v0.18.3: lists shared by an officer's addon stay out of the way
 		-- (searching still finds them).
-		local auto = e.k == "l" and e.r == R.AUTO_REASON and not query
+		local auto = (e.k == "l" and e.r == R.AUTO_REASON or e.k == "x" and e.r == R.RETIRE_REASON) and not query
 		local shown = filter == "all" or (filter == "mine" and mine) or (filter == "hand" and hand) or (filter == "loot" and loot)
 		if not auto and shown and hit(e) then
 			rows[#rows + 1] = { e = e, undone = undone }

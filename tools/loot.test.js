@@ -148,3 +148,30 @@ test("softres.it: every ID checked against Forever's data", () => {
   assert.ok(r.problems.some((p) => /Mystery.*isn't in Forever's item data/.test(p)));
   assert.strictEqual(softresList("Hyjal Summit", [], forever), null);
 });
+
+// v0.18.28: an item that leaves every list keeps its look in LOOT_OLD.
+test("items that leave the lists keep their names (LOOT_OLD)", () => {
+  const { parseLooks, goneLooks, render } = require("./loot.js");
+  const src = [
+    'SK.Data.LOOT_ITEMS = {',
+    '\t[16914] = { name = "Netherwind Crown", q = 4, icon = "inv_helmet_70", slot = "Head", type = "Cloth" },',
+    '\t[18423] = { name = "Head of Onyxia", q = 4, f = true },',
+    '}',
+    'SK.Data.LOOT_OLD = {',
+    '\t[16900] = { name = "Stormrage Cover", q = 4 },',
+    '}',
+  ].join("\n");
+  const looks = parseLooks(src);
+  assert.strictEqual(looks[16914].name, "Netherwind Crown");
+  assert.strictEqual(looks[18423].f, true);
+  assert.deepStrictEqual(goneLooks(looks, new Set([18423])).map(([id]) => id), [16900, 16914]);
+  const lua = render({ ony: { ids: [18423], status: "forever", names: {}, inForever: { 18423: true },
+    looks: { 18423: looks[18423] } } }, "1.60.1.1", looks);
+  const old = lua.split("SK.Data.LOOT_OLD = {")[1];
+  assert.ok(/\[16914\] = \{ name = "Netherwind Crown", q = 4, icon = "inv_helmet_70", slot = "Head", type = "Cloth" \}/.test(old));
+  assert.ok(/\[16900\] = \{ name = "Stormrage Cover", q = 4 \}/.test(old));
+  assert.ok(!/18423/.test(old));
+  // Rendering its own output again changes nothing.
+  assert.strictEqual(render({ ony: { ids: [18423], status: "forever", names: {}, inForever: { 18423: true },
+    looks: { 18423: looks[18423] } } }, "1.60.1.1", parseLooks(lua)).replace(/^-- Generated.*$/m, ""), lua.replace(/^-- Generated.*$/m, ""));
+});

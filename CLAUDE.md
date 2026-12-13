@@ -55,6 +55,18 @@ bridged to the addon only by copy and paste.
   now loads Data/Loot.lua in lua5.1 before committing. The v0183 publish
   test advances an hour between PublishBundled calls (over 300 bundled
   items hit `R.MAX_FUTURE`). Tests `tests/v01828_slash_spec.lua`. TESTING 195.
+  Also (owner's screenshot: "item 16914", "item 16939" in Who reserved
+  what): Classic T2 helms shared as kind l `AUTO_REASON` by officers'
+  v0.18.3–21 addons stayed in `st.loot.ony` after v0.18.22's softres list.
+  Pure `R.ToRetire(store, st, data, keys, max)` (AUTO entries, not undone,
+  raid list status "forever" and non-empty, item not in it) →
+  `R:PublishBundled` adds `{k="x", x=id, r=R.RETIRE_REASON}` (same
+  MAX_PASTE budget); `LT.HistoryRows` hides those undos unless searching.
+  `SK.Data.LOOT_OLD` (tools/loot.js `parseLooks/currentLooks/goneLooks`,
+  render keeps looks of items on no list; seeded from git history: the 9
+  Classic Ony T2 helms); `R.ItemLook` falls back to it (`old = true`,
+  `listed = false`), LootTab tooltip says so. Tests
+  `tests/v01828_old_items_spec.lua`, `tools/loot.test.js`. TESTING 196.
 - **v0.18.25 (released 11 Dec on `main`, owner: "Check through and then push when you're happy"; owner, 11 Dec, after the first raid
   night: "the 'loot everything to bags' was missing from the menu"; the
   looter had the latest version, rank "Loot Master", raid group, switch

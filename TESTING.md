@@ -822,3 +822,8 @@ addon read.
      line starting "That command hit an error" or "… also uses /sr", and
      send `/sk debug` (the line "Slash commands (v0.18.28)" says which
      other addon also registered `/sr`).
+196. [ ] An officer with this version logs in and waits 4 minutes. Loot →
+     Reserves on an Onyxia raid: Netherwind Crown / Dragonstalker's Helm
+     reserves are gone from Who reserved what, and those players see the
+     reserve reminder again. Before that (or on an older version) the two
+     show by name, not "item 16914".

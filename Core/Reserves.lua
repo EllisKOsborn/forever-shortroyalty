@@ -350,8 +350,11 @@ end
 R.ICON_PATH = "Interface\\Icons\\"
 function R.ItemLook(id)
 	local data = SK.Data.LOOT_ITEMS and SK.Data.LOOT_ITEMS[id]
+	-- v0.18.28: an item that left the lists keeps its name (old = true).
+	local old = not data and SK.Data.LOOT_OLD and SK.Data.LOOT_OLD[id]
+	data = data or old or nil
 	local name = SK.CraftIndex.ItemName(id)
-	local look = { listed = data ~= nil, slot = data and data.slot, type = data and data.type }
+	local look = { listed = data ~= nil and not old, old = old and true or nil, slot = data and data.slot, type = data and data.type }
 	if name then
 		look.name, look.q, look.icon = name, Compat.ItemQuality(id), Compat.ItemIcon(id)
 	end
@@ -818,6 +821,39 @@ function R.ToPublish(store, data, keys)
 end
 
 -- Officers (lead rank) only; never in combat. Returns how many were shared.
+-- v0.18.28 (owner, 13 Dec, screenshot: "item 16914", "item 16939" in Who
+-- reserved what): items an officer's addon shared from an older bundled
+-- list stay reservable after the list drops them (Onyxia's Classic tier
+-- helms left with softres.it's Forever list in v0.18.22). So the shared
+-- entries (AUTO_REASON, not undone) of items no longer in a raid's
+-- bundled list are undone, for raids whose list is Forever's own (status
+-- "forever", not empty). Drops learned in game and officers' pastes stay.
+-- Their reserves then stop counting (R.PicksOf), so those players get the
+-- reserve reminder again. Pure: entry ids, oldest first, ≤ max.
+R.RETIRE_REASON = "No longer on the raid's loot list"
+function R.ToRetire(store, st, data, keys, max)
+	local want = {}
+	for _, key in ipairs(keys) do
+		local d = data and data[key]
+		if d and d.status == "forever" and d.items and #d.items > 0 then
+			local set = {}
+			for _, i in ipairs(d.items) do set[i] = true end
+			want[key] = set
+		end
+	end
+	local out = {}
+	for _, e in pairs(store and store.ledger or {}) do
+		if e.k == "l" and e.r == R.AUTO_REASON and want[e.raid] and not want[e.raid][e.i]
+			and not (st and st.undone[e.id]) then
+			out[#out + 1] = e
+		end
+	end
+	table.sort(out, function(a, b) if a.c ~= b.c then return a.c < b.c end return a.id < b.id end)
+	local ids = {}
+	for n = 1, math.min(#out, max or R.MAX_PASTE) do ids[n] = out[n].id end
+	return ids
+end
+
 function R:PublishBundled()
 	if SK.LootMaster.Off() then return 0 end -- v0.18.16 Loot off
 	local g = me()
@@ -827,6 +863,11 @@ function R:PublishBundled()
 	local n = 0
 	for _, x in ipairs(R.ToPublish(self:Get(), SK.Data.LOOT, keys)) do
 		if not self:Add({ k = "l", raid = x.raid, i = x.i, r = R.AUTO_REASON }) then break end
+		n = n + 1
+	end
+	-- v0.18.28: and take off what the lists dropped (same budget per login).
+	for _, id in ipairs(R.ToRetire(self:Get(), self:State(), SK.Data.LOOT, keys, R.MAX_PASTE - n)) do
+		if not self:Add({ k = "x", x = id, r = R.RETIRE_REASON }) then break end
 		n = n + 1
 	end
 	return n
