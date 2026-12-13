@@ -71,6 +71,16 @@ jobs:
           git push -f origin "refs/tags/$version"
           gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$version"
           echo "Tagged $version and started its build."
+      # v0.18.32: GitHub refuses release notes over 125,000 characters, and
+      # the packager posts the whole CHANGELOG.md. Keep the newest 15
+      # versions in this build's copy (the file in the repo stays whole).
+      - name: Shorten the release notes
+        if: steps.decide.outputs.release == 'yes'
+        run: |
+          awk '/^## /{n++} n>15{exit} {print}' CHANGELOG.md > CHANGELOG.short
+          printf '\nOlder versions: https://github.com/%s/blob/main/CHANGELOG.md\n' "$GITHUB_REPOSITORY" >> CHANGELOG.short
+          mv CHANGELOG.short CHANGELOG.md
+          wc -c CHANGELOG.md
       - name: Install Subversion (needed to fetch LibDBIcon)
         if: steps.decide.outputs.release == 'yes'
         run: sudo apt-get update && sudo apt-get install -y subversion
