@@ -163,7 +163,7 @@ people who were offline get them when they log in. `/sr raids` opens the page.
 <p align="center"><img src="docs/images/raids-calendar-dungeon.png" alt="The Calendar's day box for a member: New group, Onyxia picked, named Alt Ony, Create group" width="100%"></p>
 
 - **Reserve loot** (v0.16.0): once you've signed up and the raid's instances are picked, a button on the raid shows your reserves and opens the Loot page on it.
-- **Several instances a night, or to be decided** (v0.14.0): officers change a night's instances any time with the chips next to its title on the Raids page. A night with Hyjal and Onyxia shows "Hyjal + Onyxia (40)", has **groups per instance** on the Groups page (chips pick which), and one reserve list on the Loot page with both raids' loot.
+- **Several instances a night, or to be decided** (v0.14.0): officers change a night's instances any time with the chips next to its title on the Raids page. A night with Hyjal and Onyxia shows "Hyjal + Onyxia (40)", has **groups per instance** on the Groups page (chips pick which), and one reserve list on the Loot page with both raids' loot. Since v0.18.29 each raid keeps its own number of reserves (1 for Barrow + 1 for Onyxia = 2, at most 1 from each).
 
 <p align="center"><img src="docs/images/raids-multi.png" alt="A raid night with Hyjal and Onyxia; officers' instance chips by the title" width="100%"></p>
 

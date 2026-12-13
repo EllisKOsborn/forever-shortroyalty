@@ -626,7 +626,7 @@ function LN:UnsavedNights(skipID)
 	if not st or not rs or not board then return {} end
 	local out = {}
 	for _, r in ipairs(LN.Unsaved(store(), board, Compat.Now(), function(id) return R.NightSaved(rs, st, id) ~= nil end, skipID)) do
-		local picks = R.PicksOf(rs, r.ev.id, R.EventPicks(st, r.ev), R.EventLootSet(st, r.ev))
+		local picks = R.PicksOf(rs, r.ev.id, R.EventLimits(st, r.ev), R.EventLootSet(st, r.ev))
 		local _, grants = LN.EndRows(r.night, picks, rs.locks[r.ev.id])
 		if next(grants) then out[#out + 1] = r end
 	end
@@ -651,7 +651,7 @@ function LN:SaveNight(raidID)
 	local tonight = LN.Tonight(Board:Get(), Compat.Now())
 	if LN.Active() and tonight and tonight.id == raidID then self:NoteRaid(night) end
 	local ev = R.Event(raidID)
-	local picks = R.PicksOf(rs, raidID, ev and R.EventPicks(st, ev), ev and R.EventLootSet(st, ev))
+	local picks = R.PicksOf(rs, raidID, ev and R.EventLimits(st, ev), ev and R.EventLootSet(st, ev))
 	local _, grants = LN.EndRows(night, picks, rs.locks[raidID])
 	if not next(grants) then return nil, "nobody gets a bonus" end
 	local e, why = R:Night(raidID, grants)

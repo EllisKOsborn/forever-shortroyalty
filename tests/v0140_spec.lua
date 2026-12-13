@@ -135,11 +135,12 @@ describe("v0.14.0 raid nights", function()
 		assert.is_nil(board.slots[e.id .. "@ony"])
 	end)
 
-	it("one reserve list for the night, with the larger limit", function()
+	it("one reserve list for the night; v0.18.29: each instance's own limit, added up", function()
 		local R = SK.Reserves
 		local st = { picks = { ony = 2, hyjal = 1 }, loot = { ony = { [111] = "x" }, hyjal = { [222] = "y" } } }
 		local ev = { raid = "hyjal", rs = "hyjal,ony" }
-		assert.equal(2, R.EventPicks(st, ev))
+		assert.equal(3, R.EventPicks(st, ev))
+		assert.same({ hyjal = 1, ony = 2 }, R.EventLimits(st, ev))
 		local list = R.EventLoot(st, ev, {})
 		local has = {}
 		for _, i in ipairs(list) do has[i] = true end

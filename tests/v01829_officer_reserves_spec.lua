@@ -209,3 +209,61 @@ describe("v0.18.29 officers change someone's reserves", function()
 		end
 	end)
 end)
+
+-- v0.18.29 (owner, 13 Dec: "if there's a barrow deeps and onyxia run on the
+-- same calendar event … currently, its only giving 1 SR").
+describe("v0.18.29 a night with two instances", function()
+	local function both(SK, W, barrowN, onyN)
+		local R = SK.Reserves
+		SK.Data.LOOT.barrow.items = { 900001, 900002 }
+		local ev = SK.RaidBoard:Create({ "barrow", "ony" }, W.now + 3 * 86400)
+		assert(ev, "night made")
+		if barrowN then assert(R:SetPicks("barrow", barrowN)) end
+		if onyN then assert(R:SetPicks("ony", onyN)) end
+		return ev, SK.Data.LOOT.ony.items
+	end
+
+	it("each instance keeps its own reserves: 1 + 1 = 2", function()
+		local SK, W = setup()
+		local R = SK.Reserves
+		local ev, ony = both(SK, W)
+		local e = R.Event(ev.id)
+		assert.same({ barrow = 1, ony = 1 }, R.EventLimits(R:State(), e))
+		assert.equal(2, R.EventPicks(R:State(), e))
+		-- One of each: fine.
+		assert.is_true(R:SetMyPicks(ev.id, { 900001, ony[1] }))
+		local st = R:State()
+		assert.same({ [900001] = 1, [ony[1]] = 1 }, R.PicksOf(R:Get(), ev.id, R.EventLimits(st, e), R.EventLootSet(st, e))[ME])
+		-- Two from Onyxia: refused, Onyxia allows 1.
+		local ok, why = R:SetMyPicks(ev.id, { ony[1], ony[2] })
+		assert.is_nil(ok)
+		assert.equal("Onyxia's Lair allows 1 reserve", why)
+	end)
+
+	it("different limits per instance, and a received list counts per instance", function()
+		local SK, W = setup()
+		local R = SK.Reserves
+		local ev, ony = both(SK, W, 1, 2)
+		local e = R.Event(ev.id)
+		assert.equal(3, R.EventPicks(R:State(), e))
+		assert.is_true(R:SetMyPicks(ev.id, { ony[1], ony[2], 900002 }))
+		-- From an older game: two Barrow items. Only the first counts.
+		assert(R.MergePick(R:Get(), { e = ev.id, g = CAT, i = { 900001, 900002, ony[1] }, u = W.now },
+			{ now = W.now + 10, raidExists = R.RaidExists, canWrite = function(g) return g == CAT end }))
+		local st = R:State()
+		local picks = R.PicksOf(R:Get(), ev.id, R.EventLimits(st, e), R.EventLootSet(st, e))
+		assert.same({ [900001] = 1, [ony[1]] = 1 }, picks[CAT])
+	end)
+
+	it("pure: over a limit, and the label", function()
+		local SK = setup()
+		local R = SK.Reserves
+		local allowed = { [1] = "barrow", [2] = "barrow", [3] = "ony" }
+		assert.is_nil(R.OverLimit({ 1, 3 }, allowed, { barrow = 1, ony = 1 }))
+		assert.same({ "barrow", 1 }, { R.OverLimit({ 1, 2, 3 }, allowed, { barrow = 1, ony = 1 }) })
+		assert.same({ "*", 1 }, { R.OverLimit({ 1, 2 }, allowed, 1) })
+		H.loadUI(SK)
+		assert.equal("1 Barrow + 2 Onyxia", SK.LootTab.LimitText({ barrow = 1, ony = 2 }, { "barrow", "ony" }))
+		assert.is_nil(SK.LootTab.LimitText({ ony = 2 }, { "ony" }))
+	end)
+end)

@@ -179,6 +179,18 @@ function LT.ParseItem(text)
 end
 
 -- "Shard of the Scale ×2, Deathbringer" from a list of item IDs.
+-- v0.18.29: a night with several instances: "1 Barrow + 1 Onyxia" (each
+-- one's own reserves); nil for one instance. Pure.
+function LT.LimitText(limits, keys)
+	if #(keys or {}) < 2 then return nil end
+	local parts = {}
+	for _, k in ipairs(keys) do
+		local raid = Board.Raid(k)
+		parts[#parts + 1] = string.format("%d %s", limits[k] or 0, raid and (raid.short or raid.name) or k)
+	end
+	return table.concat(parts, " + ")
+end
+
 function LT.PicksText(items, name)
 	local counts, order = {}, {}
 	for _, i in ipairs(items) do
@@ -1239,7 +1251,7 @@ end
 function LT:Reservers(night, itemID)
 	local rs, st = R:Get(), R:State()
 	local ev = R.Event(night.e)
-	local picks = R.PicksOf(rs, night.e, ev and R.EventPicks(st, ev), ev and R.EventLootSet(st, ev))
+	local picks = R.PicksOf(rs, night.e, ev and R.EventLimits(st, ev), ev and R.EventLootSet(st, ev))
 	local out = {}
 	for _, r in ipairs(R.ReservedBy(picks, itemID)) do
 		out[#out + 1] = { guid = r.guid, name = (nameOf(r.guid)), points = R.PointsOf(st, r.guid, itemID) }
@@ -1669,7 +1681,7 @@ function LT:RefreshReserves(st, me, now)
 	local mine = off and {} or R:MyPicks(ev.id)
 	local lock = store.locks[ev.id]
 	local locked = lock and not lock.x
-	local picks = R.PicksOf(store, ev.id, limit, R.EventLootSet(st, ev))
+	local picks = R.PicksOf(store, ev.id, R.EventLimits(st, ev), R.EventLootSet(st, ev))
 	if off then
 		self.mineLine:SetText(Theme.Paint("dim", Board.RESERVES_OFF_TEXT))
 	else
@@ -1724,6 +1736,8 @@ function LT:RefreshReserves(st, me, now)
 	end)
 	self.whoList:SetItems(whoRows)
 	self.whoLabel:SetText(off and "WHO RESERVED WHAT  ·  SOFT RESERVES OFF"
+		or LT.LimitText(R.EventLimits(st, ev), Board.Keys(ev))
+		and ("WHO RESERVED WHAT  ·  " .. LT.LimitText(R.EventLimits(st, ev), Board.Keys(ev)):upper())
 		or string.format("WHO RESERVED WHAT  ·  %d %s EACH", limit, limit == 1 and "RESERVE" or "RESERVES"))
 	local canPick = not locked or Board.CanLead(me)
 	self.reserveBtn:SetDisabled(not (canPick and LT.item ~= nil and #mine < limit))
@@ -1849,8 +1863,7 @@ function LT:RefreshNight(st, now)
 	self.handBtn.active = giveMode
 	self.handBtn:Paint("rest")
 	if giveMode then return self:RefreshGive(night) end
-	local limit = R.EventPicks(st, ev)
-	local picks = R.PicksOf(store, ev.id, limit, R.EventLootSet(st, ev))
+	local picks = R.PicksOf(store, ev.id, R.EventLimits(st, ev), R.EventLootSet(st, ev))
 	if endMode then
 		local rows, grants = LN.EndRows(night, picks, lock)
 		table.sort(rows, function(a, b) return (nameOf(a.guid)) < (nameOf(b.guid)) end)
@@ -1972,7 +1985,7 @@ function LT:RollState(st, now, night, picks)
 		night = ev and LN:Night(ev.id, true)
 		LT.night = night
 		if not night then return out end
-		picks = R.PicksOf(R:Get(), ev.id, R.EventPicks(st, ev), R.EventLootSet(st, ev))
+		picks = R.PicksOf(R:Get(), ev.id, R.EventLimits(st, ev), R.EventLootSet(st, ev))
 		out.ev = ev
 	end
 	out.night, out.picks = night, picks

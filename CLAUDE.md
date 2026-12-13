@@ -53,6 +53,15 @@ bridged to the addon only by copy and paste.
   `by` ("Changed by" tooltip, `LT.WHO_HINT`); mine line "changed by Name".
   Tests `tests/v01829_officer_reserves_spec.lua`. TESTING 197–198. No new
   picture (a click menu).
+  Also (owner, 13 Dec: a Barrow + Onyxia event "only giving 1 SR"):
+  reverses v0.14.0's "largest limit": `R.EventLimits(st, ev)` = {key = n}
+  (0s when off), `R.EventPicks` = their sum; `R.EventLootSet` values = the
+  instance key (first instance listing the item); `R.PicksOf(…, limit)`
+  takes a number (old) or the limits table (counts per allowed[i] key);
+  every caller passes `R.EventLimits`. Pure `R.OverLimit(items, allowed,
+  limits)` → SetPicksFor refuses "<Raid> allows n reserve(s)". Pure
+  `LT.LimitText(limits, keys)` "1 Barrow + 1 Onyxia" in the Who label.
+  `/sr debug` Tonight line uses them. TESTING 199.
   Also explained to Nuhra (13 Dec) the officer's night: open list = each
   raid's reserves, big list = points; Lock → roll (points of tonight's
   reserved item on MS) → Award resets → End of night → Save the bonus.

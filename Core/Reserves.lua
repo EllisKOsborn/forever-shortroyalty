@@ -388,15 +388,24 @@ function R.PicksFor(st, raidKey)
 end
 
 -- v0.14.0 (owner: "One list for the night"): a night with several
--- instances has one list with all their loot, and the largest of their
--- reserve limits. A night still to be decided: no loot yet, 1 reserve.
--- v0.18.23: 0 when soft reserves are off for the raid (Board.ReservesOff),
--- so nobody's reserves count, the night gives no bonus and nothing is
--- reserved.
+-- instances has one list with all their loot. v0.18.29 (owner, 13 Dec: a
+-- Barrow Deeps + Onyxia night "only giving 1 SR"): each instance keeps its
+-- own reserves: 1 for Barrow + 1 for Onyxia = 2, at most 1 from each one's
+-- loot (it was the largest of the two). A night still to be decided: no
+-- loot yet, 1 reserve. v0.18.23: 0 when soft reserves are off for the raid
+-- (Board.ReservesOff), so nobody's reserves count, the night gives no bonus
+-- and nothing is reserved.
+-- EventLimits = { [instance key] = reserves }; EventPicks = their total.
+function R.EventLimits(st, ev)
+	local out, off = {}, SK.RaidBoard.ReservesOff(ev)
+	for _, k in ipairs(SK.RaidBoard.Keys(ev)) do out[k] = off and 0 or R.PicksFor(st, k) end
+	return out
+end
+
 function R.EventPicks(st, ev)
 	if SK.RaidBoard.ReservesOff(ev) then return 0 end
 	local n
-	for _, k in ipairs(SK.RaidBoard.Keys(ev)) do n = math.max(n or 0, R.PicksFor(st, k)) end
+	for _, v in pairs(R.EventLimits(st, ev)) do n = (n or 0) + v end
 	return n or 1
 end
 
@@ -411,11 +420,38 @@ function R.EventLoot(st, ev, journal)
 	return out
 end
 
--- v0.18.16: the night's loot list as a set { [itemID] = true }.
+-- v0.18.16: the night's loot list as a set; v0.18.29: { [itemID] =
+-- instance key } (the first of the night's instances that drops it), so
+-- reserves count against that instance's limit.
 function R.EventLootSet(st, ev, journal)
 	local set = {}
-	for _, i in ipairs(R.EventLoot(st, ev, journal)) do set[i] = true end
+	for _, k in ipairs(SK.RaidBoard.Keys(ev)) do
+		for _, i in ipairs((R.LootList(st, k, journal))) do
+			if not set[i] then set[i] = k end
+		end
+	end
 	return set
+end
+
+-- v0.18.29: the first instance whose limit `items` goes over, and its
+-- limit; nil when every instance is within its own. allowed = EventLootSet,
+-- limits = EventLimits (a number = one limit for everything). Pure.
+function R.OverLimit(items, allowed, limits)
+	if type(limits) ~= "table" then
+		if #(items or {}) > (limits or 1) then return "*", limits or 1 end
+		return nil
+	end
+	local n, order = {}, {}
+	for _, i in ipairs(items or {}) do
+		local k = allowed and allowed[i]
+		if type(k) ~= "string" then k = "*" end
+		if not n[k] then order[#order + 1] = k end
+		n[k] = (n[k] or 0) + 1
+	end
+	for _, k in ipairs(order) do
+		if n[k] > (limits[k] or 0) then return k, limits[k] or 0 end
+	end
+	return nil
 end
 
 -- v0.18.16: the items of `items` that aren't on the night's loot list.
@@ -662,14 +698,21 @@ function R.PicksOf(store, raidID, limit, allowed)
 	else
 		for g, p in pairs(store.picks and store.picks[raidID] or {}) do src[g] = p.i end
 	end
+	-- v0.18.29: limit may be { [instance key] = n } (R.EventLimits): each
+	-- reserve counts against its item's instance (allowed[i] = key).
+	local perKey = type(limit) == "table"
 	local out = {}
 	for g, items in pairs(src) do
-		local set, n = {}, 0
+		local set, n, used = {}, 0, {}
 		for _, i in ipairs(items) do
-			if limit and n >= limit then break end
+			if not perKey and limit and n >= limit then break end
 			if not allowed or allowed[i] then
-				n = n + 1
-				set[i] = (set[i] or 0) + 1
+				local k = perKey and (type(allowed and allowed[i]) == "string" and allowed[i] or "*")
+				if not perKey or (used[k] or 0) < (limit[k] or 0) then
+					if k then used[k] = (used[k] or 0) + 1 end
+					n = n + 1
+					set[i] = (set[i] or 0) + 1
+				end
 			end
 		end
 		if n > 0 then out[g] = set end
@@ -988,6 +1031,12 @@ function R:SetPicksFor(raidID, g, items)
 	local limit = R.EventPicks(self:State(), ev)
 	if #items > 0 and SK.RaidBoard.ReservesOff(ev) then return nil, "soft reserves are off for this raid" end
 	if #items > limit then return nil, "this raid allows " .. limit .. (limit == 1 and " reserve" or " reserves") end
+	-- v0.18.29: and each instance of the night its own number.
+	local overKey, overN = R.OverLimit(items, R.EventLootSet(self:State(), ev), R.EventLimits(self:State(), ev))
+	if overKey and overKey ~= "*" then
+		local raid = SK.RaidBoard.Raid(overKey)
+		return nil, string.format("%s allows %d %s", raid and raid.name or overKey, overN, overN == 1 and "reserve" or "reserves")
+	end
 	-- v0.18.16 (owner: "they shouldn't be reservable full stop"): only the
 	-- night's loot list, whatever item ID is typed or scripted in.
 	local bad = R.NotFromRaid(items, R.EventLootSet(self:State(), ev))

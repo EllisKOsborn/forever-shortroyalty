@@ -495,9 +495,9 @@ function Commands.ReserveLines()
 	local now = Compat.Now()
 	local ev = LN.Tonight(SK.RaidBoard:Get(), now)
 	if ev then
-		local picks = R.PicksOf(store, ev.id, R.PicksFor(st, ev.raid))
+		local picks = R.PicksOf(store, ev.id, R.EventLimits(st, ev), R.EventLootSet(st, ev))
 		local lock = store.locks[ev.id]
-		add("Tonight: %s, %d reserves of %d each, locked: %s", tostring(ev.raid), SK.Count(picks), R.PicksFor(st, ev.raid),
+		add("Tonight: %s, %d reserves of %d each, locked: %s", tostring(ev.rs or ev.raid), SK.Count(picks), R.EventPicks(st, ev),
 			yesno(lock ~= nil and not lock.x))
 		local night = LN:Night(ev.id)
 		if night then

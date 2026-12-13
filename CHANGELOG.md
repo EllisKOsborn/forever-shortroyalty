@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.29 (not released yet): officers change someone's reserve
+## v0.18.29 (not released yet): officers change someone's reserve, two raids a night count both
 
 - **Officers can remove or change someone's soft reserve** (Nuhra,
   officer, 13 Dec: "Give me the option as officer to remove/change
@@ -21,6 +21,14 @@
   shows who changed it.
 - Officers on older versions running the loot still use the reserves as
   they were at the lock (they don't know about the change mark).
+- **A night with two raids counts both raids' reserves** (owner, 13 Dec:
+  a Barrow Deeps + Onyxia event "only giving 1 SR"). Each instance keeps
+  its own number from Loot → Rules: 1 for Barrow + 1 for Onyxia = 2
+  reserves, at most 1 from each raid's loot ("Onyxia's Lair allows 1
+  reserve" if you try two). Before, the night got the larger of the two
+  limits for everything. Who reserved what reads "1 BARROW + 1 ONYXIA".
+  Reserves from older versions are counted the same way, so everyone's
+  two reserves count once the officer running the loot has this version.
 
 ## v0.18.28 (13 Dec 2026): old Onyxia helms off the reserves, /sr always answers
 

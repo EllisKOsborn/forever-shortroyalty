@@ -253,7 +253,7 @@ function LW:DropItems()
 	local night = lt.night
 	if not night then return out end
 	local ev, st = R.Event(night.e), R:State()
-	local picks = R.PicksOf(R:Get(), night.e, ev and st and R.EventPicks(st, ev), ev and st and R.EventLootSet(st, ev))
+	local picks = R.PicksOf(R:Get(), night.e, ev and st and R.EventLimits(st, ev), ev and st and R.EventLootSet(st, ev))
 	for _, d in ipairs(night.drops) do
 		if not seen[d.i] then
 			seen[d.i] = true

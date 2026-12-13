@@ -839,3 +839,7 @@ addon read.
      goes, and on Loot night that player's roll no longer counts the item
      as reserved. Try it inside the instance with a second officer
      running the loot: their Loot night shows the change too.
+199. [ ] A calendar event with Barrow Deeps and Onyxia (both 1 reserve on
+     Loot → Rules): Loot → Reserves reads "1 BARROW + 1 ONYXIA"; reserve
+     one item from each (both count), a second Onyxia item is refused
+     with "Onyxia's Lair allows 1 reserve".
