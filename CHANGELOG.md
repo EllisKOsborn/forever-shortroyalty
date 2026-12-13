@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.33 (not released yet): 0 reserves on Loot → Rules
+## v0.18.33 (13 Dec 2026): 0 reserves on Loot → Rules
 
 - **Reserves per player can go to 0** (owner, 13 Dec: "Make it so I can go
   to 0 on soft reserves in the rules tab"). On Loot → Rules the − button
