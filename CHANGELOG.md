@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.28 (not released yet): /sr always answers
+## v0.18.28 (13 Dec 2026): old Onyxia helms off the reserves, /sr always answers
 
 - **"/sr does nothing"** (owner, 13 Dec; a /reload fixed it, so most
   likely the addon had been updated while the game was running). Two
