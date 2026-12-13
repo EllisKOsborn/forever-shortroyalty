@@ -19,7 +19,7 @@ globals = {
 read_globals = {
 	-- Lua extensions in WoW
 	"wipe", "date", "time", "strsplit", "strtrim", "tinsert", "tremove", "format",
-	"issecretvalue", "canaccessvalue", "geterrorhandler", "hooksecurefunc",
+	"issecretvalue", "canaccessvalue", "geterrorhandler", "hooksecurefunc", "IsSecureCmd",
 	-- Libraries
 	"LibStub",
 	-- Frames & UI

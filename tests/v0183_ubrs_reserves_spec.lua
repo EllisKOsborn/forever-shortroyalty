@@ -327,7 +327,10 @@ describe("v0.18.3 an officer's addon shares its bundled loot lists", function()
 		-- MAX_PASTE, so it takes more than one go (one per login in game).
 		local n, total = R:PublishBundled(), 0
 		assert.equal(R.MAX_PASTE, n)
-		while n > 0 do total = total + n; n = R:PublishBundled() end
+		-- One go per login: each go's entries are dated a second apart from
+		-- then (R.MAX_FUTURE), so the next login comes later (v0.18.26 lists
+		-- are over 300 items).
+		while n > 0 do total = total + n; W.advance(3600); n = R:PublishBundled() end
 		assert.is_true(total >= 300)
 		assert.equal(0, R:PublishBundled()) -- nothing left to share
 		-- Kept out of the History list, found by a search.

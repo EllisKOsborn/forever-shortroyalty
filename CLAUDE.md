@@ -32,6 +32,29 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.28 (not released yet; owner, 13 Dec: "is there a bug? /sr does
+  nothing", and "Recheck all of the items again for the soft reserve"):**
+  cause unknown (stub: `/sr` opens the window; the v0.18.27 zip is complete,
+  syntax-checks and matches the branch; no new Forever build since 9 Dec,
+  so the TOC isn't out of date). Handled the two likely causes:
+  `Commands.Slash` (registered handler) pcalls `Commands.Run` and prints
+  "That command hit an error: …" (`Commands.ShortError`, path stripped,
+  `|` escaped, ≤ 160) + `SK:RecordError`; `Commands:OnLogin` → after
+  `SLASH_CHECK` 8 s `Commands:CheckSlash()`: `Compat.SlashOwners(cmd,
+  mine)` (walks `_G` for other SLASH_<KEY>n), `Compat.IsSecureSlash`
+  (IsSecureCmd, the game's protected commands win), `Compat.KeepSlash
+  ("/sr", fn, onTaken)` = hooksecurefunc on `ChatFrameUtil.
+  ImportAllListsToHash` (ChatFrameEditBox.lua calls it as you type; it
+  fills the global `hash_SlashCmdList` in pairs order) putting our handler
+  back on "/SR" (`Compat.slash` {hooked, taken}); first take-back prints
+  `Commands.TakenText(others)` once. `/sr debug` `Commands.SlashLine()`.
+  We take /sr from another addon on purpose (it's the guild's command);
+  /sk clashes are only reported. Loot lists: tools/loot.js run 13 Dec = no
+  change (softres.it Barrow 69, Hyjal 195, Ony 28: the bot released them as
+  **v0.18.26 and v0.18.27 on 12 Dec**, its pushes don't run Tests); loot.yml
+  now loads Data/Loot.lua in lua5.1 before committing. The v0183 publish
+  test advances an hour between PublishBundled calls (over 300 bundled
+  items hit `R.MAX_FUTURE`). Tests `tests/v01828_slash_spec.lua`. TESTING 195.
 - **v0.18.25 (released 11 Dec on `main`, owner: "Check through and then push when you're happy"; owner, 11 Dec, after the first raid
   night: "the 'loot everything to bags' was missing from the menu"; the
   looter had the latest version, rank "Loot Master", raid group, switch

@@ -972,6 +972,67 @@ function Compat.AddChatFilter(event, fn)
 	return false
 end
 
+-- Slash commands (v0.18.28; owner, 13 Dec: "/sr does nothing"). Forever's
+-- chat box (Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua) calls
+-- ChatFrameUtil.ImportAllListsToHash() as you type, which copies every
+-- addon's SLASH_<KEY>n into the global hash_SlashCmdList in no fixed order:
+-- when two addons register the same command, either one can get it.
+Compat.slash = { hooked = false, taken = 0, lastTaken = nil }
+
+-- Who else registered cmd ("/sr"): the KEYs of SLASH_<KEY>n globals other
+-- than mine, sorted. Read from _G, once in a while (it walks every global).
+function Compat.SlashOwners(cmd, mine)
+	local want, out, seen = string.upper(cmd), {}, {}
+	pcall(function()
+		for k, v in pairs(_G) do
+			if type(k) == "string" and type(v) == "string" and k:sub(1, 6) == "SLASH_" and string.upper(v) == want then
+				local base = k:match("^SLASH_(.-)%d+$")
+				if base and base ~= mine and not seen[base] then
+					seen[base] = true
+					out[#out + 1] = base
+				end
+			end
+		end
+	end)
+	table.sort(out)
+	return out
+end
+
+-- The game's own protected commands are looked up before any addon's
+-- (IsSecureCmd, SlashCommandsRegistry.lua); nobody can take those.
+function Compat.IsSecureSlash(cmd)
+	if type(IsSecureCmd) ~= "function" then return false end
+	local ok, v = pcall(IsSecureCmd, cmd)
+	return ok and v and true or false
+end
+
+-- Keep cmd for fn: after each ImportAllListsToHash (hooksecurefunc runs
+-- after it and taints nothing), put fn back if another addon's handler
+-- landed on it. onTaken(handlerBefore) is called each time that happens.
+function Compat.KeepSlash(cmd, fn, onTaken)
+	local key = string.upper(cmd)
+	local function put()
+		local hash = rawget(_G, "hash_SlashCmdList")
+		if type(hash) ~= "table" then return end
+		local was = hash[key]
+		if was ~= nil and was ~= fn then
+			hash[key] = fn
+			Compat.slash.taken = Compat.slash.taken + 1
+			Compat.slash.lastTaken = Compat.Now()
+			if onTaken then pcall(onTaken, was) end
+		end
+	end
+	put()
+	local util = rawget(_G, "ChatFrameUtil")
+	if Compat.slash.hooked or not hooksecurefunc or type(util) ~= "table"
+		or type(util.ImportAllListsToHash) ~= "function" then
+		return Compat.slash.hooked
+	end
+	hooksecurefunc(util, "ImportAllListsToHash", put)
+	Compat.slash.hooked = true
+	return true
+end
+
 -- A game message with one "%s" (a player name) as a Lua pattern that
 -- captures the name. Built from the client's own text, so it follows the
 -- game's language.

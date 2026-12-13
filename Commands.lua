@@ -152,6 +152,7 @@ function Commands.BuildReport()
 			SK.Theme.displayStats.failed, _G.ShortRoyaltyDisplay13 and "present" or "missing") or "n/a",
 		SK.Theme and tostring(SK.Theme.BodyFont()) or "n/a", yesno(SK.DB.settings.reduceMotion))
 	add("Recent Lua errors caught: %d (details at the end)", #SK.errors)
+	add("%s", Commands.SlashLine())
 	for _, line in ipairs(Commands.CutLines()) do add("%s", line) end
 
 	add("")
@@ -644,9 +645,67 @@ function Commands.Run(msg)
 	end
 end
 
+-- v0.18.28 (owner, 13 Dec: "/sr does nothing"): a command that hits an
+-- error says so in chat (the game hides Lua errors unless they're turned
+-- on), and the error goes to /sr debug.
+function Commands.ShortError(err)
+	local text = tostring(err):gsub("^.-AddOns[\\/]ShortRoyalty[\\/]", ""):gsub("|", "||")
+	if #text > 160 then text = text:sub(1, 157) .. "..." end
+	return text
+end
+
+function Commands.Slash(msg)
+	local ok, err = pcall(Commands.Run, msg)
+	if not ok then
+		SK:RecordError("/sr " .. tostring(msg or ""), err)
+		SK:Print("That command hit an error: %s. Type /sk debug and send the text to the addon author.",
+			Commands.ShortError(err))
+	end
+end
+
+-- Another addon that also uses /sr could get it instead of us (see
+-- Compat.KeepSlash). We keep /sr and say once which addon also has it.
+Commands.slashOthers = {}
+function Commands.TakenText(others)
+	if #others == 0 then
+		return "another addon had taken /sr; it opens Short Royalty again. /shortroyalty and /sk always do."
+	end
+	return string.format("%s also use%s /sr. /sr stays with Short Royalty; use that addon's other commands for it. "
+		.. "/shortroyalty and /sk always open Short Royalty.", table.concat(others, ", "), #others == 1 and "s" or "")
+end
+
+function Commands:CheckSlash()
+	Commands.slashOthers = Compat.SlashOwners("/sr", "SHORTROYALTY")
+	Commands.skOthers = Compat.SlashOwners("/sk", "SHORTROYALTY")
+	Commands.slashSecure = Compat.IsSecureSlash("/sr")
+	if Commands.slashSecure then
+		SK:Print("The game itself uses /sr now, so type /sk or /shortroyalty for Short Royalty.")
+	end
+	Compat.KeepSlash("/sr", Commands.Slash, function()
+		if Commands.saidTaken then return end
+		Commands.saidTaken = true
+		Commands.slashOthers = Compat.SlashOwners("/sr", "SHORTROYALTY")
+		SK:Print("%s", Commands.TakenText(Commands.slashOthers))
+	end)
+end
+
+-- For /sr debug.
+function Commands.SlashLine()
+	local others, sk = Commands.slashOthers or {}, Commands.skOthers or {}
+	return string.format("Slash commands (v0.18.28): /sr also registered by: %s; /sk also by: %s; the game's own /sr: %s; "
+		.. "/sr taken back %d times; kept after typing: %s",
+		#others > 0 and table.concat(others, ", ") or "none", #sk > 0 and table.concat(sk, ", ") or "none",
+		yesno(Commands.slashSecure), Compat.slash.taken, yesno(Compat.slash.hooked))
+end
+
 function Commands:OnInit()
 	SLASH_SHORTROYALTY1 = "/sr"
 	SLASH_SHORTROYALTY2 = "/shortroyalty"
 	SLASH_SHORTROYALTY3 = "/sk"  -- kept from the Short Kings days, and short
-	SlashCmdList.SHORTROYALTY = Commands.Run
+	SlashCmdList.SHORTROYALTY = Commands.Slash
 end
+
+function Commands:OnLogin()
+	SK.After(Commands.SLASH_CHECK, function() Commands:CheckSlash() end)
+end
+Commands.SLASH_CHECK = 8 -- s after login: other addons have registered theirs

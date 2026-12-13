@@ -62,6 +62,21 @@ jobs:
             gh api -X POST "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="$body" >/dev/null
             echo "Opened an issue"
           fi
+      # v0.18.28: this job releases by itself and the Tests workflow doesn't
+      # run on its pushes, so at least make sure the new file loads in Lua 5.1
+      # (the game's Lua) and still has every raid's list before it goes out.
+      - name: Check Data/Loot.lua loads
+        run: |
+          if git diff --quiet -- Data/Loot.lua; then exit 0; fi
+          sudo apt-get install -y -qq lua5.1 >/dev/null
+          lua5.1 -e 'local SK = { Data = {} }
+            assert(loadfile("Data/Loot.lua"))("ShortRoyalty", SK)
+            local L = assert(SK.Data.LOOT, "no SK.Data.LOOT")
+            for _, k in ipairs({ "ony", "barrow", "hyjal", "ubrs" }) do
+              assert(L[k] and #L[k].items > 0, "empty list: " .. k)
+              print(k, #L[k].items)
+            end
+            assert(type(SK.Data.LOOT_ITEMS) == "table", "no LOOT_ITEMS")'
       - name: Commit, and release if a list changed
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

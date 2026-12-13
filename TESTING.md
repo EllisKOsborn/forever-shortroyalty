@@ -815,3 +815,10 @@ addon read.
      your bags. The Loot master window shows **Take all** while the loot
      window is open, and `/sr takeall` does the same. If the entry is
      ever missing, send the `/sr debug` line "Master-loot popup".
+
+## v0.18.28 /sr hardening
+
+195. [ ] Type `/sr`: the window opens. If it doesn't, look in chat for a
+     line starting "That command hit an error" or "… also uses /sr", and
+     send `/sk debug` (the line "Slash commands (v0.18.28)" says which
+     other addon also registered `/sr`).

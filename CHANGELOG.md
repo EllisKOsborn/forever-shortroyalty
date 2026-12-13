@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.18.28 (not released yet): /sr always answers
+
+- **"/sr does nothing"** (owner, 13 Dec). The cause isn't known yet: `/sr`
+  works in the tests, and the v0.18.27 zip is complete and loads. Two
+  things that would look exactly like that are now handled:
+  - **another addon that also registers `/sr`**: the game's chat box picks
+    one of the two in no fixed order. Short Royalty now keeps `/sr` (it
+    puts itself back after the chat box reads the commands) and says once
+    in chat which addon also uses it. `/shortroyalty` and `/sk` still work;
+  - **an error the game hides**: Lua errors aren't shown unless they're
+    turned on, so a command that failed looked like nothing happened. Now
+    it says "That command hit an error: …" in chat and keeps it for
+    `/sr debug`.
+- `/sr debug` has a "Slash commands" line: who else registered `/sr` or
+  `/sk`, and whether the game itself uses `/sr`.
+- The loot lists already match softres.it (rechecked 13 Dec: Barrow Deeps
+  69, Hyjal Summit 195, Onyxia's Lair 28 items; released by the Loot lists
+  job as v0.18.26 and v0.18.27). That job now checks the new file loads in
+  Lua 5.1 before it releases (its releases skip the test run).
+
 ## v0.18.27 (12 Dec 2026): loot lists updated
 
 Made automatically by the Loot lists job from warcraft.wiki.gg and

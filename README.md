@@ -469,7 +469,7 @@ recipes are recorded (the addon reminds you), and log in on each **alt** once.
 | `/sr officer` | officers and raid leaders: switch the officer tools on or off (making raids on the Calendar, Attendance, the Roster's Officers view, Loot night, Rules) |
 | `/sr reset` | put the window back in the middle of the screen |
 
-`/shortroyalty` and `/sk` work too, if another addon already uses `/sr`.
+`/shortroyalty` and `/sk` work too. Since v0.18.28, if another addon also uses `/sr`, Short Royalty keeps it and says once in chat which addon that is; a command that hits an error says so in chat instead of doing nothing.
 
 ---
 
