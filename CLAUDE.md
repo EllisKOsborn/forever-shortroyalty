@@ -33,8 +33,9 @@ bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
 - **v0.18.28 (not released yet; owner, 13 Dec: "is there a bug? /sr does
-  nothing", and "Recheck all of the items again for the soft reserve"):**
-  cause unknown (stub: `/sr` opens the window; the v0.18.27 zip is complete,
+  nothing", and "Recheck all of the items again for the soft reserve";
+  then: "/sr wasn't actually broken I don't think, I just needed to reload
+  UI"):** kept as hardening; cause then (stub: `/sr` opens the window; the v0.18.27 zip is complete,
   syntax-checks and matches the branch; no new Forever build since 9 Dec,
   so the TOC isn't out of date). Handled the two likely causes:
   `Commands.Slash` (registered handler) pcalls `Commands.Run` and prints

@@ -2,9 +2,9 @@
 
 ## v0.18.28 (not released yet): /sr always answers
 
-- **"/sr does nothing"** (owner, 13 Dec). The cause isn't known yet: `/sr`
-  works in the tests, and the v0.18.27 zip is complete and loads. Two
-  things that would look exactly like that are now handled:
+- **"/sr does nothing"** (owner, 13 Dec; a /reload fixed it, so most
+  likely the addon had been updated while the game was running). Two
+  other things that would look exactly like that are now handled too:
   - **another addon that also registers `/sr`**: the game's chat box picks
     one of the two in no fixed order. Short Royalty now keeps `/sr` (it
     puts itself back after the chat box reads the commands) and says once
