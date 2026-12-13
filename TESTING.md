@@ -851,3 +851,8 @@ addon read.
      item's name in the search box: it's still found). Run a UBRS group as
      master looter: no new "Loot list" rows appear. On a raid night a new
      drop still shows one.
+202. [ ] A night with Barrow Deeps and Onyxia: Loot → Reserves shows a
+     menu right of the raid menu. Pick Onyxia's Lair: only Onyxia's items
+     and their reserves show, the note reads "Onyxia: 0 of 1 reserved";
+     reserve one and Reserve this greys out, while Barrow Deeps still
+     lets you reserve. A night with one instance has no such menu.

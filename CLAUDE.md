@@ -32,6 +32,20 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.31 (not released yet; owner, 13 Dec: "add a filter to the soft
+  reserves so we can choose e.g. Barrow Deeps or Onyxia and choose
+  reserves on that specifically"):** Loot → Reserves `LT.instMenu`
+  (W.Menu, `LT.INST_W` 220, right of `raidMenu`, shown only when
+  `#Board.Keys(ev) > 1`), choice `LT.resInst` (session). Pure
+  `LT.InstanceItems(keys, loot, inList, nameFn)` ("All instances (n)",
+  "Onyxia's Lair (n)"), `LT.ResInst(keys, chosen)` ("all" unless one of
+  several keys), `LT.UsedIn(mine, set, key)` (counted like R.OverLimit,
+  via `R.EventLootSet`); `LT.InList(st)` (key, item → on that instance's
+  `R.LootList`; an item on two lists shows under both). RefreshReserves
+  filters the item list and Who reserved what; with an instance chosen
+  `resNote` "Onyxia: 1 of 1 reserved." and Reserve this disabled once
+  full. Tests `tests/v01831_instance_filter_spec.lua`. TESTING 202. No new
+  picture (loot.png's night has one instance).
 - **v0.18.30 (released 13 Dec on `main`, owner: "push"; owner, 13 Dec: "loot > points - why can't
   I just type someone's name in and select rather than only having a
   drop-down list?"):** `W.Menu` opts `search = true` (+ `searchHint`): an

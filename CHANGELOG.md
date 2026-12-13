@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.18.31 (not released yet)
+
+- **Choose an instance on Loot → Reserves** (owner, 13 Dec: "add a filter
+  to the soft reserves so we can choose e.g. Barrow Deeps or Onyxia and
+  choose reserves on that specifically"). On a night with several
+  instances, a menu beside the raid menu reads **All instances**, **Barrow
+  Deeps (69)**, **Onyxia's Lair (28)** and so on. Picking one shows only
+  that instance's items and who reserved them, and the line under the list
+  says "Onyxia: 0 of 1 reserved"; **Reserve this** greys out once that
+  instance's reserves are used. Nights with one instance don't show it.
+
 ## v0.18.30 (13 Dec 2026): type a name in the Points menus, no UBRS drops in the History
 
 - **Type a name in the Points form** (owner, 13 Dec: "why can't I just type

@@ -18,6 +18,7 @@ LT.VIEWS = { { "reserves", "Reserves" }, { "points", "Points" }, { "history", "H
 LT.OFFICER_VIEWS = { night = true, rules = true }
 LT.LEFT_W = 330
 LT.KIND_W = 140 -- v0.18.24: the Reserves kind menu
+LT.INST_W = 220 -- v0.18.31: the Reserves instance menu (nights with several)
 LT.RIGHT_W = S.contentW - LT.LEFT_W - SP.xl
 LT.NIGHT_LEFT_W = 270
 LT.NIGHT_RIGHT_W = S.contentW - LT.NIGHT_LEFT_W - SP.xl
@@ -297,6 +298,54 @@ function LT.KindItems(ids, kindFn)
 	return out
 end
 
+-- v0.18.31 (owner, 13 Dec: "add a filter to the soft reserves so we can
+-- choose e.g. Barrow Deeps or Onyxia and choose reserves on that
+-- specifically"): on a night with several instances, a menu picks one.
+-- Rows: All instances, then each with how many of tonight's items it has.
+-- Pure: keys (the night's instances), loot (tonight's items),
+-- inList(key, item) -> bool, nameFn(key).
+function LT.InstanceItems(keys, loot, inList, nameFn)
+	local out = { { value = "all", text = "All instances (" .. #loot .. ")" } }
+	for _, k in ipairs(keys or {}) do
+		local n = 0
+		for _, i in ipairs(loot) do if inList(k, i) then n = n + 1 end end
+		out[#out + 1] = { value = k, text = nameFn(k) .. " (" .. n .. ")" }
+	end
+	return out
+end
+
+-- inList(key, item) for one State: is the item on that instance's list
+-- (an item on two lists counts for both here).
+function LT.InList(st)
+	local sets = {}
+	return function(key, item)
+		local set = sets[key]
+		if not set then
+			set = {}
+			for _, i in ipairs((R.LootList(st, key))) do set[i] = true end
+			sets[key] = set
+		end
+		return set[item] == true
+	end
+end
+
+-- The chosen instance for this night: "all" unless the night has several
+-- and the one chosen (this session) is among them. Pure: keys, chosen.
+function LT.ResInst(keys, chosen)
+	if not keys or #keys < 2 then return "all" end
+	for _, k in ipairs(keys) do if k == chosen then return k end end
+	return "all"
+end
+
+-- How many of my reserves count against one instance (items filed under
+-- it, as R.OverLimit counts them). Pure: mine (item list), set
+-- (R.EventLootSet), key.
+function LT.UsedIn(mine, set, key)
+	local n = 0
+	for _, i in ipairs(mine or {}) do if set[i] == key then n = n + 1 end end
+	return n
+end
+
 -- The chosen kind (saved), "all" when unset or not in the list.
 function LT.ResKind()
 	local k = SK.DB.settings.reserveKind
@@ -532,6 +581,25 @@ function LT:Build(page)
 		set = function(v) LT.raidID = v; LT:Refresh() end,
 	})
 	self.raidMenu:SetPoint("TOPLEFT")
+	-- v0.18.31: a night with several instances: choose one.
+	self.instMenu = W.Menu(rv, {
+		width = LT.INST_W,
+		items = function()
+			local board, st = Board:Get(), R:State()
+			local ev = board and LT.raidID and board.events[LT.raidID]
+			if not ev or not st then return {} end
+			return LT.InstanceItems(Board.Keys(ev), R.EventLoot(st, ev), LT.InList(st),
+				function(k) return Board.Raid(k) and Board.Raid(k).name or k end)
+		end,
+		get = function()
+			local board = Board:Get()
+			local ev = board and LT.raidID and board.events[LT.raidID]
+			return LT.ResInst(ev and Board.Keys(ev), LT.resInst)
+		end,
+		set = function(v) LT.resInst = v; LT:Refresh() end,
+	})
+	self.instMenu:SetPoint("LEFT", self.raidMenu, "RIGHT", SP.s, 0)
+	self.instMenu.tooltip = "Show one instance's loot and reserves. Each instance has its own number of reserves."
 	self.mineLine = line(rv, "body", "text")
 	self.mineLine:SetPoint("TOPLEFT", 0, -(S.control + SP.s))
 	self.mineLine:SetPoint("RIGHT")
@@ -1669,6 +1737,10 @@ function LT:RefreshReserves(st, me, now)
 	self.raidMenu:Refresh()
 	local ev = LT.raidID and board.events[LT.raidID]
 	local store = R:Get()
+	local keys = ev and Board.Keys(ev) or {}
+	local inst = LT.ResInst(keys, LT.resInst)
+	self.instMenu:SetShown(#keys > 1)
+	self.instMenu:Refresh()
 	if not ev or not store then
 		self.mineLine:SetText(Theme.Paint("dim",
 			"No raids to reserve for yet. Reserves open once officers pick a raid's instances (Raids page)."))
@@ -1699,9 +1771,11 @@ function LT:RefreshReserves(st, me, now)
 	local rows = {}
 	local loot = R.EventLoot(st, ev)
 	local kind = LT.ResKind()
+	local inList = LT.InList(st)
 	self.kindMenu:Refresh()
 	for _, i in ipairs(loot) do
-		if LT.MatchItem(i, LT.resQuery, R.ItemLook) and (kind == "all" or LT.KindOf(i) == kind) then
+		if LT.MatchItem(i, LT.resQuery, R.ItemLook) and (kind == "all" or LT.KindOf(i) == kind)
+			and (inst == "all" or inList(inst, i)) then
 			local count = 0
 			for _, r in ipairs(R.ReservedBy(picks, i)) do count = count + r.count end
 			rows[#rows + 1] = { item = i, mine = me and R.PointsOf(st, me, i) or 0, count = count }
@@ -1726,7 +1800,7 @@ function LT:RefreshReserves(st, me, now)
 		table.sort(list)
 		local by = R.PickBy(store, ev.id, g)
 		for i, n in pairs(set) do
-			for _ = 1, n do
+			for _ = 1, (inst == "all" or inList(inst, i)) and n or 0 do
 				whoRows[#whoRows + 1] = { guid = g, item = i, points = R.PointsOf(st, g, i), name = (nameOf(g)), list = list, by = by }
 			end
 		end
@@ -1746,10 +1820,19 @@ function LT:RefreshReserves(st, me, now)
 		and ("WHO RESERVED WHAT  ·  " .. LT.LimitText(R.EventLimits(st, ev), Board.Keys(ev)):upper())
 		or string.format("WHO RESERVED WHAT  ·  %d %s EACH", limit, limit == 1 and "RESERVE" or "RESERVES"))
 	local canPick = not locked or Board.CanLead(me)
-	self.reserveBtn:SetDisabled(not (canPick and LT.item ~= nil and #mine < limit))
+	-- v0.18.31: with one instance chosen, its own number of reserves.
+	local instFull, instNote = false, nil
+	if inst ~= "all" then
+		local lim = R.EventLimits(st, ev)[inst] or 0
+		local used = LT.UsedIn(mine, R.EventLootSet(st, ev), inst)
+		instFull = used >= lim
+		local raid = Board.Raid(inst)
+		instNote = string.format("%s: %d of %d reserved.", raid and raid.short or inst, used, lim)
+	end
+	self.reserveBtn:SetDisabled(not (canPick and LT.item ~= nil and #mine < limit and not instFull))
 	self.clearBtn:SetDisabled(not (canPick and #mine > 0))
 	self.resNote:SetText(off and "No reserves for this raid." or #mine >= limit and "To change, clear yours first."
-		or "Pick the same item twice for double points (still one roll).")
+		or instNote or "Pick the same item twice for double points (still one roll).")
 end
 
 function LT:RefreshPoints(st, me, officer)
