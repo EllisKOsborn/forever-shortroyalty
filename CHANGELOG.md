@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.32 (not released yet): the bonus goes in when reserves are locked
+## v0.18.32 (13 Dec 2026): the bonus goes in when reserves are locked, same item twice shows ×2
 
 - **Tonight's bonus at the lock** (owner, 13 Dec: "they want points to be
   added straight away, not at end of night", then "just change it to be as
