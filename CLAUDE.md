@@ -32,6 +32,20 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.32 (not released yet; owner, 13 Dec: "they want points to be
+  added straight away, not at end of night", then "just change it to be as
+  soon as the reserves are locked"):** `R:Lock` (not unlocking) calls
+  `R:GrantLocked(raidID)`: grants = `R.NightGrants(PicksOf(…, EventLimits,
+  EventLootSet), R.LockWhere(lock, night.seen), night.won)` minus
+  `R.Granted(store, st, raidID)` (copies per player/item from non-undone n
+  entries of that raid) via pure `R.NewGrants` → one kind n entry
+  (`R:Night`), sets `night.saved` so `LN:SaveNight` refuses ("already
+  saved"). `R.LockWhere`: lock.b (bench/offline), else in lock.s or seen =
+  "raid". Relock never pays twice; `R:SetPicksFor` by an officer on a
+  locked night grants the new item (the old item's bonus stays). A night
+  never locked still saves at End of night. LootTab lockBtn tooltip and
+  endSum "Added at the lock." Tests `tests/v01832_bonus_at_lock_spec.lua`
+  (+ v090 "saves the bonus once" updated). TESTING 203.
 - **v0.18.31 (released 13 Dec on `main`, owner: "push"; owner, 13 Dec: "add a filter to the soft
   reserves so we can choose e.g. Barrow Deeps or Onyxia and choose
   reserves on that specifically"):** Loot → Reserves `LT.instMenu`

@@ -856,3 +856,13 @@ addon read.
      and their reserves show, the note reads "Onyxia: 0 of 1 reserved";
      reserve one and Reserve this greys out, while Barrow Deeps still
      lets you reserve. A night with one instance has no such menu.
+
+## v0.18.32 The bonus at the lock
+
+203. [ ] On a raid night with reserves, press **Lock reserves**: chat says
+     "Reserves locked: +10 added for N player(s) …", Loot → Points shows
+     the +10 at once, and a reserver's first roll reads "50 + 10 = 60".
+     Unlock and lock again: points don't go up a second time. An offline
+     bench player gets nothing. End of night says "Added at the lock".
+     As an officer, change someone's reserve after the lock: the new item
+     shows +10 too.

@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.18.32 (not released yet): the bonus goes in when reserves are locked
+
+- **Tonight's bonus at the lock** (owner, 13 Dec: "they want points to be
+  added straight away, not at end of night", then "just change it to be as
+  soon as the reserves are locked"). Pressing **Lock reserves** now adds
+  tonight's +10 (or whatever Loot → Rules says) at once to everyone with a
+  reserve who's in the raid group or online on the bench, so tonight's
+  rolls already count it and Points shows it straight away. Offline bench
+  players still get nothing. Unlocking and locking again never adds it
+  twice. If an officer changes someone's reserve after the lock, the new
+  item gets tonight's bonus too (the old item keeps it; take it off with
+  Points → Everyone → Change points if needed). A lock by mistake can be
+  undone in the History. **End of night** only saves the bonus for a night
+  that was never locked.
+
 ## v0.18.31 (13 Dec 2026): choose an instance on Loot → Reserves
 
 - **Choose an instance on Loot → Reserves** (owner, 13 Dec: "add a filter

@@ -215,6 +215,9 @@ describe("v0.9.0 the officer's loot night", function()
 		assert(R.MergePick(store, { e = id, g = DAN, i = { SHARD }, u = W.now },
 			{ now = W.now, raidExists = R.RaidExists, canWrite = function() return true end }))
 		assert.is_truthy(R:Lock(id, false, function(g) return g ~= DAN end, function() return true end))
+		-- v0.18.32: the bonus goes in at the lock (Dan: bench, online).
+		for _, g in ipairs({ CAT, BOB }) do assert.equal(10, R.PointsOf(R:State(), g, DEATHBRINGER)) end
+		assert.equal(10, R.PointsOf(R:State(), DAN, SHARD))
 		W.fire("ENCOUNTER_END", 1084, "Onyxia", 9, 40, 1)
 		W.loot = { { itemID = DEATHBRINGER, quality = 4 }, { itemID = NEW_ITEM, quality = 4 }, { itemID = 2589, quality = 1 } }
 		W.fire("LOOT_OPENED")
@@ -237,11 +240,11 @@ describe("v0.9.0 the officer's loot night", function()
 		assert.same({ SHARD }, grants[DAN])
 		assert.is_nil(grants[BOB])
 		assert.equal(3, #endRows)
-		LN:ToggleOut(id, DAN) -- the officer leaves Dan out
-		assert.is_truthy(LN:SaveNight(id))
+		-- v0.18.32: already saved at the lock; Bob's win took his to 0.
+		assert.is_nil((LN:SaveNight(id)))
 		assert.equal(10, R.PointsOf(R:State(), CAT, DEATHBRINGER))
-		assert.equal(0, R.PointsOf(R:State(), DAN, SHARD))
-		assert.is_nil((LN:SaveNight(id))) -- only once
+		assert.equal(10, R.PointsOf(R:State(), DAN, SHARD))
+		assert.equal(0, R.PointsOf(R:State(), BOB, DEATHBRINGER))
 	end)
 
 	it("texts for raid chat", function()

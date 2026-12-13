@@ -1941,7 +1941,12 @@ function LT:RefreshNight(st, now)
 		(benchOff > 0 and Theme.Paint("spark", benchOff .. " offline") or "0 offline")) or Theme.Paint("spark", "reserves open"),
 		#night.kills > 0 and ("  ·  " .. Theme.Count(#night.kills, "kill")) or "")) end
 	self.lockBtn:SetText(locked and "Unlock reserves" or "Lock reserves")
-	self.lockBtn.tooltip = "Locking also notes who on the bench is online: they get the bonus at the end of the night."
+	-- v0.18.32: the bonus goes in at the lock.
+	self.lockBtn.tooltip = locked
+		and ("Unlocking lets raiders change their reserves again. Tonight's +" .. st.bonus
+			.. " stays (undo it in the History if the lock was a mistake).")
+		or ("Locking adds tonight's +" .. st.bonus .. " at once to everyone with a reserve who's in the raid group or online on the bench, "
+			.. "so tonight's rolls count it.")
 	-- v0.18.7: while Hand out or End of night is open, its button says how
 	-- to get back to Start (it read like a tab that stays on).
 	self.endBtn:SetText(endMode and "Back to rolls" or "End of night")
@@ -1966,12 +1971,13 @@ function LT:RefreshNight(st, now)
 		for g in pairs(grants) do n = n + 1; if not night.seen[g] then bench = bench + 1 end end
 		-- v0.18.17: saved by another officer counts too.
 		local saved = night.saved or R.NightSaved(store, st, ev.id)
-		self.endSum:SetText(saved and Theme.Paint("good", "Saved. ") .. "The bonus is in the History."
+		self.endSum:SetText(saved and Theme.Paint("good", locked and "Added at the lock. " or "Saved. ") .. "The bonus is in the History."
 			or string.format("Check the bonus before saving: %s (%d from the bench)  ·  %d won their reserve  ·  %s  ·  %d not there",
 				Theme.Paint("good", n .. " get +" .. st.bonus), bench, won,
 				off > 0 and Theme.Paint("spark", off .. " bench offline") or "0 bench offline", gone))
 		self.saveBtn:SetDisabled(saved ~= nil or n == 0)
-		self.endNote:SetText("Click someone to leave them out. Penalties: Points → Everyone → Change points.")
+		self.endNote:SetText(saved and "To take someone's bonus off: Points → Everyone → Change points."
+			or "Click someone to leave them out. Penalties: Points → Everyone → Change points.")
 		return
 	end
 	-- Drops

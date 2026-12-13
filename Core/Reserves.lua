@@ -837,6 +837,81 @@ function R.NightSaved(store, st, raidID)
 	end
 	return nil
 end
+-- v0.18.32 (owner, 13 Dec: "they want points to be added straight away,
+-- not at end of night … just change it to be as soon as the reserves are
+-- locked"): the night bonus goes into the History when an officer locks
+-- reserves, so tonight's rolls already count it.
+--
+-- Who was where at the lock (pure): the lock's bench record ("bench" /
+-- "offline"), else "raid" for anyone whose reserves the lock copied (the
+-- bench record holds everyone with a reserve who wasn't in the raid
+-- group), else "raid" if seen (the officer's Loot night saw them in the
+-- raid group), else nil.
+function R.LockWhere(lock, seen)
+	return function(g)
+		if lock.b and lock.b[g] then return lock.b[g] end
+		if lock.s and lock.s[g] then return "raid" end
+		if seen and seen[g] then return "raid" end
+		return nil
+	end
+end
+
+-- What a raid's Night bonus entries already gave (pure): { [guid] =
+-- { [itemID] = copies } }, undone entries left out.
+function R.Granted(store, st, raidID)
+	local out = {}
+	for _, e in pairs(store and store.ledger or {}) do
+		if e.k == "n" and e.e == raidID and not (st and st.undone[e.id]) then
+			for g, items in pairs(e.g) do
+				out[g] = out[g] or {}
+				for _, i in ipairs(items) do out[g][i] = (out[g][i] or 0) + 1 end
+			end
+		end
+	end
+	return out
+end
+
+-- The grants not given yet (pure): grants { [guid] = { itemID, ... } }
+-- minus granted (R.Granted). Returns { [guid] = { itemID, ... } } or nil.
+function R.NewGrants(grants, granted)
+	local out, any = {}, false
+	for g, items in pairs(grants or {}) do
+		local had = {}
+		for i, n in pairs(granted and granted[g] or {}) do had[i] = n end
+		local list = {}
+		for _, i in ipairs(items) do
+			if (had[i] or 0) > 0 then had[i] = had[i] - 1 else list[#list + 1] = i end
+		end
+		if #list > 0 then
+			table.sort(list)
+			out[g], any = list, true
+		end
+	end
+	return any and out or nil
+end
+
+-- Officers: add the bonus for a locked raid (at the lock, and again for a
+-- reserve an officer adds or changes after it; only what wasn't given yet,
+-- so locking twice never pays twice). Returns the History entry and how
+-- many people got it, or nil.
+function R:GrantLocked(raidID)
+	local store, st = self:Get(), self:State()
+	local lock = store and store.locks[raidID]
+	if not lock or lock.x or not st then return nil end
+	local ev = R.Event(raidID)
+	if not ev then return nil end
+	local LN = SK.LootNight
+	local night = LN and LN:Night(raidID, false)
+	local picks = R.PicksOf(store, raidID, R.EventLimits(st, ev), R.EventLootSet(st, ev))
+	local grants = R.NightGrants(picks, R.LockWhere(lock, night and night.seen), night and night.won or {})
+	local extra = R.NewGrants(grants, R.Granted(store, st, raidID))
+	if not extra then return nil end
+	local e = self:Night(raidID, extra)
+	if not e then return nil end
+	if night and not night.saved then night.saved = e.id end
+	return e, SK.Count(extra)
+end
+
 function R:Undo(id, why)
 	local store = self:Get()
 	local t = store and store.ledger[id]
@@ -1056,6 +1131,13 @@ function R:SetPicksFor(raidID, g, items)
 	if not ok then return nil, why end
 	SK:Fire("RESERVES_UPDATED")
 	if SK.ReserveSync then SK.ReserveSync:QueuePick(raidID, g) end
+	-- v0.18.32: changed after the lock: the new reserve gets tonight's bonus
+	-- too (the bonus already on a reserve taken away stays; Points → Change
+	-- points takes it off).
+	if officer and lock and not lock.x then
+		local e = self:GrantLocked(raidID)
+		if e then SK:Print("Tonight's +%d added to the changed reserve.", e.b) end
+	end
 	return true
 end
 
@@ -1094,6 +1176,14 @@ function R:Lock(raidID, unlock, inRaid, online)
 	if not ok then return nil, why end
 	SK:Fire("RESERVES_UPDATED")
 	if SK.ReserveSync then SK.ReserveSync:QueueLock(raidID) end
+	-- v0.18.32: tonight's bonus at once.
+	if not unlock then
+		local e, n = self:GrantLocked(raidID)
+		if e then
+			SK:Print("Reserves locked: +%d added for %d %s with a reserve (in the raid or online on the bench).",
+				e.b, n, n == 1 and "player" or "players")
+		end
+	end
 	return store.locks[raidID]
 end
 
