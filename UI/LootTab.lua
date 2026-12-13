@@ -326,7 +326,10 @@ function LT.HistoryRows(store, st, me, filter, query, nameFn, itemFn)
 		local loot = e.k == "w" and not undone
 		-- v0.18.3: lists shared by an officer's addon stay out of the way
 		-- (searching still finds them).
-		local auto = (e.k == "l" and e.r == R.AUTO_REASON or e.k == "x" and e.r == R.RETIRE_REASON) and not query
+		-- v0.18.30: so do drops learned in dungeon groups (UBRS runs) before
+		-- they stopped being learned.
+		local auto = (e.k == "l" and (e.r == R.AUTO_REASON or Board.IsDungeonKey(e.raid))
+			or e.k == "x" and e.r == R.RETIRE_REASON) and not query
 		local shown = filter == "all" or (filter == "mine" and mine) or (filter == "hand" and hand) or (filter == "loot" and loot)
 		if not auto and shown and hit(e) then
 			rows[#rows + 1] = { e = e, undone = undone }

@@ -847,3 +847,7 @@ addon read.
      menu and type part of a name (no click needed first): the list shrinks
      to the matches; Enter picks the first one. Same for Item, To character
      and To item. Escape closes the menu.
+201. [ ] Loot → History → All: the UBRS "Loot list" rows are gone (type an
+     item's name in the search box: it's still found). Run a UBRS group as
+     master looter: no new "Loot list" rows appear. On a raid night a new
+     drop still shows one.

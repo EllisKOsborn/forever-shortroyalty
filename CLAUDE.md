@@ -41,7 +41,13 @@ bridged to the addon only by copy and paste.
   Escape closes; `b:Search(text)` for tests; `pop.count` = rows matching.
   `pop.search/query/count` are set at creation (the stub returns a
   function for unset fields). Used by the Points form's fWho/fItem/fWho2/
-  fItem2. Tests `tests/v01830_menu_search_spec.lua`. TESTING 200. Also told
+  fItem2. Tests `tests/v01830_menu_search_spec.lua`. TESTING 200.
+  Also (owner's History screenshot, 13 Dec: "super messy, just including
+  all my UBRS runs … should only do it for our raid events"):
+  `LN:OnLootOpened` learns drops (kind l) only when not
+  `Board.IsGroup(ev)` (dungeon and members' groups still roll);
+  `LT.HistoryRows` hides kind l with `Board.IsDungeonKey(e.raid)` unless
+  searching (they stay on UBRS's list). TESTING 201. Also told
   Nuhra (13 Dec): a reserve counts only for its own night: rolling on
   week 1's item in week 2 without reserving it = no SR, no points added,
   loses to anyone who reserved it; winning it still resets that item's

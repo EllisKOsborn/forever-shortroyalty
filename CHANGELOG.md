@@ -9,6 +9,14 @@
   part of a name, the list shrinks to the matches, press Enter to pick the
   first one (or click one). Escape closes it. Any menu can have this now
   (`W.Menu` `search = true`, pure `W.MenuMatch`).
+- **History no longer fills up with UBRS drops** (owner, 13 Dec: "The
+  history loot list is super messy, just including all my UBRS runs. It
+  shouldn't do this - should only do it for our raid events"). Drops looted
+  in a dungeon group or a member's group (UBRS, alt runs) aren't added to
+  the loot lists any more; only the officers' raid nights learn new drops.
+  The UBRS "Loot list" rows already in the History are hidden (searching
+  still finds them) and those items stay reservable for UBRS. Rolling in
+  those groups works as before.
 
 ## v0.18.29 (13 Dec 2026): officers change someone's reserve, two raids a night count both
 

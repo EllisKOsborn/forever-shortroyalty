@@ -71,4 +71,31 @@ describe("v0.18.30 type to search in menus", function()
 		assert.is_true(LT.fWho:PickFirst())
 		assert.equal("Player-1-N", LT.form.g)
 	end)
+
+	-- v0.18.30 (owner, 13 Dec, History screenshot: "super messy, just
+	-- including all my UBRS runs. It shouldn't do this - should only do it
+	-- for our raid events").
+	it("History hides drops learned in UBRS groups; raid ones stay", function()
+		local SK, Wo = H.load()
+		local ME = Wo.player.guid
+		Wo.member("Pip", ME, { rank = "Officer", rankIndex = 1 })
+		SK.Identity:ReadRoster()
+		SK.Profile:BuildSelf()
+		local R = SK.Reserves
+		assert.is_truthy(R:AddLoot("ubrs", 290002))
+		Wo.advance(1)
+		assert.is_truthy(R:AddLoot("hyjal", 290003))
+		H.loadUI(SK)
+		local LT = SK.LootTab
+		local rows = LT.HistoryRows(R:Get(), R:State(), ME, "all", nil)
+		local items = {}
+		for _, r in ipairs(rows) do items[#items + 1] = r.e.i end
+		assert.same({ 290003 }, items)
+		-- Searching still finds it.
+		local found = LT.HistoryRows(R:Get(), R:State(), ME, "all", "zz", nil, function(i) return i == 290002 and "zz item" or "" end)
+		assert.equal(1, #found)
+		assert.equal(290002, found[1].e.i)
+		-- And it's still on UBRS's list (reserves for UBRS keep working).
+		assert.is_truthy(R:State().loot.ubrs[290002])
+	end)
 end)

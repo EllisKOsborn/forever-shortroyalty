@@ -144,7 +144,8 @@ describe("v0.18.3 UBRS: the officer's loot night", function()
 		local night = LN:Night(id)
 		assert.truthy(night)
 		assert.equal(2, #night.drops)
-		assert.is_truthy(R:State().loot.ubrs[NEW_ITEM]) -- learned under UBRS
+		-- v0.18.30: a dungeon group's drops aren't learned (owner, 13 Dec).
+		assert.is_falsy(R:State().loot.ubrs and R:State().loot.ubrs[NEW_ITEM])
 		LN:Select(id, FELSTRIKER)
 		W.fire("CHAT_MSG_SYSTEM", "Cat Nip rolls 20 (1-100)")
 		W.fire("CHAT_MSG_SYSTEM", "Bob Stout rolls 90 (1-100)")

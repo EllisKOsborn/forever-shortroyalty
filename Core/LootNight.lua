@@ -349,8 +349,12 @@ function LN:OnLootOpened()
 		for _, i in ipairs(R.EventLoot(R:State(), ev)) do list[i] = true end
 		-- v0.14.0: on a night with several instances a new item is filed
 		-- under the first; a night still to be decided learns nothing.
+		-- v0.18.30 (owner, 13 Dec: History was "super messy, just including
+		-- all my UBRS runs … should only do it for our raid events"): dungeon
+		-- groups and members' groups learn nothing (they still roll).
+		local learn = ev.raid ~= SK.RaidBoard.TBD and not SK.RaidBoard.IsGroup(ev)
 		for _, i in ipairs(new) do
-			if not list[i] and ev.raid ~= SK.RaidBoard.TBD then R:AddLoot(ev.raid, i) end
+			if not list[i] and learn then R:AddLoot(ev.raid, i) end
 			list[i] = true
 		end
 		if not night.current then night.current = new[1] end
