@@ -369,10 +369,30 @@ end
 -- Menu: a button that opens a small pop-up list. opts = {
 --   width = 150, items = function() return { {value=, text=}, ... } end,
 --   get = function() return value end, set = function(value) end,
+--   search = true (v0.18.30: a type-to-search box), searchHint = "Type a name",
 -- }
 ---------------------------------------------------------------------------
 local openMenu
 W.MENU_ROWS = 12 -- rows a menu shows before it scrolls
+
+-- v0.18.30: menus with opts.search = true get a box at the top: type part
+-- of a name and the list shows only the rows with every word in their text
+-- (plain find, any case); Enter picks the first one. Pure.
+function W.MenuMatch(items, query)
+	local words = {}
+	for w in tostring(query or ""):lower():gmatch("%S+") do words[#words + 1] = w end
+	if #words == 0 then return items end
+	local out = {}
+	for _, it in ipairs(items) do
+		local text = tostring(it.text or ""):lower()
+		local ok = true
+		for _, w in ipairs(words) do
+			if not text:find(w, 1, true) then ok = false break end
+		end
+		if ok then out[#out + 1] = it end
+	end
+	return out
+end
 
 function W.Menu(parent, opts)
 	local width = opts.width or 150
@@ -396,7 +416,30 @@ function W.Menu(parent, opts)
 	Theme.Panel(pop, { bg = "surface", border = "lineStrong" })
 	pop:Hide()
 	pop.entries = {}
+	pop.search, pop.query, pop.count = false, "", 0
 	b.pop = pop
+	local top = 1 -- where the rows start (below the search box)
+	if opts.search then
+		local box = CreateFrame("EditBox", nil, pop)
+		box:SetHeight(S.control)
+		box:SetPoint("TOPLEFT", 1, -1)
+		box:SetPoint("TOPRIGHT", -1, -1)
+		box:SetAutoFocus(false)
+		box:SetMaxLetters(40)
+		box:SetTextInsets(SP.s, SP.s, 0, 0)
+		Theme.Font(box, "body", "text")
+		local bg = box:CreateTexture(nil, "BACKGROUND")
+		bg:SetAllPoints()
+		Theme.Solid(bg, "raised")
+		box.hint = Theme.Text(box, "body", "dim")
+		box.hint:SetPoint("LEFT", SP.s, 0)
+		box.hint:SetPoint("RIGHT", -SP.s, 0)
+		box.hint:SetWordWrap(false)
+		box.hint:SetText(opts.searchHint or "Type to search")
+		pop.search = box
+		pop.query = ""
+		top = 1 + S.control
+	end
 
 	function b:Refresh()
 		local current = opts.get()
@@ -413,13 +456,19 @@ function W.Menu(parent, opts)
 	end
 	function b:Close()
 		pop:Hide()
+		if pop.search then pop.search:ClearFocus() end
 		if openMenu == self then openMenu = nil end
 	end
 
 	-- Long lists show MENU_ROWS at a time and scroll with the mouse wheel.
 	pop.offset = 0
-	local function draw()
+	local function shownItems()
 		local items = opts.items()
+		if pop.search then items = W.MenuMatch(items, pop.query) end
+		return items
+	end
+	local function draw()
+		local items = shownItems()
 		local current = opts.get()
 		local h = S.row
 		local shown = math.min(#items, W.MENU_ROWS)
@@ -430,8 +479,8 @@ function W.Menu(parent, opts)
 			if not e then
 				e = CreateFrame("Button", nil, pop)
 				e:SetHeight(h)
-				e:SetPoint("TOPLEFT", 1, -1 - (i - 1) * h)
-				e:SetPoint("TOPRIGHT", -1, -1 - (i - 1) * h)
+				e:SetPoint("TOPLEFT", 1, -top - (i - 1) * h)
+				e:SetPoint("TOPRIGHT", -1, -top - (i - 1) * h)
 				-- Behind the text: the HIGHLIGHT layer draws over it and hid the hovered row.
 				e.hl = e:CreateTexture(nil, "BACKGROUND")
 				e.hl:SetAllPoints()
@@ -457,8 +506,39 @@ function W.Menu(parent, opts)
 			e:Show()
 		end
 		for i = shown + 1, #pop.entries do pop.entries[i]:Hide() end
-		pop:SetHeight(shown * h + 2)
+		pop:SetHeight(shown * h + top + 1)
 		pop.more = #items > shown
+		pop.count = #items
+	end
+	if pop.search then
+		local box = pop.search
+		box:SetScript("OnTextChanged", function(self)
+			pop.query = self:GetText() or ""
+			self.hint:SetShown(pop.query == "")
+			pop.offset = 0
+			draw()
+		end)
+		box:SetScript("OnEnterPressed", function() b:PickFirst() end)
+		box:SetScript("OnEscapePressed", function() b:Close() end)
+	end
+
+	-- Typed a name and pressed Enter: the first row that matches.
+	function b:PickFirst()
+		local it = shownItems()[1]
+		if not it then return false end
+		self:Close()
+		opts.set(it.value)
+		self:Refresh()
+		return true
+	end
+	-- Type into the search box (tests, and the box's own typing).
+	function b:Search(text)
+		if not pop.search then return end
+		pop.search:SetText(text or "")
+		pop.query = text or ""
+		pop.search.hint:SetShown(pop.query == "")
+		pop.offset = 0
+		draw()
 	end
 	pop:EnableMouseWheel(true)
 	pop:SetScript("OnMouseWheel", function(_, delta)
@@ -469,8 +549,14 @@ function W.Menu(parent, opts)
 	function b:Open()
 		if openMenu and openMenu ~= self then openMenu:Close() end
 		pop.offset = 0
+		if pop.search then
+			pop.query = ""
+			pop.search:SetText("")
+			pop.search.hint:Show()
+		end
 		draw()
 		Motion.In(pop, Theme.MOTION.menu, 0.96, "TOP")
+		if pop.search then pop.search:SetFocus() end
 		openMenu = self
 	end
 
@@ -1345,7 +1431,6 @@ function W.OptionsButton(parent, items, tooltip)
 	Theme.Panel(pop, { bg = "surface", border = "lineStrong" })
 	pop:Hide()
 	pop.entries = {}
-	b.pop = pop
 	function b:Close() pop:Hide(); if openMenu == self then openMenu = nil end end
 	local function draw()
 		local list = items()

@@ -1098,13 +1098,16 @@ function LT:BuildForm(pv, pTop)
 		return out
 	end
 	local form = self.form
-	self.fWho = place("Character", W.Menu(f, { width = LT.FORM_W, items = memberItems,
+	self.fWho = place("Character", W.Menu(f, { width = LT.FORM_W, items = memberItems, search = true, searchHint = "Type a name",
 		get = function() return form.g end, set = function(v) form.g = v; LT:Refresh() end }))
-	self.fItem = place("Item", W.Menu(f, { width = LT.FORM_W, items = function() return itemsFor(form.g) end,
+	self.fItem = place("Item", W.Menu(f, { width = LT.FORM_W, search = true, searchHint = "Type an item",
+		items = function() return itemsFor(form.g) end,
 		get = function() return form.i end, set = function(v) form.i = v; LT:Refresh() end }))
 	self.fWho2, self.fWho2L = place("To character", W.Menu(f, { width = LT.FORM_W, items = memberItems,
+		search = true, searchHint = "Type a name",
 		get = function() return form.g2 end, set = function(v) form.g2 = v; LT:Refresh() end }))
-	self.fItem2, self.fItem2L = place("To item", W.Menu(f, { width = LT.FORM_W, items = function() return itemsFor(form.g2) end,
+	self.fItem2, self.fItem2L = place("To item", W.Menu(f, { width = LT.FORM_W, search = true, searchHint = "Type an item",
+		items = function() return itemsFor(form.g2) end,
 		get = function() return form.i2 end, set = function(v) form.i2 = v; LT:Refresh() end }))
 	self.fPoints, self.fPointsL = place("Points (minus for a penalty)", W.SearchBox(f, 110, "e.g. -30", function(t) form.d = t end))
 	self.fReason = place("Reason (everyone sees it)", W.SearchBox(f, LT.FORM_W, "Why", function(t) form.r = t end))

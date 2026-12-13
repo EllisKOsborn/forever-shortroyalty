@@ -32,6 +32,20 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.30 (not released yet; owner, 13 Dec: "loot > points - why can't
+  I just type someone's name in and select rather than only having a
+  drop-down list?"):** `W.Menu` opts `search = true` (+ `searchHint`): an
+  EditBox at the top of the open menu (`pop.search`, focused on Open,
+  cleared each Open), rows below it filtered by pure `W.MenuMatch(items,
+  query)` (every word, plain find, any case); Enter = `b:PickFirst()`,
+  Escape closes; `b:Search(text)` for tests; `pop.count` = rows matching.
+  `pop.search/query/count` are set at creation (the stub returns a
+  function for unset fields). Used by the Points form's fWho/fItem/fWho2/
+  fItem2. Tests `tests/v01830_menu_search_spec.lua`. TESTING 200. Also told
+  Nuhra (13 Dec): a reserve counts only for its own night: rolling on
+  week 1's item in week 2 without reserving it = no SR, no points added,
+  loses to anyone who reserved it; winning it still resets that item's
+  points; its points stay if it's not won.
 - **v0.18.29 (released 13 Dec on `main`, owner: "push"; Nuhra (officer), 13 Dec:
   "Give me the option as officer to remove/change someone's SR"):** picks
   may carry `b` = the officer who changed them (`ValidPick`: guid;

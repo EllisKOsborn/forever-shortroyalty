@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.18.30 (not released yet)
+
+- **Type a name in the Points form** (owner, 13 Dec: "why can't I just type
+  someone's name in and select rather than only having a drop-down
+  list?"). On Loot → Points → Change points, the Character, Item, To
+  character and To item menus now open with a search box at the top: type
+  part of a name, the list shrinks to the matches, press Enter to pick the
+  first one (or click one). Escape closes it. Any menu can have this now
+  (`W.Menu` `search = true`, pure `W.MenuMatch`).
+
 ## v0.18.29 (13 Dec 2026): officers change someone's reserve, two raids a night count both
 
 - **Officers can remove or change someone's soft reserve** (Nuhra,
