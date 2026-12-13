@@ -562,6 +562,8 @@ function R.ValidPick(p, now)
 	end
 	if n ~= #p.i then return false, "bad items" end
 	if not int(p.u) or p.u > now + R.MAX_FUTURE then return false, "bad time" end
+	-- v0.18.29: b = the officer who changed it (optional).
+	if p.b ~= nil and not guid(p.b) then return false, "bad officer" end
 	return true
 end
 
@@ -584,7 +586,10 @@ function R.MergePick(store, p, ctx)
 	if not have and SK.Count(list) >= SK.RaidBoard.MAX_SIGNUPS then return false, "too many reserves" end
 	local items = {}
 	for k, i in ipairs(p.i) do items[k] = i end
-	list[p.g] = { i = items, u = p.u }
+	-- v0.18.29: b (the officer who changed it) is kept only when an officer
+	-- sent it, so a member can't make their own reserve look like an
+	-- officer's change (which would get past the lock, see PicksOf).
+	list[p.g] = { i = items, u = p.u, b = ctx.officer and p.b or nil }
 	store.picks[p.e] = list
 	return true
 end
@@ -648,6 +653,12 @@ function R.PicksOf(store, raidID, limit, allowed)
 	local src = {}
 	if lock and not lock.x then
 		for g, items in pairs(lock.s or {}) do src[g] = items end
+		-- v0.18.29: an officer's change made after the lock counts (removed
+		-- or changed reserves), without a new lock: inside an instance only
+		-- reserves reach the group, locks wait for the guild channel.
+		for g, p in pairs(store.picks and store.picks[raidID] or {}) do
+			if p.b and p.u > lock.u then src[g] = p.i end
+		end
 	else
 		for g, p in pairs(store.picks and store.picks[raidID] or {}) do src[g] = p.i end
 	end
@@ -939,9 +950,41 @@ end
 -- Sets my reserves for a raid night. items = list of item IDs (the same one
 -- twice = two reserves on it). Returns true, or nil and why.
 function R:SetMyPicks(raidID, items)
-	local store, g, now = self:Get(), me(), Compat.Now()
+	return self:SetPicksFor(raidID, me(), items)
+end
+
+-- v0.18.29 (Nuhra, officer: "Give me the option as officer to remove/change
+-- someone's SR"): one list with one item taken out (to = nil) or swapped for
+-- another (to = itemID). Only the first copy of the item changes (two
+-- reserves on one item = remove one of them). Pure.
+function R.ChangePick(items, itemID, to)
+	local out, done = {}, false
+	for _, i in ipairs(items or {}) do
+		if i == itemID and not done then
+			done = true
+			if to then out[#out + 1] = to end
+		else
+			out[#out + 1] = i
+		end
+	end
+	return out, done
+end
+
+-- v0.18.29: the officer who last changed someone's reserves for a raid
+-- (nil when they set them themselves).
+function R.PickBy(store, raidID, g)
+	local p = store and store.picks and store.picks[raidID] and store.picks[raidID][g]
+	if p and p.b and p.b ~= g then return p.b end
+end
+
+-- Sets someone's reserves for a raid night: their own (g = me), or anyone's
+-- for officers (v0.18.29), also after the lock. Returns true, or nil and why.
+function R:SetPicksFor(raidID, g, items)
+	local store, by, now = self:Get(), me(), Compat.Now()
 	local ev = R.Event(raidID)
-	if not store or not g or not ev or ev.x then return nil, "unknown raid" end
+	if not store or not g or not by or not ev or ev.x then return nil, "unknown raid" end
+	local officer = canLead(by)
+	if g ~= by and not officer then return nil, "only officers and raid leaders can change someone else's reserves" end
 	local limit = R.EventPicks(self:State(), ev)
 	if #items > 0 and SK.RaidBoard.ReservesOff(ev) then return nil, "soft reserves are off for this raid" end
 	if #items > limit then return nil, "this raid allows " .. limit .. (limit == 1 and " reserve" or " reserves") end
@@ -953,10 +996,12 @@ function R:SetMyPicks(raidID, items)
 		return nil, name .. " doesn't drop in this raid, so it can't be reserved"
 	end
 	local lock = store.locks[raidID]
-	local officer = canLead(g)
 	if lock and not lock.x and not officer then return nil, "reserves are locked" end
 	local have = store.picks[raidID] and store.picks[raidID][g]
-	local p = { e = raidID, g = g, i = items, u = math.max(now, have and have.u + 1 or 0) }
+	-- An officer's change carries b (also on their own reserves, so a change
+	-- after the lock counts: see PicksOf); changed after the lock = newer than it.
+	local u = math.max(now, have and have.u + 1 or 0, (officer and lock and not lock.x) and lock.u + 1 or 0)
+	local p = { e = raidID, g = g, i = items, u = u, b = officer and by or nil }
 	local ok, why = R.MergePick(store, p, { now = now, canWrite = function() return true end,
 		raidExists = raidExists, officer = officer })
 	if not ok then return nil, why end

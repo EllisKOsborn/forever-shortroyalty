@@ -137,7 +137,7 @@ function RV:SendPickToGroup(raidID, guid, tries)
 		end
 		return false, "later"
 	end
-	local ok, why = SK.Sync:SendGroup(dist, { t = "LP", q = { { e = raidID, g = guid, i = p.i, u = p.u } } })
+	local ok, why = SK.Sync:SendGroup(dist, { t = "LP", q = { { e = raidID, g = guid, i = p.i, u = p.u, b = p.b } } })
 	if ok then self.stats.groupLP = self.stats.groupLP + 1 end
 	return ok, why
 end
@@ -213,7 +213,7 @@ function RV:SendPending()
 		local p = raidID and store.picks[raidID] and store.picks[raidID][g]
 		-- Members only pass on their own reserves (nobody accepts others').
 		if p and (lead or g == me) and (self.heard["P:" .. k] or -1) < p.u then
-			msg.q[#msg.q + 1] = { e = raidID, g = g, i = p.i, u = p.u }
+			msg.q[#msg.q + 1] = { e = raidID, g = g, i = p.i, u = p.u, b = p.b }
 			self.heard["P:" .. k] = p.u
 			if #msg.q >= RV.MAX_PICKS then flushLP() end
 		end
@@ -287,6 +287,30 @@ function RV:HandleLE(msg, from)
 	if changed then SK:Debounce("reservesui", 1, function() SK:Fire("RESERVES_UPDATED") end) end
 end
 
+-- v0.18.29: one chat line when an officer changed the reserves of one of
+-- my characters (the Reserves page also says so). Pure wording.
+function RV.ChangedText(officer, char, raid, items, itemName)
+	local names = {}
+	for _, i in ipairs(items or {}) do names[#names + 1] = itemName(i) end
+	local what = #names > 0 and ("now " .. table.concat(names, ", ")) or "all removed"
+	return string.format("%s changed %s reserves for %s: %s.", officer, char and (char .. "'s") or "your", raid, what)
+end
+
+function RV:TellChanged(store, raidID, g)
+	local me = Compat.PlayerGUID()
+	if g ~= me and not (SK.DB.account and SK.DB.account[g]) then return end
+	local by = R.PickBy(store, raidID, g)
+	if not by or by == me or (SK.DB.account and SK.DB.account[by]) then return end
+	local function nameOf(guid)
+		local m = SK.Identity:Member(guid)
+		return m and m.name or "An officer"
+	end
+	local ev = R.Event(raidID)
+	local p = store.picks[raidID][g]
+	SK:Print(RV.ChangedText(nameOf(by), g ~= me and nameOf(g) or nil, ev and Board.EventName(ev) or "a raid", p.i,
+		function(i) return R.ItemLook(i).name or ("item " .. i) end))
+end
+
 function RV:HandleLP(msg, from)
 	local store = R:Get()
 	if not store then return end
@@ -303,6 +327,7 @@ function RV:HandleLP(msg, from)
 		count(self, ok, why, QUIET)
 		if ok then changed = true end
 		if ok and type(p) == "table" then self.heard["P:" .. p.e .. "|" .. p.g] = p.u end
+		if ok and type(p) == "table" then self:TellChanged(store, p.e, p.g) end
 	end
 	if lead then
 		for n, l in ipairs(type(msg.k) == "table" and msg.k or {}) do

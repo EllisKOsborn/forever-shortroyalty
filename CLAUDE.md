@@ -32,6 +32,33 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.29 (not released yet, on the branch; Nuhra (officer), 13 Dec:
+  "Give me the option as officer to remove/change someone's SR"):** picks
+  may carry `b` = the officer who changed them (`ValidPick`: guid;
+  `MergePick` keeps b only when `ctx.officer`, i.e. the sender is lead
+  rank). `R.PicksOf` with a lock: a live pick with `b` and `u > lock.u`
+  replaces the lock copy (no new lock needed: locks travel only on GUILD,
+  paused inside instances; picks reach the group via LP). `R:SetMyPicks` =
+  `R:SetPicksFor(raidID, me, items)`; SetPicksFor: others' only for
+  `CanLead`, same limit/list/off checks, officer's u ≥ lock.u + 1 and b =
+  me (also on their own). Pure `R.ChangePick(items, itemID, to)` (first
+  copy), `R.PickBy(store, raidID, g)` (b when ≠ g). ReserveSync sends `b`
+  (GUILD and group LP); `RV:TellChanged` prints `RV.ChangedText(officer,
+  char, raid, items, nameFn)` when one of my account's picks arrives
+  changed by someone else. UI: Who reserved what rows (officers) click →
+  `LT:OpenWhoMenu` (`LT.whoMenu` W.PopMenu, width from `LT.whoProbe`),
+  pure `LT.WhoItems(r, selected, nameFn)` (Change to <left item> / Remove
+  this reserve / Remove all of Name's reserves / Open their character),
+  `LT.WhoChange(r, act, to)`, `LT:ChangeReserve`; rows carry `list` and
+  `by` ("Changed by" tooltip, `LT.WHO_HINT`); mine line "changed by Name".
+  Tests `tests/v01829_officer_reserves_spec.lua`. TESTING 197–198. No new
+  picture (a click menu).
+  Also explained to Nuhra (13 Dec) the officer's night: open list = each
+  raid's reserves, big list = points; Lock → roll (points of tonight's
+  reserved item on MS) → Award resets → End of night → Save the bonus.
+  And to the owner: Gargul's roll window only reaches Gargul users; the
+  window non-users saw is the game's own Need/Greed (group loot or Request
+  Roll), which can't carry our points.
 - **v0.18.28 (released 13 Dec on `main`, owner: "push"; owner, 13 Dec: "is there a bug? /sr does
   nothing", and "Recheck all of the items again for the soft reserve";
   then: "/sr wasn't actually broken I don't think, I just needed to reload

@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.18.29 (not released yet): officers change someone's reserve
+
+- **Officers can remove or change someone's soft reserve** (Nuhra,
+  officer, 13 Dec: "Give me the option as officer to remove/change
+  someone's SR"). On Loot → Reserves, click a row in **Who reserved what**:
+  - **Change to [item]**: the item you picked on the left takes its place;
+  - **Remove this reserve** (one of two, if they reserved the item twice);
+  - **Remove all of Name's reserves**;
+  - **Open their character**.
+  The raid's rules still apply (only its loot, its number of reserves).
+- **Works after the lock**: an officer's change counts that night straight
+  away, without locking again, and goes to the raid group inside the
+  instance like a player's own reserve. Members still can't change theirs
+  once locked; a reserve claiming to be an officer's change is only
+  believed when an officer sent it.
+- **The player is told**: a chat line ("Nuhra changed your reserves for
+  Onyxia's Lair: now …" or "all removed"), and their reserve line on the
+  Loot page reads "changed by Name". Hovering a row in Who reserved what
+  shows who changed it.
+- Officers on older versions running the loot still use the reserves as
+  they were at the lock (they don't know about the change mark).
+
 ## v0.18.28 (13 Dec 2026): old Onyxia helms off the reserves, /sr always answers
 
 - **"/sr does nothing"** (owner, 13 Dec; a /reload fixed it, so most

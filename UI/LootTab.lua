@@ -568,10 +568,27 @@ function LT:Build(page)
 	self.resNote:SetPoint("RIGHT")
 	self.whoLabel = label(rv, "Who reserved what")
 	self.whoLabel:SetPoint("TOPLEFT", LT.LEFT_W + SP.xl, listTop + 16)
-	self.whoList = W.List(rv, { columns = LT.WHO_COLUMNS, setCell = setCell, onEnter = rowTip })
+	-- v0.18.29: officers click a row to remove or change that reserve.
+	self.whoList = W.List(rv, {
+		columns = LT.WHO_COLUMNS, setCell = setCell,
+		onEnter = function(row, r)
+			rowTip(row, r)
+			if r.by then Theme.TipLine(GameTooltip, "Changed by " .. (nameOf(r.by)), "dim") end
+			if Board.CanLead(Compat.PlayerGUID()) then
+				Theme.TipLine(GameTooltip, LT.WHO_HINT, "accent", true)
+			end
+			GameTooltip:Show()
+		end,
+		onClick = function(r, _, row)
+			if row and Board.CanLead(Compat.PlayerGUID()) then LT:OpenWhoMenu(row, r) end
+		end,
+	})
 	self.whoList:SetPoint("TOPLEFT", LT.LEFT_W + SP.xl, listTop)
 	self.whoList:SetPoint("BOTTOMRIGHT")
 	self.whoList:SetEmptyText("Nobody has reserved yet.")
+	self.whoMenu = W.PopMenu(rv, 200)
+	self.whoProbe = line(rv) -- measures the menu's words (never shown)
+	self.whoProbe:Hide()
 
 	-------------------------------------------------------------------------
 	-- Points
@@ -1103,6 +1120,61 @@ function LT:Reserve()
 	self:Result(R:SetMyPicks(LT.raidID, mine))
 end
 
+-- v0.18.29 (Nuhra, officer): the officer's menu on a "Who reserved what"
+-- row. r = { guid, item, name, list = their reserves for the raid },
+-- selected = the item chosen on the left. Pure: { { text, act, to } }.
+LT.WHO_HINT = "Click to remove or change this reserve. To change it, pick the new item on the left first."
+function LT.WhoItems(r, selected, itemNameFn)
+	local out = {}
+	if selected and selected ~= r.item then
+		out[#out + 1] = { text = "Change to " .. itemNameFn(selected), act = "change", to = selected }
+	end
+	out[#out + 1] = { text = "Remove this reserve", act = "remove" }
+	if #(r.list or {}) > 1 then
+		out[#out + 1] = { text = "Remove all of " .. r.name .. "'s reserves", act = "clear" }
+	end
+	out[#out + 1] = { text = "Open their character", act = "open" }
+	return out
+end
+
+-- The new list for one menu choice (nil for "open"). Pure.
+function LT.WhoChange(r, act, to)
+	if act == "change" then return (R.ChangePick(r.list, r.item, to)) end
+	if act == "remove" then return (R.ChangePick(r.list, r.item)) end
+	if act == "clear" then return {} end
+end
+
+function LT:OpenWhoMenu(row, r)
+	if not LT.raidID then return end
+	local items = LT.WhoItems(r, LT.item, function(i) return R.ItemLook(i).name or ("item " .. i) end)
+	local widest = 0
+	for _, it in ipairs(items) do
+		self.whoProbe:SetText(it.text)
+		widest = math.max(widest, W.TextWidth(self.whoProbe))
+		local act, to = it.act, it.to
+		it.onClick = function()
+			if act == "open" then return SK.CharacterTab:ShowCharacter(r.guid) end
+			LT:ChangeReserve(r, act, to)
+		end
+	end
+	self.whoMenu:SetWidth(math.max(200, math.ceil(widest) + SP.l + SP.xs + SP.s + SP.m))
+	self.whoMenu:Open(row, items)
+end
+
+function LT:ChangeReserve(r, act, to)
+	local raidID = LT.raidID
+	local ok, why = R:SetPicksFor(raidID, r.guid, LT.WhoChange(r, act, to))
+	if not ok then return SK:Print("Couldn't change %s's reserve: %s.", r.name, tostring(why)) end
+	local name = function(i) return R.ItemLook(i).name or ("item " .. i) end
+	if act == "change" then
+		SK:Print("%s's reserve is now %s (was %s). They'll see it was you.", r.name, name(to), name(r.item))
+	elseif act == "remove" then
+		SK:Print("Removed %s's reserve on %s.", r.name, name(r.item))
+	else
+		SK:Print("Removed all of %s's reserves.", r.name)
+	end
+end
+
 function LT:ClearMine()
 	if LT.raidID then self:Result(R:SetMyPicks(LT.raidID, {})) end
 end
@@ -1603,7 +1675,8 @@ function LT:RefreshReserves(st, me, now)
 	else
 		self.mineLine:SetText(string.format("Your %s (%d of %d): %s%s", limit == 1 and "reserve" or "reserves", #mine, limit,
 			#mine > 0 and LT.PicksText(mine) or Theme.Paint("spark", "none yet"),
-			Theme.Paint("dim", locked and "  ·  locked by an officer" or "  ·  you can change it until an officer locks reserves")))
+			Theme.Paint("dim", (me and R.PickBy(store, ev.id, me) and ("  ·  changed by " .. (nameOf(R.PickBy(store, ev.id, me))))
+				or (locked and "  ·  locked by an officer" or "  ·  you can change it until an officer locks reserves")))))
 	end
 	local rows = {}
 	local loot = R.EventLoot(st, ev)
@@ -1628,8 +1701,16 @@ function LT:RefreshReserves(st, me, now)
 	self.itemList:SetSelected(function(r) return r.item == LT.item end)
 	local whoRows = {}
 	for g, set in pairs(picks) do
+		-- v0.18.29: everything they reserved (for the officer's menu), and
+		-- the officer who changed it.
+		local list = {}
+		for i, n in pairs(set) do for _ = 1, n do list[#list + 1] = i end end
+		table.sort(list)
+		local by = R.PickBy(store, ev.id, g)
 		for i, n in pairs(set) do
-			for _ = 1, n do whoRows[#whoRows + 1] = { guid = g, item = i, points = R.PointsOf(st, g, i), name = (nameOf(g)) } end
+			for _ = 1, n do
+				whoRows[#whoRows + 1] = { guid = g, item = i, points = R.PointsOf(st, g, i), name = (nameOf(g)), list = list, by = by }
+			end
 		end
 	end
 	table.sort(whoRows, function(a, b)

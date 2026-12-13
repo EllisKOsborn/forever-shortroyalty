@@ -827,3 +827,15 @@ addon read.
      reserves are gone from Who reserved what, and those players see the
      reserve reminder again. Before that (or on an older version) the two
      show by name, not "item 16914".
+
+## v0.18.29 Officers change someone's reserve
+
+197. [ ] As an officer, Loot → Reserves: pick an item on the left, then
+     click someone's row in Who reserved what → "Change to …": their row
+     shows the new item and chat says "… reserve is now …". On their game
+     (once it reaches them): a chat line "Name changed your reserves for
+     …", and their reserve line reads "changed by Name".
+198. [ ] Lock reserves, then click a row → Remove this reserve: the row
+     goes, and on Loot night that player's roll no longer counts the item
+     as reserved. Try it inside the instance with a second officer
+     running the loot: their Loot night shows the change too.
