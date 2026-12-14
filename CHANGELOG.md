@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.34 (not released yet): lowering reserves takes old ones off
+## v0.18.34 (not released yet): lowering reserves takes old ones off, no spell books
 
 - **Reserves over the number come off** (owner, 14 Dec: a reserve on Key
   to the Kingdom made before Onyxia was set to 0 still showed: "This
@@ -15,6 +15,16 @@
   or raids with soft reserves switched off (those reserves stay, as
   before). Players on older versions keep theirs stored until they
   update, but they never counted.
+- **No class spell books on the loot lists** (owner, 14 Dec: "Codex's and
+  books, grimoires, tomes etcetc should be removed from the loot list.
+  Only BoEs from trash and raid boss drops … should show."). Books,
+  codexes, grimoires, tomes, tablets and librams that teach a class spell
+  are gone from every raid's list, and stay off if one is looted or added
+  by hand. Profession plans, patterns and other BoE drops stay, and so do
+  off-hands with "Grimoire" or "Tome" in the name (Ancient Cornerstone
+  Grimoire, Tome of the Lost). A reserve already on a book stops counting.
+- Loot lists refreshed: Barrow Deeps 66, Hyjal Summit 210 (softres.it
+  added new items), Onyxia's Lair 26, Upper Blackrock Spire 81.
 
 ## v0.18.33 (13 Dec 2026): 0 reserves on Loot → Rules
 

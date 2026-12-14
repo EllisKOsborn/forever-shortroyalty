@@ -112,6 +112,6 @@ describe("v0.18.4 the bundled loot lists", function()
 			"Pip's Skinner", "Blackblade of Shahram", "Tooth of Gnarr" }) do
 			assert.is_truthy(set[n], n)
 		end
-		assert.is_true(#SK.Data.LOOT.ubrs.items >= 83)
+		assert.is_true(#SK.Data.LOOT.ubrs.items >= 80) -- v0.18.34: spell books taken out
 	end)
 end)

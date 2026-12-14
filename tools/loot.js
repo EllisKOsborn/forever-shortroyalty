@@ -159,6 +159,34 @@ function softresList(raidName, items, forever) {
   return { ids, status: "forever", source: "softres.it", names, inForever, looks, problems };
 }
 
+// v0.18.34 (owner, 14 Dec: "Codex's and books, grimoires, tomes etcetc
+// should be removed from the loot list. Only BoEs from trash and raid boss
+// drops … should show."): class spell books (Book:, Codex:, Grimoire of,
+// Tome of, Tablet of, Libram:) aren't reservable loot. Forever's Item table: ClassID 9
+// (Recipe), SubclassID 0 (Book). Profession plans (SubclassID 1-11) and
+// off-hands named "Grimoire"/"Tome" (ClassID 4) stay. Items Forever's data
+// doesn't hold yet: by name, when they have no slot (a relic "Libram of
+// …" has one). Pure.
+const BOOK_NAME = /^(Book|Codex|Grimoire|Tome|Tablet|Libram)\b/i;
+function isSpellBook(row, name, slot) {
+  if (row && row.cls !== undefined) return row.cls === 9 && row.sub === 0;
+  return BOOK_NAME.test(String(name || "")) && !slot;
+}
+// Takes them out of a list (fromPage's or softresList's shape). Returns
+// the IDs taken out.
+function dropSpellBooks(got, forever) {
+  const out = new Set();
+  if (!got) return out;
+  got.ids = got.ids.filter((id) => {
+    const look = (got.looks && got.looks[id]) || {};
+    if (!isSpellBook(forever.items && forever.items[id], (got.names && got.names[id]) || look.name, look.slot)) return true;
+    out.add(id);
+    for (const t of [got.names, got.looks, got.inForever]) if (t) delete t[id];
+    return false;
+  });
+  return out;
+}
+
 // Links that are never items.
 const NOT_ITEMS = /^(File|Category|Template|Special|Help|User|Image):|^(Priest|Warlock|Mage|Rogue|Druid|Hunter|Shaman|Warrior|Paladin|Tier \d+|Patch .*|World of Warcraft.*)$/;
 
@@ -571,20 +599,24 @@ function main() {
   for (const [key, raid] of Object.entries(RAIDS)) {
     let got = null;
     const tried = new Set();
+    const books = new Set(); // class spell books taken out (v0.18.34)
     const tryPages = (list) => {
       for (const t of list) {
         if (got || tried.has(t)) continue;
         tried.add(t);
         const page = wikitext(t);
         if (page && (/\{\{\s*loot\s*\|/i.test(page.text) || /==\s*Loot\s*==/i.test(page.text))) got = fromPage(key, raid, page);
+        if (got) { for (const id of dropSpellBooks(got, forever)) books.add(id); if (!got.ids.length) got = null; }
       }
     };
     tryPages(raid.pages);
     if (!got && raid.softres) {
       if (!softres) softres = softresFetch();
       if (softres[raid.softres]) got = softresList(raid.name, softres[raid.softres], forever);
+      for (const id of dropSpellBooks(got, forever)) books.add(id);
+      if (got && !got.ids.length) got = null;
       if (got) {
-        const gone = (old[key] && old[key].source === got.source ? old[key].ids : []).filter((id) => !got.ids.includes(id));
+        const gone = (old[key] && old[key].source === got.source ? old[key].ids : []).filter((id) => !got.ids.includes(id) && !books.has(id));
         for (const id of gone) got.problems.push(`${raid.name}: ${old[key].names[id] || id} (${id}) is no longer on softres.it's list`);
       }
     }
@@ -696,4 +728,4 @@ function render(result, build, oldLooks) {
 
 if (require.main === module) main();
 
-module.exports = { parseLooks, goneLooks, render, resolveItem, resolveItems, sameNames, namesIndex, normName, itemTitles, itemTips, pickIDs, softresInstances, softresList, itemTable, sameSlot, typeOf };
+module.exports = { isSpellBook, dropSpellBooks, parseLooks, goneLooks, render, resolveItem, resolveItems, sameNames, namesIndex, normName, itemTitles, itemTips, pickIDs, softresInstances, softresList, itemTable, sameSlot, typeOf };

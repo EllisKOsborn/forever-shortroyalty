@@ -888,3 +888,6 @@ addon read.
      → Rules. Within a few seconds chat says "Your reserve on … was taken
      off", Your reserves no longer lists it, and setting Onyxia back to 1
      doesn't bring it back.
+207. [ ] Loot → Reserves on Onyxia and Hyjal: no Book:, Codex:, Grimoire
+     of or Tome of items; Ancient Cornerstone Grimoire is still there, and
+     profession plans too.

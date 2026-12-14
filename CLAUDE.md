@@ -43,6 +43,16 @@ bridged to the addon only by copy and paste.
   run `R.TRIM_DELAY` 3 s after RESERVES_UPDATED / RAIDS_UPDATED
   (debounce "trimpicks") and 40 s after login. Tests
   `tests/v01834_trim_reserves_spec.lua`. TESTING 206.
+  Also (owner: "Codex's and books, grimoires, tomes etcetc should be
+  removed from the loot list. Only BoEs from trash and raid boss drops"):
+  class spell books = item class 9 subclass 0. tools/loot.js
+  `isSpellBook(row, name, slot)` (Forever's Item row, else name
+  Book/Codex/Grimoire/Tome/Tablet/Libram with no slot) and
+  `dropSpellBooks(got, forever)` after fromPage and softresList (not
+  reported as "no longer on the list"); in game `R.IsSpellBook(id)`
+  (`Compat.ItemEquipInfo` class, else `R.BOOK_NAME` patterns when the look
+  has no slot) filters `R.LootList` (so learned drops and kind l too).
+  Lists 14 Dec: Barrow 66, Hyjal 210, Ony 26, UBRS 81. TESTING 207.
 - **v0.18.33 (released 13 Dec on `main`, owner: "push"; owner, 13 Dec: "Make it so I can go to 0
   on soft reserves in the rules tab"):** kind p `n` may be 0
   (`R.ValidEntry`, Rules stepper `math.max(0, …)`, card note "0 = no

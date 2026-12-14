@@ -175,3 +175,20 @@ test("items that leave the lists keep their names (LOOT_OLD)", () => {
   assert.strictEqual(render({ ony: { ids: [18423], status: "forever", names: {}, inForever: { 18423: true },
     looks: { 18423: looks[18423] } } }, "1.60.1.1", parseLooks(lua)).replace(/^-- Generated.*$/m, ""), lua.replace(/^-- Generated.*$/m, ""));
 });
+
+// v0.18.34: class spell books come off the lists; plans and off-hands stay.
+test("class spell books are left out", () => {
+  const { isSpellBook, dropSpellBooks } = require("./loot.js");
+  assert.strictEqual(isSpellBook({ cls: 9, sub: 0 }, "Codex: Prayer of Fortitude II"), true);
+  assert.strictEqual(isSpellBook({ cls: 9, sub: 4 }, "Plans: Lionheart Helm"), false);
+  assert.strictEqual(isSpellBook({ cls: 4, sub: 0 }, "Ancient Cornerstone Grimoire"), false);
+  assert.strictEqual(isSpellBook(undefined, "Tome of Frost Ward V"), true);
+  assert.strictEqual(isSpellBook(undefined, "Tome of the Lost", "Held In Off-hand"), false);
+  assert.strictEqual(isSpellBook(undefined, "Libram of the Wild Sky", "Relic"), false);
+  const got = { ids: [1, 2, 3], names: { 1: "Book: Gift of the Wild II", 2: "Plans: Greenhammer", 3: "Tablet of Flame Shock VI" },
+    looks: { 1: {}, 2: {}, 3: {} }, inForever: { 1: true, 2: true } };
+  const out = dropSpellBooks(got, { items: { 1: { cls: 9, sub: 0 }, 2: { cls: 9, sub: 4 } } });
+  assert.deepStrictEqual(got.ids, [2]);
+  assert.deepStrictEqual([...out].sort(), [1, 3]);
+  assert.deepStrictEqual(got.inForever, { 2: true });
+});

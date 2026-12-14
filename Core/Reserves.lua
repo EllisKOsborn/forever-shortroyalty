@@ -324,6 +324,26 @@ end
 -- Returns a sorted list of item IDs and a set of the ones that came from
 -- the guild ({ [itemID] = entry id }).
 R.journal = {}  -- [raid key] = { itemID, ... } from the Encounter Journal (this session)
+-- v0.18.34 (owner, 14 Dec: "Codex's and books, grimoires, tomes etcetc
+-- should be removed from the loot list"): class spell books (the game's
+-- item class 9 Recipe, subclass 0 Book) are never on a loot list, whoever
+-- added or learned them. Profession plans and off-hands called "Grimoire"
+-- or "Tome" stay. An item the game doesn't know yet: by its listed name,
+-- when the list gives it no slot. tools/loot.js leaves them out too.
+R.BOOK_NAME = { "^Book%f[%A]", "^Codex%f[%A]", "^Grimoire%f[%A]", "^Tome%f[%A]", "^Tablet%f[%A]", "^Libram%f[%A]" }
+function R.IsSpellBook(id)
+	local _, classID, subClassID = Compat.ItemEquipInfo(id)
+	if classID then return classID == 9 and subClassID == 0 end
+	local data = SK.Data.LOOT_ITEMS and SK.Data.LOOT_ITEMS[id]
+	if data and data.slot then return false end
+	local name = SK.CraftIndex.ItemName(id) or (data and data.name)
+	if type(name) ~= "string" then return false end
+	for _, pat in ipairs(R.BOOK_NAME) do
+		if name:find(pat) then return true end
+	end
+	return false
+end
+
 function R.LootList(st, raidKey, journal)
 	local seen, out = {}, {}
 	for _, i in ipairs((journal or R.journal)[raidKey] or {}) do
@@ -337,8 +357,12 @@ function R.LootList(st, raidKey, journal)
 	for i in pairs(added) do
 		if not seen[i] then seen[i] = true; out[#out + 1] = i end
 	end
-	table.sort(out)
-	return out, added
+	local kept = {}
+	for _, i in ipairs(out) do
+		if not R.IsSpellBook(i) then kept[#kept + 1] = i end
+	end
+	table.sort(kept)
+	return kept, added
 end
 
 -- What an item looks like (v0.14.1): { name, q (quality), icon (texture),

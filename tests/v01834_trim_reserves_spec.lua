@@ -69,3 +69,35 @@ describe("v0.18.34 reserves over the number come off", function()
 		assert.same({ SHARD }, R:Get().picks[id][ME].i)
 	end)
 end)
+
+-- v0.18.34 (owner, 14 Dec: "Codex's and books, grimoires, tomes etcetc
+-- should be removed from the loot list").
+describe("v0.18.34 class spell books aren't loot", function()
+	it("the bundled lists hold none", function()
+		local SK = H.load()
+		for key, list in pairs(SK.Data.LOOT) do
+			for _, id in ipairs(list.items or {}) do
+				local look = SK.Data.LOOT_ITEMS[id]
+				local name = look and look.name or ""
+				assert.is_falsy(not look.slot and (name:find("^Book") or name:find("^Codex") or name:find("^Grimoire")
+					or name:find("^Tome") or name:find("^Tablet")), key .. ": " .. name)
+			end
+		end
+	end)
+
+	it("a book learned from a drop or added by hand stays off the list", function()
+		local SK, W = H.load()
+		local R = SK.Reserves
+		W.items[17414] = { "", 9, 0 }       -- Codex: Prayer of Fortitude II
+		W.items[12717] = { "", 9, 4 }       -- Plans: Lionheart Helm
+		W.items[17067] = { "INVTYPE_HOLDABLE", 4, 0 } -- Ancient Cornerstone Grimoire
+		local st = { loot = { ony = { [17414] = true, [12717] = true, [17067] = true } } }
+		local set = {}
+		for _, i in ipairs((R.LootList(st, "ony", {}))) do set[i] = true end
+		assert.is_nil(set[17414])
+		assert.is_true(set[12717])
+		assert.is_true(set[17067])
+		assert.is_true(R.IsSpellBook(17414))
+		assert.is_false(R.IsSpellBook(12717))
+	end)
+end)
