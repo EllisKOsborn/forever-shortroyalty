@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.36 (not released yet): raids re-check themselves
+## v0.18.36 (14 Dec 2026): raids re-check themselves
 
 - **Raids catch up on their own** (owner, 14 Dec, after two officers saw
   different groups for the same raid: one game had missed a change while
