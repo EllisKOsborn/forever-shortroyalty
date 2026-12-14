@@ -398,6 +398,7 @@ function LN:Start(raidID, itemID, seconds)
 	night.current = itemID
 	local t = { i = itemID, at = now, ends = now + seconds }
 	night.timer = t
+	night.ran = true
 	SK:Debounce("loottimer", seconds, function()
 		if night.timer == t and not t.stopped then
 			t.stopped = true
@@ -581,6 +582,7 @@ function LN:Award(raidID, itemID, guid, how)
 	if not e then return nil, why end
 	night.won[guid] = night.won[guid] or {}
 	night.won[guid][itemID] = true
+	night.ran = true
 	night.awards[#night.awards + 1] = { i = itemID, g = guid, at = Compat.Now(), id = e.id }
 	night.seen[guid] = true
 	self:NoteRaid(night)
@@ -624,16 +626,29 @@ function LN.Unsaved(nights, board, now, saved, skipID)
 	return out
 end
 
+-- v0.18.36 (owner, 14 Dec: the GM got the bonus pop-up for a raid he was
+-- only in; "only appears for the officer who ran loot"): did this game run
+-- the loot that night? Pressed Start, awarded an item or locked reserves
+-- (night.ran; older nights: a win, a roll timer, or the lock is ours). Pure.
+function LN.RanLoot(night, lock, me)
+	if type(night) ~= "table" then return false end
+	if night.ran or night.timer or next(night.won or {}) then return true end
+	return lock ~= nil and me ~= nil and lock.by == me
+end
+
 -- The same for this officer now, leaving out nights where nobody would
--- get a bonus. skipID as above.
-function LN:UnsavedNights(skipID)
+-- get a bonus. skipID as above. ranOnly (v0.18.36): only nights this game
+-- ran the loot for (the reminder pop-up); the Loot page lists them all.
+function LN:UnsavedNights(skipID, ranOnly)
 	local st, rs, board = R:State(), R:Get(), Board:Get()
 	if not st or not rs or not board then return {} end
 	local out = {}
 	for _, r in ipairs(LN.Unsaved(store(), board, Compat.Now(), function(id) return R.NightSaved(rs, st, id) ~= nil end, skipID)) do
 		local picks = R.PicksOf(rs, r.ev.id, R.EventLimits(st, r.ev), R.EventLootSet(st, r.ev))
 		local _, grants = LN.EndRows(r.night, picks, rs.locks[r.ev.id])
-		if next(grants) then out[#out + 1] = r end
+		if next(grants) and (not ranOnly or LN.RanLoot(r.night, rs.locks[r.ev.id], Compat.PlayerGUID())) then
+			out[#out + 1] = r
+		end
 	end
 	return out
 end

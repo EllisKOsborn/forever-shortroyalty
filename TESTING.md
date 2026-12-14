@@ -906,3 +906,6 @@ addon read.
 210. [ ] `/sr debug`: "Raid re-checks (v0.18.36)" counts up through the
      evening, and "entries of players no longer in the guild deleted" is
      above 0 after a kicked player's sign-up was there.
+211. [ ] After a raid night, only the officer who ran the loot (pressed
+     Start, Award or Lock: usually Nuhra) gets the "Bonus not saved" box
+     if the bonus isn't saved; the GM, only in the raid, doesn't.

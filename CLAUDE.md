@@ -43,6 +43,13 @@ bridged to the addon only by copy and paste.
   roster members), run in `SendDigest` once `Identity.loaded`; stats
   `rechecks`, `prunedLeft`, `/sr debug` line. Tests
   `tests/v01836_raid_recheck_spec.lua`. TESTING 209–210.
+  Also (owner, 14 Dec: the GM got "Bonus not saved" for a raid he was only
+  in; "only appears for the officer who ran loot … generally 'loot master'
+  rank - Nuhra"): `night.ran` set by `LN:Start`, `LN:Award` and `R:Lock`
+  (lock, not unlock); pure `LN.RanLoot(night, lock, me)` (ran, timer, a win,
+  or lock.by == me for older nights); `LN:UnsavedNights(skipID, ranOnly)`,
+  BonusReminder passes ranOnly; LootTab's End of night still lists all.
+  Tests at the end of `tests/v01817_fresh_bonus_spec.lua`. TESTING 211.
 - **v0.18.35 (released 14 Dec on `main`, owner: "push"; owner, 14 Dec: "someone on the newest
   version is still seeing people we've removed from the roster a while
   back", "Quashy was removed from the guild but is still showing"):** a

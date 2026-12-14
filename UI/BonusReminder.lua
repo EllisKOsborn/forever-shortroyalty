@@ -1,6 +1,8 @@
 -- v0.18.17 (owner, 8 Dec: a raider's reserve got no points because nobody
 -- pressed Save the bonus): a box for the officer whose game ran a loot
--- night that ended without the bonus saved. Shown ~LOGIN_DELAY after login
+-- night that ended without the bonus saved. Since v0.18.36 only the
+-- officer who ran the loot (Start, Award or Lock: LN.RanLoot), not every
+-- officer who was in the raid group. Shown ~LOGIN_DELAY after login
 -- and when that officer leaves the raid group, never in a raid group or in
 -- combat, once per raid per session. "Check & save" opens the night's End
 -- of night list on the Loot page (LootTab:ShowSave): the officer checks
@@ -89,7 +91,7 @@ end
 function BR:Check()
 	if not SK.DB or not SK.DBM:Guild() then return end
 	if not Board.OfficerView() or SK.LootMaster.Off() then return self:HideBox() end
-	local unsaved = LN:UnsavedNights()
+	local unsaved = LN:UnsavedNights(nil, true) -- v0.18.36: only nights this game ran the loot for
 	if self.box and self.box:IsShown() then
 		-- Saved meanwhile (here or by another officer): close.
 		local still = false

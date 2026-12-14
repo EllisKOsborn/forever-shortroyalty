@@ -13,6 +13,12 @@
   of players no longer in the guild are now deleted from your saved raids
   (v0.18.35 only hid them), so your game stops sending them to others.
   `/sr debug` shows how many re-checks ran and how many entries went.
+- **"Bonus not saved" only for whoever ran the loot** (owner, 14 Dec: the
+  GM got it for a raid he was only in). The pop-up now goes only to the
+  officer whose game ran the loot that night: pressed Start, awarded an
+  item or locked reserves (usually the Loot Master). Officers who were just
+  in the raid no longer see it; the Loot page still lists any unsaved
+  night for every officer.
 
 ## v0.18.35 (14 Dec 2026): players who left the guild drop off raids
 

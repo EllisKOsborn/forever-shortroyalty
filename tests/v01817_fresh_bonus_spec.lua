@@ -201,6 +201,7 @@ describe("v0.18.17 saving the bonus after the night", function()
 		local BR = SK.BonusReminder
 		SK.DB.settings.reduceMotion = true -- the stub's fades never finish
 		runNight()
+		LN:Start(id, DEATHBRINGER, 30) -- v0.18.36: this officer ran the loot
 		W.advance(LN.AFTER + 3600)
 		-- Still in a raid group: not yet.
 		BR:Check()
@@ -220,6 +221,33 @@ describe("v0.18.17 saving the bonus after the night", function()
 		assert.equal(id, SK.LootTab.endNight.e)
 		SK.LootTab:SaveNight()
 		assert.is_false(BR.box:IsShown())
+	end)
+
+	it("v0.18.36: only the officer who ran the loot gets the pop-up", function()
+		local BR = SK.BonusReminder
+		SK.DB.settings.reduceMotion = true
+		runNight() -- in the raid group, but never pressed Start, Award or Lock
+		W.advance(LN.AFTER + 3600)
+		W.raid = nil
+		BR:Check()
+		assert.is_falsy(BR.box and BR.box:IsShown())
+		assert.equal(0, #LN:UnsavedNights(nil, true))
+		assert.equal(1, #LN:UnsavedNights()) -- the Loot page still lists it
+		-- Pure check: Start, a win, or our own lock count; another officer's lock doesn't.
+		assert.is_false(LN.RanLoot({ won = {} }, nil, ME))
+		assert.is_true(LN.RanLoot({ ran = true }, nil, ME))
+		assert.is_true(LN.RanLoot({ timer = { i = 1 } }, nil, ME))
+		assert.is_true(LN.RanLoot({ won = { [CAT] = { [1] = true } } }, nil, ME))
+		assert.is_true(LN.RanLoot({ won = {} }, { by = ME }, ME))
+		assert.is_false(LN.RanLoot({ won = {} }, { by = BOB }, ME))
+		assert.is_false(LN.RanLoot(nil, { by = ME }, ME))
+	end)
+
+	it("v0.18.36: locking reserves marks the night as run here", function()
+		runNight()
+		assert.is_falsy(LN:Night(id).ran)
+		assert(R:Lock(id, false, function() return true end, function() return true end))
+		assert.is_true(LN:Night(id).ran)
 	end)
 
 	it("says nothing to members, with Loot off, or in combat", function()

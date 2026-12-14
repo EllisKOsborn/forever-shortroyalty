@@ -1300,6 +1300,9 @@ function R:Lock(raidID, unlock, inRaid, online)
 	end
 	local ok, why = R.MergeLock(store, l, now, canLead, raidExists)
 	if not ok then return nil, why end
+	-- v0.18.36: this game ran the loot (the bonus reminder is only for it).
+	local night = SK.LootNight and SK.LootNight:Night(raidID, false)
+	if night then night.ran = true end
 	SK:Fire("RESERVES_UPDATED")
 	if SK.ReserveSync then SK.ReserveSync:QueueLock(raidID) end
 	-- v0.18.32: tonight's bonus at once; unlocking takes it back off.
