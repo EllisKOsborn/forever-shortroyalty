@@ -26,10 +26,18 @@ RS.CHANGE_DELAY = 3        -- RB this long after our own change
 RS.MAX_ITEMS = 120         -- raids + sign-ups per RB
 RS.MAX_DIGEST = 150        -- raids per RD (v0.16.2: was 60; a player can hold Board.MAX_STORED 150)
 RS.DIGEST_AGAIN = 300      -- an RD in answer to someone else's, at most every 5 minutes
+-- v0.18.36 (owner, 14 Dec: a player still saw an officer's group change
+-- an hour later; "yes add them obviously"): a change goes out once, so a
+-- game that missed it (loading screen, a lost message) only caught up at
+-- its next login. Now an RD every RECHECK_EVERY, and after combat or an
+-- instance ends when the last one is RECHECK_GAP old.
+RS.RECHECK_EVERY = 900
+RS.RECHECK_GAP = 300
+RS.RECHECK_WAIT = 5        -- after combat / a loading screen, before checking
 
 RS.heard = {}              -- item key -> newest `u` seen on the channel
 RS.pending = {}            -- item keys waiting to be sent
-RS.stats = { sentRB = 0, sentRD = 0, gotRB = 0, gotRD = 0, accepted = 0, rejected = 0 }
+RS.stats = { sentRB = 0, sentRD = 0, gotRB = 0, gotRD = 0, accepted = 0, rejected = 0, rechecks = 0, prunedLeft = 0 }
 RS.lastReject = nil
 RS.digestAt = nil
 
@@ -122,6 +130,12 @@ function RS:SendDigest()
 	local board = Board:Get()
 	if not board then return end
 	Board.Prune(board, Compat.Now())
+	-- v0.18.36: players no longer in the guild (only once the roster is read).
+	if SK.Identity.loaded then
+		local gone = Board.PruneLeft(board, SK.DBM:Guild())
+		self.stats.prunedLeft = self.stats.prunedLeft + gone
+		if gone > 0 then SK:Debounce("raidsui", 1, function() SK:Fire("RAIDS_UPDATED") end) end
+	end
 	local d, n = {}, 0
 	for id, h in pairs(Board.Digest(board)) do
 		n = n + 1
@@ -255,6 +269,27 @@ SK.Sync.handlers.RD = function(_, msg, from, dist)
 	if dist == "GUILD" then RS:HandleRD(msg, from) end
 end
 
+-- v0.18.36: an RD unless one went out less than `gap` ago, or sync is
+-- paused (in combat or an instance: the next check catches up). Returns
+-- true when sent.
+function RS:Recheck(gap)
+	if SK.Sync:IsPaused() then return false end
+	if self.digestAt and Compat.Now() - self.digestAt < (gap or RS.RECHECK_GAP) then return false end
+	self.stats.rechecks = self.stats.rechecks + 1
+	self:SendDigest()
+	return true
+end
+
 function RS:OnLogin()
 	SK.After(RS.DIGEST_DELAY + math.random() * 15, function() self:SendDigest() end)
+	-- A little under RECHECK_EVERY, so the gap check never skips a tick.
+	SK.NewTicker(RS.RECHECK_EVERY, function() RS:Recheck() end)
 end
+
+local function recheckSoon()
+	-- Not before the login RD has gone out.
+	if not RS.digestAt then return end
+	SK:Debounce("raidrecheck", RS.RECHECK_WAIT, function() RS:Recheck() end)
+end
+SK:RegisterEvent("PLAYER_REGEN_ENABLED", recheckSoon)
+SK:RegisterEvent("PLAYER_ENTERING_WORLD", recheckSoon)

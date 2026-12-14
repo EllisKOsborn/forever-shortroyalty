@@ -897,3 +897,12 @@ addon read.
 208. [ ] Raids → Groups for tonight: Quashys Vi (removed from the guild)
      is gone from Available, and the Signed count on the Raids list no
      longer counts them.
+
+## v0.18.36 Raid re-checks
+
+209. [ ] Two officers open the same raid's Groups. One moves someone while
+     the other is in combat. Within a few seconds of the fight ending (or
+     15 minutes at most) the other sees the move without /reload.
+210. [ ] `/sr debug`: "Raid re-checks (v0.18.36)" counts up through the
+     evening, and "entries of players no longer in the guild deleted" is
+     above 0 after a kicked player's sign-up was there.

@@ -431,6 +431,9 @@ function Commands.RaidLines()
 	local rs = SK.RaidSync.stats
 	add("Raid sync: sent %d RB / %d RD, received %d RB / %d RD, accepted %d, rejected %d, last reject: %s",
 		rs.sentRB, rs.sentRD, rs.gotRB, rs.gotRD, rs.accepted, rs.rejected, tostring(SK.RaidSync.lastReject))
+	add("Raid re-checks (v0.18.36): %d this session (every %d min, and after combat or a loading screen); "
+		.. "entries of players no longer in the guild deleted: %d",
+		rs.rechecks or 0, SK.RaidSync.RECHECK_EVERY / 60, rs.prunedLeft or 0)
 	local inRaid = Compat.InRaidGroup()
 	local members = Compat.RaidMembers()
 	local withGuid, resolved, online = 0, 0, 0

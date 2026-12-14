@@ -529,6 +529,29 @@ function Board.Prune(board, now)
 	return n
 end
 
+-- v0.18.36 (owner, 14 Dec: "yes add them obviously", to deleting kicked
+-- players' saved raid data): sign-ups, In/Bench choices and group spots of
+-- players no longer in the guild (Board.StillMember) are deleted, so games
+-- stop sending them to each other (one player's report: 3,991 refused
+-- "not a member") and their fingerprints agree. Someone taken back into
+-- the guild signs up again. Only with a roster read (guild.members not
+-- empty). Returns how many were deleted. Pure.
+function Board.PruneLeft(board, guild)
+	if not guild or not next(guild.members or {}) then return 0 end
+	local n = 0
+	local function sweep(lists)
+		for _, list in pairs(lists or {}) do
+			for g in pairs(list) do
+				if not Board.StillMember(guild, g) then list[g] = nil; n = n + 1 end
+			end
+		end
+	end
+	sweep(board.signups)
+	sweep(board.places)
+	sweep(board.slots)
+	return n
+end
+
 -- Raids still to come (or started less than LISTED_AFTER ago), soonest
 -- first. Cancelled raids are left out.
 function Board.Upcoming(board, now)

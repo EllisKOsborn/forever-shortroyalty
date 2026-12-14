@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.18.36 (not released yet): raids re-check themselves
+
+- **Raids catch up on their own** (owner, 14 Dec, after two officers saw
+  different groups for the same raid: one game had missed a change while
+  in combat). The addon used to compare its raids with the guild's only
+  once, about a minute after login. Now it compares again every 15
+  minutes, and a few seconds after combat ends or a loading screen (at
+  most once every 5 minutes), so a missed change arrives without a
+  /reload.
+- **Ex-members' raid data deleted**: sign-ups, In / Bench and group places
+  of players no longer in the guild are now deleted from your saved raids
+  (v0.18.35 only hid them), so your game stops sending them to others.
+  `/sr debug` shows how many re-checks ran and how many entries went.
+
 ## v0.18.35 (14 Dec 2026): players who left the guild drop off raids
 
 - **No more ex-members on raids** (owner, 14 Dec: "someone on the newest

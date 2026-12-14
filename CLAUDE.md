@@ -32,6 +32,17 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.36 (not released yet; owner, 14 Dec: "yes add them
+  obviously" to the raid re-check and deleting kicked players' raid
+  data):** `RS:Recheck(gap)` = `SendDigest` unless `Sync:IsPaused` or the
+  last digest was under `RS.RECHECK_GAP` 300 s ago; ticker every
+  `RS.RECHECK_EVERY` 900 s, and `RS.RECHECK_WAIT` 5 s after
+  PLAYER_REGEN_ENABLED / PLAYER_ENTERING_WORLD (debounce "raidrecheck",
+  only once the first digest went). Pure `Board.PruneLeft(board, guild)`
+  deletes signups/places/slots of guids not `StillMember` (0 with no
+  roster members), run in `SendDigest` once `Identity.loaded`; stats
+  `rechecks`, `prunedLeft`, `/sr debug` line. Tests
+  `tests/v01836_raid_recheck_spec.lua`. TESTING 209–210.
 - **v0.18.35 (released 14 Dec on `main`, owner: "push"; owner, 14 Dec: "someone on the newest
   version is still seeing people we've removed from the roster a while
   back", "Quashy was removed from the guild but is still showing"):** a
