@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.34 (not released yet): lowering reserves takes old ones off, no spell books
+## v0.18.34 (14 Dec 2026): lowering reserves takes old ones off, no spell books
 
 - **Reserves over the number come off** (owner, 14 Dec: a reserve on Key
   to the Kingdom made before Onyxia was set to 0 still showed: "This
