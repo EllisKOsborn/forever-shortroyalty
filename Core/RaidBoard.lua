@@ -556,10 +556,25 @@ function Board.ReserveRaids(board, now)
 	return out
 end
 
--- Counts of one raid's sign-ups: { y, t, n }.
-function Board.Counts(board, id)
+-- v0.18.35 (owner, 14 Dec: "someone on the newest version is still seeing
+-- people we've removed from the roster a while back"): a sign-up stays on
+-- the raid after its player leaves or is removed from the guild (it was
+-- accepted while they were a member). Only current members count and
+-- show: in the guild's saved roster, not marked as gone (leftAt). guild
+-- nil = no roster to check (counts everyone). Pure.
+function Board.StillMember(guild, guid)
+	if not guild then return true end
+	local m = guild.members and guild.members[guid]
+	return m ~= nil and not m.leftAt
+end
+
+-- Counts of one raid's sign-ups: { y, t, n }. guild (v0.18.35) leaves
+-- out players no longer in it.
+function Board.Counts(board, id, guild)
 	local c = { y = 0, t = 0, n = 0 }
-	for _, s in pairs(board.signups[id] or {}) do if c[s.s] then c[s.s] = c[s.s] + 1 end end
+	for g, s in pairs(board.signups[id] or {}) do
+		if c[s.s] and Board.StillMember(guild, g) then c[s.s] = c[s.s] + 1 end
+	end
 	return c
 end
 
@@ -646,7 +661,9 @@ function Board.LineUp(board, ev, ctx)
 	local rows, profiles = {}, {}
 	local players = ctx.guild and SK.Absences and SK.Absences.Players(ctx.guild) or nil
 	for guid, su in pairs(board.signups[ev.id] or {}) do
-		if su.s ~= Board.REMOVED then -- v0.16.4: a removed sign-up is as if never signed up
+		-- v0.16.4: a removed sign-up is as if never signed up; v0.18.35: so
+		-- is one of a player no longer in the guild.
+		if su.s ~= Board.REMOVED and Board.StillMember(ctx.guild, guid) then
 			local p = ctx.profile(guid)
 			local m = ctx.guild and ctx.guild.members[guid]
 			local class = (m and m.class) or (p and p.class)

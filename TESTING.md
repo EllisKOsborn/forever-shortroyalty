@@ -891,3 +891,9 @@ addon read.
 207. [ ] Loot → Reserves on Onyxia and Hyjal: no Book:, Codex:, Grimoire
      of or Tome of items; Ancient Cornerstone Grimoire is still there, and
      profession plans too.
+
+## v0.18.35 Ex-members
+
+208. [ ] Raids → Groups for tonight: Quashys Vi (removed from the guild)
+     is gone from Available, and the Signed count on the Raids list no
+     longer counts them.

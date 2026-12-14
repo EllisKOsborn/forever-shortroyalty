@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.18.35 (not released yet): players who left the guild drop off raids
+
+- **No more ex-members on raids** (owner, 14 Dec: "someone on the newest
+  version is still seeing people we've removed from the roster a while
+  back", "Quashy was removed from the guild but is still showing"). A
+  sign-up made while someone was still in the guild stayed on the raid
+  after they left or were removed. Now only current guild members show in
+  a raid's line-up, its Groups (Available, Bench and the groups), its
+  sign-up counts and the Overview's next raid. Taking someone back into
+  the guild brings their sign-up back.
+
 ## v0.18.34 (14 Dec 2026): lowering reserves takes old ones off, no spell books
 
 - **Reserves over the number come off** (owner, 14 Dec: a reserve on Key

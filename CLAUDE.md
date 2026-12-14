@@ -32,6 +32,16 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.35 (not released yet; owner, 14 Dec: "someone on the newest
+  version is still seeing people we've removed from the roster a while
+  back", "Quashy was removed from the guild but is still showing"):** a
+  sign-up accepted while they were a member stayed stored. Pure
+  `Board.StillMember(guild, guid)` (in `guild.members`, no `leftAt`; nil
+  guild = true). `Board.LineUp` skips others (so Groups/Layout, Auto-fill,
+  Discord/bot text follow); `Board.Counts(board, id, guild)` (RaidsTab
+  list, Overview next raid pass the guild). Stored sign-ups untouched (no
+  sync change; rejoining brings them back). Tests
+  `tests/v01835_left_signups_spec.lua`. TESTING 208.
 - **v0.18.34 (released 14 Dec on `main`, owner: "push"; owner, 14 Dec, screenshot: Key to the
   Kingdom still in "Your reserves (2 of 2)" after Onyxia went to 0: "This
   should remove any SRs that are already there if we change the reserves

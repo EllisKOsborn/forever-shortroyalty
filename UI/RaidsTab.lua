@@ -158,7 +158,7 @@ function RT.EventRows(board, now, me)
 	for _, e in ipairs(Board.Upcoming(board, now)) do
 		local mine = Board.SignupOf(board, e.id, me)
 		rows[#rows + 1] = { id = e.id, at = e.at, when = Board.ShortWhen(e.at, now), raidName = Board.EventName(e, true),
-			size = Board.EventSize(e), counts = Board.Counts(board, e.id), mine = mine and mine.s, ev = e,
+			size = Board.EventSize(e), counts = Board.Counts(board, e.id, SK.DBM:Guild()), mine = mine and mine.s, ev = e,
 			vo = Board.IsVoluntary(e) }
 	end
 	return rows
