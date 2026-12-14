@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.35 (not released yet): players who left the guild drop off raids
+## v0.18.35 (14 Dec 2026): players who left the guild drop off raids
 
 - **No more ex-members on raids** (owner, 14 Dec: "someone on the newest
   version is still seeing people we've removed from the roster a while
