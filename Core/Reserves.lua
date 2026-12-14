@@ -466,6 +466,28 @@ function R.NotFromRaid(items, allowed)
 	return out
 end
 
+-- v0.18.34 (owner, 14 Dec: a reserve made before Onyxia was set to 0
+-- still showed; "This should remove any SRs that are already there if we
+-- change the reserves to 0 for that raid"): a list cut down to each
+-- instance's limit, in the order reserved (the same reserves PicksOf
+-- counts). Items not on the night's loot list are kept as they are (they
+-- never count). Returns kept, dropped. Pure.
+function R.TrimToLimits(items, allowed, limits)
+	local kept, dropped, used = {}, {}, {}
+	for _, i in ipairs(items or {}) do
+		local k = allowed and allowed[i]
+		if type(k) ~= "string" then
+			kept[#kept + 1] = i
+		elseif (used[k] or 0) < ((limits or {})[k] or 0) then
+			used[k] = (used[k] or 0) + 1
+			kept[#kept + 1] = i
+		else
+			dropped[#dropped + 1] = i
+		end
+	end
+	return kept, dropped
+end
+
 function R.PointsOf(st, g, i)
 	return st.points[g] and st.points[g][i] or 0
 end
@@ -1102,9 +1124,47 @@ function R:MyPicks(raidID)
 	local p = store and g and store.picks[raidID] and store.picks[raidID][g]
 	local ev = R.Event(raidID)
 	if not p or not ev then return {} end
-	local allowed, out = R.EventLootSet(self:State(), ev), {}
-	for _, i in ipairs(p.i) do if allowed[i] then out[#out + 1] = i end end
+	local st = self:State()
+	local allowed, out = R.EventLootSet(st, ev), {}
+	-- v0.18.34: and within each instance's number (0 = none).
+	local kept = R.TrimToLimits(p.i, allowed, R.EventLimits(st, ev))
+	for _, i in ipairs(kept) do if allowed[i] then out[#out + 1] = i end end
 	return out
+end
+
+-- v0.18.34: my game takes my reserves over an instance's number off (an
+-- officer lowered it, e.g. to 0, after I reserved), so they don't come back
+-- if the number goes up again. Only my logged-in character (others' games
+-- do theirs), only raids still to come or tonight, not locked (the lock's
+-- copy is counted within the limits anyway), not with soft reserves
+-- switched off (those reserves stay, v0.18.23). Returns how many removed.
+R.TRIM_DELAY = 3
+function R:TrimMine()
+	local store, g, now = self:Get(), me(), Compat.Now()
+	if not store or not g then return 0 end
+	local st, removed = self:State(), 0
+	for raidID, byG in pairs(store.picks) do
+		local p, ev = byG[g], R.Event(raidID)
+		local lock = store.locks[raidID]
+		if p and ev and not ev.x and ev.at + 8 * 3600 > now
+			and not SK.RaidBoard.ReservesOff(ev) and not (lock and not lock.x) then
+			local allowed = R.EventLootSet(st, ev)
+			local kept, dropped = R.TrimToLimits(p.i, allowed, R.EventLimits(st, ev))
+			local send = {}
+			for _, i in ipairs(kept) do if allowed[i] then send[#send + 1] = i end end
+			if #dropped > 0 and self:SetPicksFor(raidID, g, send) then
+				removed = removed + #dropped
+				for _, i in ipairs(dropped) do
+					local raid = SK.RaidBoard.Raid(allowed[i])
+					local name = raid and raid.name or allowed[i]
+					local n = R.EventLimits(st, ev)[allowed[i]] or 0
+					SK:Print("Your reserve on %s was taken off: officers set %s to %d %s.",
+						SK.CraftIndex.ItemName(i) or ("item " .. i), name, n, n == 1 and "reserve" or "reserves")
+				end
+			end
+		end
+	end
+	return removed
 end
 
 -- Sets my reserves for a raid night. items = list of item IDs (the same one
@@ -1258,4 +1318,9 @@ function R:OnLogin()
 	-- v0.18.3: after the History has come in from other officers (LQ at
 	-- about 100-120 s), so the same items aren't shared twice.
 	SK.After(R.PUBLISH_DELAY, function() R:PublishBundled() end)
+	-- v0.18.34: reserves over an instance's number come off.
+	local function trimSoon() SK:Debounce("trimpicks", R.TRIM_DELAY, function() R:TrimMine() end) end
+	SK:On("RESERVES_UPDATED", trimSoon)
+	SK:On("RAIDS_UPDATED", trimSoon)
+	SK.After(40, trimSoon)
 end

@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.18.34 (not released yet): lowering reserves takes old ones off
+
+- **Reserves over the number come off** (owner, 14 Dec: a reserve on Key
+  to the Kingdom made before Onyxia was set to 0 still showed: "This
+  should remove any SRs that are already there if we change the reserves
+  to 0 for that raid"). When officers lower a raid's reserves on Loot →
+  Rules (to 0 or any smaller number), each player's game takes their
+  reserves over it off, keeping the ones they made first, and says so in
+  chat ("Your reserve on X was taken off: officers set Onyxia's Lair to 0
+  reserves."). Raising the number again doesn't bring them back. Your
+  reserves line shows only the reserves that count, straight away. Not
+  for locked nights (only reserves within the number count there anyway)
+  or raids with soft reserves switched off (those reserves stay, as
+  before). Players on older versions keep theirs stored until they
+  update, but they never counted.
+
 ## v0.18.33 (13 Dec 2026): 0 reserves on Loot → Rules
 
 - **Reserves per player can go to 0** (owner, 13 Dec: "Make it so I can go

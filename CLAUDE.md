@@ -32,6 +32,17 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.34 (not released yet; owner, 14 Dec, screenshot: Key to the
+  Kingdom still in "Your reserves (2 of 2)" after Onyxia went to 0: "This
+  should remove any SRs that are already there if we change the reserves
+  to 0 for that raid"):** pure `R.TrimToLimits(items, allowed, limits)` →
+  kept, dropped (order reserved, same as PicksOf; items off the list kept).
+  `R:MyPicks` applies it. `R:TrimMine()` (my logged-in character only;
+  raids with `at + 8 h > now`, not cancelled, not locked, not
+  `ReservesOff`) sends the kept list via SetPicksFor and prints per item;
+  run `R.TRIM_DELAY` 3 s after RESERVES_UPDATED / RAIDS_UPDATED
+  (debounce "trimpicks") and 40 s after login. Tests
+  `tests/v01834_trim_reserves_spec.lua`. TESTING 206.
 - **v0.18.33 (released 13 Dec on `main`, owner: "push"; owner, 13 Dec: "Make it so I can go to 0
   on soft reserves in the rules tab"):** kind p `n` may be 0
   (`R.ValidEntry`, Rules stepper `math.max(0, …)`, card note "0 = no

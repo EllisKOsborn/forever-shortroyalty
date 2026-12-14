@@ -881,3 +881,10 @@ addon read.
      and Reserve this is greyed out; the raid page has no Reserve loot
      button and nobody gets the reserve pop-up. On a Barrow + Onyxia night,
      Barrow items can still be reserved. Press + to go back to 1.
+
+## v0.18.34 Lowering reserves
+
+206. [ ] Reserve an Onyxia item, then an officer sets Onyxia to 0 on Loot
+     → Rules. Within a few seconds chat says "Your reserve on … was taken
+     off", Your reserves no longer lists it, and setting Onyxia back to 1
+     doesn't bring it back.
