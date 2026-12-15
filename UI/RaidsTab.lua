@@ -137,7 +137,8 @@ function RT.MonthGrid(year, month, board, now, me, mine, guild)
 		for _, e in ipairs(list) do
 			local su = Board.SignupOf(board, e.id, me)
 			raids[#raids + 1] = { id = e.id, at = e.at, text = date("%H:%M", e.at) .. " " .. Board.EventName(e, true),
-				mine = su and su.s or nil, place = Board.PlaceOf(board, e.id, me or ""), vo = Board.IsVoluntary(e) }
+				mine = su and su.s or nil, place = Board.PlaceOf(board, e.id, me or ""), vo = Board.IsVoluntary(e),
+				moved = Board.MovedText(e) }
 		end
 		cells[i] = { at = at, day = d.day, inMonth = d.month == month, today = key == todayKey,
 			past = at < todayStart, raids = raids, away = SK.Absences.IsAway(mine, at),
@@ -169,6 +170,8 @@ end
 function RT.EventTipLines(r)
 	local c = r.counts or {}
 	local lines = { Board.EventName(r.ev), Board.When(r.at) }
+	-- v0.18.37: and where it was before it moved.
+	if r.ev and r.ev.mv then lines[#lines + 1] = "Moved from " .. Board.When(r.ev.mv) end
 	local n = (c.y or 0) .. " signed up" .. (r.size and (" for " .. r.size .. " places") or "")
 	if (c.t or 0) > 0 then n = n .. ", " .. c.t .. " tentative" end
 	if (c.n or 0) > 0 then n = n .. ", " .. c.n .. " can't come" end
@@ -877,6 +880,91 @@ function RT.ReserveItems(ev, later)
 	return out
 end
 
+-- v0.18.37: the ··· entries that move a raid, until it starts. Pure: ev,
+-- later as in KindItems, now.
+function RT.MoveItems(ev, later, now)
+	if not ev or ev.x or now >= ev.at then return {} end
+	local out = { { text = "Move to another day or time", series = false } }
+	if later > 1 then
+		out[#out + 1] = { text = "Move this and the " .. (later - 1) .. " later (same change)", series = true }
+	end
+	return out
+end
+
+-- Start moving: the Calendar on the raid's month, its day box open with
+-- the raid's own time; click another day to move it there.
+-- RT.moving = { id, series }; RT.moveMinutes = the start time picked.
+function RT:StartMove(id, series)
+	local board = Board:Get()
+	local ev = board and board.events[id]
+	if not ev then return end
+	RT.moving = { id = id, series = series == true }
+	RT.moveMinutes = tonumber(date("%H", ev.at)) * 60 + tonumber(date("%M", ev.at))
+	RT.calMonth = { year = tonumber(date("%Y", ev.at)), month = tonumber(date("%m", ev.at)) }
+	SK.DB.settings.raidsView = "calendar"
+	RT:Refresh()
+	local day = date("%Y-%m-%d", ev.at)
+	for i, c in ipairs(self.calCells or {}) do
+		if c.cell and not c.cell.past and date("%Y-%m-%d", c.cell.at) == day then
+			self:CalendarDay(c.cell, c, i)
+			break
+		end
+	end
+end
+
+function RT:StopMove()
+	RT.moving, RT.moveMinutes = nil, nil
+	RT:CloseDay()
+	RT:Refresh()
+end
+
+-- Move the raid being moved to `dayAt`'s day at RT.moveMinutes. Returns
+-- how many moved, or nil and why (shown in the day box).
+function RT:DoMove(dayAt)
+	local mv = RT.moving
+	if not mv or not dayAt then return nil, "nothing to move" end
+	local at = Board.StartAt(Board.DayStart(dayAt, 0), RT.moveMinutes or 20 * 60)
+	local n, why = Board:Reschedule(mv.id, at, mv.series)
+	if not n then
+		RT.dayResult = Theme.Paint("bad", "Not moved: " .. tostring(why))
+		RT:DrawDay()
+		return nil, why
+	end
+	local ev = Board:Get().events[mv.id]
+	SK:Print("Moved %s to %s%s.", Board.EventName(ev, true), Board.When(ev.at),
+		n > 1 and (" and " .. (n - 1) .. " later " .. (n == 2 and "one" or "ones") .. " by the same") or "")
+	RT.moving, RT.moveMinutes = nil, nil
+	RT:CloseDay()
+	RT:ShowRaid(mv.id)
+	RT:Refresh()
+	return n
+end
+
+-- The words under the time while moving. Pure apart from date().
+function RT.MoveWhat(ev, series, later)
+	local out = "Now " .. Board.When(ev.at) .. ". Sign-ups, In / Bench, groups and reserves stay; everyone sees it moved."
+	if series and later > 1 then
+		out = out .. " The " .. (later - 1) .. " later raids of the series move by the same number of days, to the same time."
+	end
+	return out
+end
+
+-- Start times for the day box's menu, every half hour; `extra` (minutes,
+-- a moved raid's own time like 20:15) is added in its place. Pure.
+function RT.TimeItems(extra)
+	local out = {}
+	for m = 0, 23 * 60 + 30, 30 do
+		if extra and extra > m - 30 and extra < m and extra % 30 ~= 0 then
+			out[#out + 1] = { value = extra, text = string.format("%02d:%02d", math.floor(extra / 60), extra % 60) }
+		end
+		out[#out + 1] = { value = m, text = string.format("%02d:%02d", math.floor(m / 60), m % 60) }
+	end
+	if extra and extra > 23 * 60 + 30 then
+		out[#out + 1] = { value = extra, text = string.format("%02d:%02d", math.floor(extra / 60), extra % 60) }
+	end
+	return out
+end
+
 function RT:SetSR(on, series)
 	local n, why = Board:SetReserves(RT.selected, on, series)
 	if not n then SK:Print("Couldn't change it: %s.", tostring(why))
@@ -914,6 +1002,10 @@ function RT:DetailOptions()
 			for _, it in ipairs(RT.ReserveItems(ev0, later)) do
 				items[#items + 1] = { text = it.text, onClick = function() RT:SetSR(it.on, it.series) end }
 			end
+		end
+		-- v0.18.37: move it (and the rest of its series) before it starts.
+		for _, it in ipairs(RT.MoveItems(ev0, later, Compat.Now())) do
+			items[#items + 1] = { text = it.text, onClick = function() RT:StartMove(RT.selected, it.series) end }
 		end
 		items[#items + 1] = { text = "Cancel this " .. Board.Kind(ev0), onClick = function()
 			local ok, why = Board:Cancel(RT.selected)
@@ -954,6 +1046,13 @@ RT.Ctx = Board.Ctx
 ---------------------------------------------------------------------------
 function RT:Description()
 	if RT.View(Board.OfficerView()) == "calendar" then
+		-- v0.18.37: moving a raid.
+		local board = RT.moving and Board:Get()
+		local ev = board and board.events[RT.moving.id]
+		if ev then
+			return "Moving " .. Board.EventName(ev, true) .. " (" .. Board.When(ev.at) ..
+				"): click its new day, pick the time, then Move here."
+		end
 		return Board.OfficerView() and "Click a day to make a raid or a group on it, or to mark yourself away."
 			or "Click a day to mark yourself away, or to make a group on it (an alt run, UBRS, a world tour…)."
 	end
@@ -1004,7 +1103,9 @@ function RT:RefreshUpcoming(board, now, me)
 		self.sub:SetPoint("RIGHT", self.detail, "RIGHT", 0, 0)
 	end
 	-- v0.18.21: mandatory or voluntary, for everyone to see.
-	self.sub:SetText(Board.When(ev.at) .. "  ·  " .. RT.KindText(ev) ..
+	-- v0.18.37: "moved from …" so nobody misses a moved raid.
+	local moved = Board.MovedText(ev)
+	self.sub:SetText(Board.When(ev.at) .. (moved and Theme.Paint("spark", "  ·  " .. moved) or "") .. "  ·  " .. RT.KindText(ev) ..
 		(creator and ("  ·  made by " .. Theme.ClassText(creator.name, creator.class)) or ""))
 	local mine = Board.SignupOf(board, ev.id, me)
 	for _, b in ipairs(self.signButtons) do
@@ -1079,7 +1180,10 @@ function RT:Refresh()
 	self.grpPage:SetShown(view == "groups")
 	self.asgPage:SetShown(view == "assign")
 	if view ~= "groups" then RT:CancelCarry() end
-	if view ~= "calendar" then RT:CloseDay() end
+	if view ~= "calendar" then
+		RT:CloseDay()
+		RT.moving = nil -- v0.18.37
+	end
 	if SK.MainFrame.current == "raids" then SK.MainFrame:UpdateHeader() end
 	local now = Compat.Now()
 	if view == "upcoming" then
@@ -1959,14 +2063,13 @@ function RT:BuildDay(cal)
 	box.newLabel:SetText("New raid")
 	box.time = W.Menu(box, {
 		width = 90,
-		items = function()
-			local out = {}
-			for m = 0, 23 * 60 + 30, 30 do out[#out + 1] = { value = m, text = string.format("%02d:%02d", math.floor(m / 60), m % 60) } end
-			return out
+		items = function() return RT.TimeItems(RT.moving and RT.moveMinutes or nil) end,
+		get = function()
+			if RT.moving then return RT.moveMinutes or 20 * 60 end
+			return RT.NewRaidForm().minutes or 20 * 60
 		end,
-		get = function() return RT.NewRaidForm().minutes or 20 * 60 end,
 		set = function(v)
-			RT.NewRaidForm().minutes = v
+			if RT.moving then RT.moveMinutes = v else RT.NewRaidForm().minutes = v end
 			RT:DrawDay()
 		end,
 	})
@@ -2040,6 +2143,12 @@ function RT:BuildDay(cal)
 		end
 		RT:DrawDay()
 	end, "primary")
+	-- v0.18.37: moving a raid (RT.moving).
+	box.moveBtn = W.Button(box, "Move here", nil, S.control, function()
+		RT:DoMove(RT.dayCell and RT.dayCell.at)
+	end, "primary")
+	box.moveBtn.tooltip = "Move the raid to this day at the time picked. Everyone's sign-ups stay."
+	box.stopMove = W.Button(box, "Don't move", nil, S.control, function() RT:StopMove() end)
 	box.what = Theme.Text(box, "small", "dim")
 	box.what:SetJustifyH("LEFT")
 	box.what:SetWordWrap(true)
@@ -2106,6 +2215,9 @@ function RT:DrawDay()
 		end
 	end
 	if #raids == 0 then y = y + SP.xxs end
+	box.moveBtn:Hide()
+	box.stopMove:Hide()
+	if RT.moving then return self:DrawMove(box, board, y) end
 	local A = SK.Absences
 	local first, last = A.Run(A:Saved(), cell.at)
 	box.awayUntil:SetShown(first == nil)
@@ -2213,6 +2325,52 @@ function RT:DrawDay()
 	box:SetHeight(y + SP.m)
 end
 
+-- v0.18.37: the day box while moving a raid: its time, Move here, Don't
+-- move. The rest of the box (away, New raid) is hidden.
+function RT:DrawMove(box, board, y)
+	local ev = board.events[RT.moving.id]
+	for _, f in ipairs({ box.away, box.awayUntil, box.repeatMenu, box.create, box.name }) do f:Hide() end
+	for _, list in ipairs({ box.keys, box.dkeys, box.kinds }) do
+		for _, c in ipairs(list) do c:Hide() end
+	end
+	if not ev then
+		RT.moving = nil
+		return self:CloseDay()
+	end
+	local later = #Board.SeriesFrom(board, ev.id)
+	box.newLabel:Show()
+	box.newLabel:SetText("Move " .. Board.EventName(ev, true) .. " here")
+	box.newLabel:ClearAllPoints()
+	box.newLabel:SetPoint("TOPLEFT", SP.m, -(y + SP.m))
+	y = y + SP.m + W.CARD_LABEL_H
+	box.time:Show()
+	box.time:ClearAllPoints()
+	box.time:SetPoint("TOPLEFT", SP.m, -y)
+	box.time:Refresh()
+	y = y + S.control + SP.xs
+	box.what:Show()
+	box.what:ClearAllPoints()
+	box.what:SetPoint("TOPLEFT", SP.m, -y)
+	box.what:SetPoint("RIGHT", -SP.m, 0)
+	box.what:SetWidth(RT.DAY_W - 2 * SP.m)
+	box.what:SetText(RT.MoveWhat(ev, RT.moving.series, later))
+	y = y + math.max(28, W.TextHeight(box.what, RT.DAY_W - 2 * SP.m)) + SP.xs
+	box.moveBtn:Show()
+	box.moveBtn:ClearAllPoints()
+	box.moveBtn:SetPoint("TOPLEFT", SP.m, -y)
+	box.stopMove:Show()
+	box.stopMove:ClearAllPoints()
+	box.stopMove:SetPoint("LEFT", box.moveBtn, "RIGHT", SP.xs, 0)
+	y = y + S.control
+	box.result:ClearAllPoints()
+	box.result:SetPoint("TOPLEFT", SP.m, -(y + SP.xs))
+	box.result:SetPoint("RIGHT", -SP.m, 0)
+	box.result:SetText(RT.dayResult or "")
+	box.result:SetShown(RT.dayResult ~= nil)
+	if RT.dayResult then y = y + SP.xs + 28 end
+	box:SetHeight(y + SP.m)
+end
+
 function RT:MoveMonth(delta)
 	local now = Compat.Now()
 	local cur = RT.calMonth or { year = tonumber(date("%Y", now)), month = tonumber(date("%m", now)) }
@@ -2249,7 +2407,8 @@ function RT:RefreshCalendar(now)
 				b.id = r.id
 				local status = r.place == "i" and "You're in" or r.place == "b" and "You're on the bench"
 					or r.mine and Board.STATUS_NAME[r.mine] or "Not signed up"
-				b.tip = r.text .. "  ·  " .. status .. (r.vo and ("  ·  " .. Board.VOLUNTARY_TEXT) or "")
+				b.tip = r.text .. "  ·  " .. status .. (r.vo and ("  ·  " .. Board.VOLUNTARY_TEXT) or "") ..
+					(r.moved and ("  ·  " .. r.moved) or "")
 				-- v0.18.21: a voluntary raid you haven't answered is dim.
 				local tone = r.place == "i" and "good" or r.place == "b" and "accent" or r.mine and RAID_TONE[r.mine]
 					or (r.vo and "dim" or "text")

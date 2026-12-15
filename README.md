@@ -149,6 +149,10 @@ people who were offline get them when they log in. `/sr raids` opens the page.
 
 <p align="center"><img src="docs/images/raids-calendar-day.png" alt="Raids calendar: the day box with I'm away this day and New raid (time and instances)" width="100%"></p>
 
+- **Move a raid** (v0.18.37): the raid's ··· menu → **Move to another day or time** (or **Move this and the N later** for a weekly series) opens the Calendar on its day; click the new day, pick the time, **Move here**. Sign-ups, In / Bench, groups, assignments and reserves stay. Everyone sees "moved from …" on the raid, and anyone signed up gets one chat line saying it moved; if it lands on one of your away days, your game answers *Can't come* for you. Officers move any raid, a group's maker their own group, only before it starts.
+
+<p align="center"><img src="docs/images/raids-calendar-move.png" alt="Moving a raid: the Calendar's day box with Move Onyxia here, the time, Move here and Don't move" width="100%"></p>
+
 - **Weekly raids** (v0.16.0): the day box's **Repeat** menu makes the same raid every week, up to 12 at once; each can be changed or cancelled on its own, and the raid's ··· menu cancels the rest of the series.
 - **Mandatory or voluntary** (v0.18.21): officers mark each raid **Mandatory** (the default) or **Voluntary: come if you want** in the day box, or later from the raid's ··· menu (one raid or the rest of its series). Only mandatory raids get the sign-up and reserve pop-ups, the *No answer* rows, attendance and the Raider check; voluntary ones say so on their page, read "vol" in the Raids list and show dimmer on the calendar until you answer. Dungeon and members' groups are always voluntary.
 - **Soft reserves off** (v0.18.23): officers turn soft reserves off for a raid (or the rest of its series) from its ··· menu, for example for the first weeks of a new raid. Nobody can reserve, there's no reserve pop-up, loot is rolled MS / OS and the night gives no bonus points; the raid reads "SR off". Turning them back on brings back any reserves made before.
@@ -191,7 +195,7 @@ Officers view. For anyone else the command just prints the help. Every
 player's game checks the rank of whoever made a raid, so nobody else can
 make or cancel one.
 
-- **Making a raid:** click a day on the Calendar (above). Cancel a raid from its ··· menu.
+- **Making a raid:** click a day on the Calendar (above). Move or cancel a raid from its ··· menu.
 
 <p align="center"><img src="docs/images/raids-attendance.png" alt="Attendance for one raid: on time, late, no-show, tentative, can't come, bench and changed sign-ups" width="100%"></p>
 

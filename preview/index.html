@@ -1078,6 +1078,10 @@ function raids() {
       const bx = 3 * CW + CW - 4 + 2, by = gy + 2 * CH;
       dayBox = `<div class="abs" style="left:${bx}px;top:${by}px;width:300px;background:var(--raised);border:1px solid var(--accent);padding:8px 12px 12px;box-shadow:0 6px 18px rgba(0,0,0,.6);z-index:5">
         <div style="display:flex"><span>Thursday 17 December</span><span class="faint" style="margin-left:auto">×</span></div>
+        ${S.moving ? `<div class="dim" style="font-size:12px;margin-top:8px">Move Onyxia here</div>
+        <div style="margin-top:4px;display:flex"><span class="menu" style="width:90px">${btn("20:00").replace("</span>", '<i class="arrow"></i></span>')}</span></div>
+        <div class="small dim" style="margin-top:6px">Now Fri 11 Dec, 20:00. Sign-ups, In / Bench, groups and reserves stay; everyone sees it moved.</div>
+        <div style="margin-top:8px;display:flex;gap:4px">${btn("Move here", "primary")}${btn("Don't move")}</div></div>` : `
         <div style="margin-top:8px;display:flex;gap:4px"><span class="menu" style="width:170px">${btn("Until Mon 21 Dec").replace("</span>", '<i class="arrow"></i></span>')}</span>${btn("I'm away")}</div>
         ${officer ? `<div class="dim" style="font-size:12px;margin-top:12px">New raid or group</div>
         <div style="display:flex;gap:2px;align-items:center;margin-top:4px"><span class="menu" style="width:90px;margin-right:6px">${btn("20:00").replace("</span>", '<i class="arrow"></i></span>')}</span><span class="chip">Barrow</span><span class="chip on">Hyjal</span><span class="chip on">Onyxia</span></div>
@@ -1093,7 +1097,7 @@ function raids() {
         <div style="margin-top:6px"><span class="menu" style="width:170px">${btn("Just this day").replace("</span>", '<i class="arrow"></i></span>')}</span></div>
         <div class="search" style="margin-top:6px;padding:0 8px;line-height:calc(var(--sz-control) - 2px);font-size:13px">Alt Ony</div>
         <div class="small dim" style="margin-top:6px">Onyxia's Lair (40): a group, not a guild raid. No attendance or soft reserves. Give it a name.</div>
-        <div style="margin-top:8px">${btn("Create group", "primary")}</div>`}</div>`;
+        <div style="margin-top:8px">${btn("Create group", "primary")}</div>`}</div>`}`;
     }
     return head + dayBox + `${btn("<", "", `style="position:absolute;left:0;top:${t0}px;width:32px;padding:0;justify-content:center"`)}${btn(">", "", `style="position:absolute;left:36px;top:${t0}px;width:32px;padding:0;justify-content:center"`)}
       <div class="abs" style="left:80px;top:${t0 + 3}px;font-size:15px">December 2026</div>
@@ -1408,7 +1412,7 @@ function windowHTML() {
   const members = G.members.length, players = members - G.members.reduce((a, m) => a + (m.alts ? 1 : 0), 0);
   if (S.screen === "loot" && S.officer === "1") DESC.loot = "Reserves, bonus points and loot nights (officer tools on: /sr officer turns them off)";
   if (S.screen === "raids" && S.officer === "1") DESC.raids = "Guild raids, sign-ups and attendance (officer tools on: /sr officer turns them off)";
-  if (S.screen === "raids" && S.raidsView === "calendar") DESC.raids = S.officer === "1" ? "Click a day to make a raid or a group on it, or to mark yourself away." : "Click a day to mark yourself away, or to make a group on it (an alt run, UBRS, a world tour…).";
+  if (S.screen === "raids" && S.raidsView === "calendar") DESC.raids = S.moving ? "Moving Onyxia (Fri 11 Dec, 20:00): click its new day, pick the time, then Move here." : S.officer === "1" ? "Click a day to make a raid or a group on it, or to mark yourself away." : "Click a day to mark yourself away, or to make a group on it (an alt run, UBRS, a world tour…).";
   const desc = S.screen === "overview" ? (G.name ? `${esc(G.name)}  ·  ${plural(members, "member")}  ·  ${plural(players, "player")}  ·  ${online} online` : "No guild  ·  join a guild to see guildmates here") : DESC[S.screen];
   const title = TABS.find((t) => t[0] === S.screen)[1];
   HF = null;
@@ -1644,7 +1648,7 @@ function seg(id) {
 try { Object.assign(S, JSON.parse(localStorage.getItem("skPreview") || "{}")); } catch (e) { /* ignore */ }
 // ?screen=roster&data=worst&view=before&raid=ony  (and &shot=1 for the README pictures: window only, no chrome)
 const Q = new URLSearchParams(location.search);
-for (const k of ["screen", "data", "view", "raid", "prof", "profView", "start", "crafter", "remind", "model", "accent", "font", "setView", "wordsView", "wordsBoard", "wordsDone", "wordsCB", "raidsView", "attView", "officer", "lootView", "lootMode", "rosterView", "planSel", "planRole", "offCard", "charIdx", "noteOpen", "planMenu", "planAway", "dayBox", "multi", "lineTip", "runs"]) if (Q.get(k)) S[k] = Q.get(k);
+for (const k of ["screen", "data", "view", "raid", "prof", "profView", "start", "crafter", "remind", "model", "accent", "font", "setView", "wordsView", "wordsBoard", "wordsDone", "wordsCB", "raidsView", "attView", "officer", "lootView", "lootMode", "rosterView", "planSel", "planRole", "offCard", "charIdx", "noteOpen", "planMenu", "planAway", "dayBox", "moving", "multi", "lineTip", "runs"]) if (Q.get(k)) S[k] = Q.get(k);
 const SHOT = Q.get("shot");
 if (SHOT) {
   document.body.classList.add("shot"); S.view = SHOT === "compare" ? "before" : "after"; S.reduce = true;

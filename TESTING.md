@@ -909,3 +909,14 @@ addon read.
 211. [ ] After a raid night, only the officer who ran the loot (pressed
      Start, Award or Lock: usually Nuhra) gets the "Bonus not saved" box
      if the bonus isn't saved; the GM, only in the raid, doesn't.
+
+## v0.18.37 Moving a raid
+
+212. [ ] An officer opens a raid's ··· menu → **Move to another day or
+     time**, clicks another day, picks a time, **Move here**. The raid
+     shows on the new day with "moved from …" under its title, for the
+     officer and (within a minute) for a guildmate; the guildmate, signed
+     up, gets one chat line "… moved to …". Their sign-up, In / Bench and
+     group are unchanged.
+213. [ ] A guildmate marked away on the new day sees their answer turn to
+     *Can't come* a few seconds after the move arrives.

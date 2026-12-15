@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.18.37 (not released yet): move a raid to another day or time
+
+- **Move a raid** (owner, 15 Dec: "reschedule a calendar event that's
+  already available"). A raid's ··· menu now has **Move to another day or
+  time**: the Calendar opens on its day with the raid's start time; click
+  the new day (or keep the same one), pick the time and press **Move
+  here** (or **Don't move**). For a weekly series, **Move this and the N
+  later** moves the rest of the series by the same number of days, to the
+  same time.
+- Everything stays with the raid: sign-ups, In / Bench, groups,
+  assignments and soft reserves.
+- Nobody misses it: the raid's page and the Raids list hover say "moved
+  from Thu 10 Dec" (or "moved from 19:30" on the same day), and anyone
+  signed up or tentative gets one line in chat. If it moves onto a day
+  you've marked away, your game answers *Can't come* for you (sign up
+  again afterwards and it sticks).
+- Officers move any raid, a group's maker their own group; only before it
+  starts (attendance is taken at the start time). Older versions get the
+  new time too, just without the "moved from" note.
+
 ## v0.18.36 (14 Dec 2026): raids re-check themselves
 
 - **Raids catch up on their own** (owner, 14 Dec, after two officers saw

@@ -292,6 +292,8 @@ function Board.ValidEvent(e, now)
 	if e.ru ~= nil and not Board.ValidRuns(e.ru, e) then return false, "bad runs" end
 	if e.vo ~= nil and e.vo ~= true then return false, "bad voluntary flag" end
 	if e.ns ~= nil and e.ns ~= true then return false, "bad reserves flag" end
+	-- v0.18.37: the start time before the raid was last moved.
+	if e.mv ~= nil and not finite(e.mv) then return false, "bad move" end
 	return true
 end
 
@@ -437,11 +439,13 @@ function Board.MergeEvent(board, e, now, isLead, isMember)
 	-- and ours lost them (a copy relayed by a version before v0.18.15
 	-- has the same time without them): take the runs.
 	-- v0.18.21: the same for the voluntary mark (v0.18.23: and reserves off).
+	-- v0.18.37: and the "moved from" time.
 	if have and have.u == e.u and ((have.ru == nil and e.ru ~= nil) or (have.vo == nil and e.vo == true)
-		or (have.ns == nil and e.ns == true)) then
+		or (have.ns == nil and e.ns == true) or (have.mv == nil and e.mv ~= nil)) then
 		if have.ru == nil and e.ru ~= nil then have.ru = Board.CopyRuns(e.ru) end
 		if e.vo == true then have.vo = true end
 		if e.ns == true then have.ns = true end
+		if have.mv == nil and e.mv ~= nil then have.mv = e.mv end
 		return true
 	end
 	if have and have.u >= e.u then return false, "not newer" end
@@ -453,7 +457,7 @@ function Board.MergeEvent(board, e, now, isLead, isMember)
 		end
 	end
 	board.events[e.id] = { id = e.id, by = e.by, c = e.c, raid = e.raid, rs = e.rs, at = e.at, u = e.u, x = e.x, eb = e.eb,
-		sr = e.sr, g = e.g, tt = e.tt, ru = Board.CopyRuns(e.ru), vo = e.vo, ns = e.ns }
+		sr = e.sr, g = e.g, tt = e.tt, ru = Board.CopyRuns(e.ru), vo = e.vo, ns = e.ns, mv = e.mv }
 	return true
 end
 
@@ -623,6 +627,8 @@ function Board.Digest(board)
 		if e.vo then parts[#parts + 1] = "V" end
 		-- v0.18.23: and soft reserves off.
 		if e.ns then parts[#parts + 1] = "N" end
+		-- v0.18.37: and the "moved from" time.
+		if e.mv then parts[#parts + 1] = "M" .. string.format("%d", e.mv) end
 		local guids = {}
 		for guid in pairs(board.signups[id] or {}) do guids[#guids + 1] = guid end
 		table.sort(guids)
@@ -1290,6 +1296,86 @@ function Board:SetReserves(id, on, series)
 	end
 	if #keys > 0 then changed(keys) end
 	return #keys
+end
+
+-- v0.18.37 (owner: "reschedule a calendar event that's already
+-- available"): move a raid (or a member's group) to another day or time.
+-- Sign-ups, In / Bench, groups, assignments and reserves stay: they're kept
+-- by the raid's id. `mv` = the start time before the move, so everyone
+-- sees it moved. Only before it starts (attendance is taken at the start).
+
+-- Where `other` goes when `from` moves to `to`: the same number of days
+-- on, at `to`'s time of day (local; weekly series keep their weekday
+-- gap whatever the clocks do). Pure.
+function Board.ShiftStart(from, to, other)
+	local function noon(at)
+		local d = date("*t", at)
+		return time({ year = d.year, month = d.month, day = d.day, hour = 12, min = 0, sec = 0 })
+	end
+	local days = math.floor((noon(to) - noon(from)) / 86400 + 0.5)
+	local o, t = date("*t", other), date("*t", to)
+	return time({ year = o.year, month = o.month, day = o.day + days, hour = t.hour, min = t.min, sec = 0 })
+end
+
+-- Can `ev` move to `at`? Returns true, or false and why. Pure.
+function Board.CanMove(ev, at, now)
+	if not ev then return false, "unknown raid" end
+	if ev.x then return false, "it's cancelled" end
+	if now >= ev.at then return false, "it has already started" end
+	if not finite(at) then return false, "bad time" end
+	if at < now then return false, "that time has passed" end
+	if at > now + Board.AHEAD then return false, "that's more than a year ahead" end
+	return true
+end
+
+-- series = this one and the later ones of its series, moved by the same
+-- number of days and to the same time. Returns how many moved, or nil and
+-- why (nothing moves then).
+function Board:Reschedule(id, at, series)
+	local board, guid, now = self:Get(), me(), Compat.Now()
+	local e = board and board.events[id]
+	if not e or e.x then return nil, "unknown raid" end
+	if not Board.CanManage(id, guid) then return nil, "only officers and raid leaders can move raids" end
+	local ok, why = Board.CanMove(e, at, now)
+	if not ok then return nil, why end
+	if at == e.at and not series then return nil, "it's already then" end
+	local moves = {}
+	for _, ev in ipairs(series and Board.SeriesFrom(board, id) or { e }) do
+		local to = ev == e and at or Board.ShiftStart(e.at, at, ev.at)
+		if to ~= ev.at then
+			local fine, why2 = Board.CanMove(ev, to, now)
+			if not fine then return nil, Board.EventName(ev, true) .. " on " .. date("%d %b", ev.at) .. ": " .. why2 end
+			moves[#moves + 1] = { ev = ev, to = to }
+		end
+	end
+	if #moves == 0 then return nil, "it's already then" end
+	local keys = {}
+	for _, m in ipairs(moves) do
+		local ev = m.ev
+		ev.mv, ev.at = ev.at, m.to
+		ev.eb, ev.u = guid, math.max(now, ev.u + 1)
+		keys[#keys + 1] = "E:" .. ev.id
+	end
+	changed(keys)
+	return #moves
+end
+
+-- "moved from 20:00" (same day) or "moved from Thu 17 Dec" (nil when
+-- never moved). Pure.
+function Board.MovedText(ev)
+	if not ev or not ev.mv then return nil end
+	if date("%Y-%m-%d", ev.mv) == date("%Y-%m-%d", ev.at) then return "moved from " .. date("%H:%M", ev.mv) end
+	return "moved from " .. (date("%a %d %b", ev.mv):gsub(" 0", " "))
+end
+
+-- The chat line for a player signed up (or tentative) when a raid they
+-- answered moves; nil otherwise. Pure.
+function Board.MovedNotice(ev, oldAt, su, now)
+	if not ev or ev.x or not oldAt or ev.at == oldAt or ev.at < now then return nil end
+	if not su or (su.s ~= "y" and su.s ~= "t") then return nil end
+	return Board.EventName(ev, true) .. " moved to " .. Board.When(ev.at) .. " (was " .. Board.When(oldAt) .. "). " ..
+		(su.s == "y" and "You're still signed up" or "You're still down as Tentative") ..
+		": change your answer on the Raids page if you can't make it."
 end
 
 -- v0.14.0: officers choose (or change) the night's instances later.

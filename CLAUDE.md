@@ -32,6 +32,27 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.37 (not released yet, branch `claude/keen-wright-2uo443`; owner,
+  15 Dec: "Create a new feature where you can reschedule a calendar event
+  that's already available"):** event field `mv` = start time before the
+  last move (`ValidEvent` finite; MergeEvent copies it and adopts it at
+  equal u like ru/vo/ns; RaidSync RB carries it, HandleRB answers a copy
+  without it; Digest "M<mv>"). Older clients take the new `at`, drop `mv`.
+  Pure `Board.ShiftStart(from, to, other)` (days moved + new time of day),
+  `Board.CanMove(ev, at, now)` (not cancelled, not started, at ≥ now, ≤
+  AHEAD), `Board:Reschedule(id, at, series)` (CanManage; series = the rest
+  of the series shifted, all checked first; sets mv/at/eb/u),
+  `Board.MovedText(ev)`, `Board.MovedNotice(ev, oldAt, su, now)` →
+  `RS:TellMoved` prints for my y/t sign-up. `Abs.DeclineClashes` also
+  answers Can't come when `e.mv` and my y/t sign-up is older than `e.u`.
+  UI: ··· `RT.MoveItems(ev, later, now)` → `RT:StartMove(id, series)`
+  (`RT.moving` {id, series}, `RT.moveMinutes`, Calendar on its month, day
+  box on its day); `RT:DrawMove` (label, `box.time` with `RT.TimeItems
+  (extra)`, `RT.MoveWhat`, `box.moveBtn` → `RT:DoMove(dayAt)`,
+  `box.stopMove` → `RT:StopMove`); leaving the Calendar clears it; sub
+  line and `EventTipLines`/calendar tips show moved. Tests
+  `tests/v01837_reschedule_spec.lua`; picture `raids-calendar-move.png`
+  (preview `moving=1`). TESTING 212–213.
 - **v0.18.36 (released 14 Dec on `main`, owner: "push"; owner, 14 Dec: "yes add them
   obviously" to the raid re-check and deleting kicked players' raid
   data):** `RS:Recheck(gap)` = `SendDigest` unless `Sync:IsPaused` or the

@@ -50,7 +50,7 @@ local function wireItem(board, key)
 	if id then
 		local e = board.events[id]
 		return e and "e", e and { id = e.id, by = e.by, c = e.c, raid = e.raid, rs = e.rs, at = e.at, u = e.u, x = e.x, eb = e.eb,
-			sr = e.sr, g = e.g, tt = e.tt, ru = Board.CopyRuns(e.ru), vo = e.vo, ns = e.ns }
+			sr = e.sr, g = e.g, tt = e.tt, ru = Board.CopyRuns(e.ru), vo = e.vo, ns = e.ns, mv = e.mv }
 	end
 	local aid, akey = key:match("^A:(.+)|(.+)$")
 	if aid then
@@ -150,6 +150,14 @@ end
 ---------------------------------------------------------------------------
 -- Receiving
 ---------------------------------------------------------------------------
+-- v0.18.37: one chat line when a raid my character answered Signed up or
+-- Tentative moves to another time (Board.MovedNotice).
+function RS:TellMoved(board, ev, oldAt, now)
+	local me = Compat.PlayerGUID()
+	local text = me and Board.MovedNotice(ev, oldAt, Board.SignupOf(board, ev.id, me), now)
+	if text then SK:Print("%s", text) end
+end
+
 function RS:HandleRB(msg, from)
 	local board = Board:Get()
 	if not board then return end
@@ -168,15 +176,21 @@ function RS:HandleRB(msg, from)
 	for _, e in ipairs(type(msg.e) == "table" and msg.e or {}) do
 		n = n + 1
 		if n > RS.MAX_ITEMS then break end
+		local before = type(e) == "table" and type(e.id) == "string" and board.events[e.id] or nil
+		local beforeAt = before and before.at
 		local ok, why = Board.MergeEvent(board, e, now, isLead, isMember)
+		-- v0.18.37: a raid I'm signed up for moved: say so in chat.
+		if ok and beforeAt then self:TellMoved(board, board.events[e.id], beforeAt, now) end
 		if ok then changed = true; self.stats.accepted = self.stats.accepted + 1
 		elseif why ~= "not newer" then self.stats.rejected = self.stats.rejected + 1; self.lastReject = why end
 		if type(e) == "table" and type(e.id) == "string" and (ok or why == "not newer") then
 			local have = board.events[e.id]
-			if have and have.u == e.u and ((have.ru and e.ru == nil) or (have.vo and e.vo == nil) or (have.ns and e.ns == nil)) then
+			if have and have.u == e.u and ((have.ru and e.ru == nil) or (have.vo and e.vo == nil) or (have.ns and e.ns == nil)
+				or (have.mv and e.mv == nil)) then
 				-- v0.18.16: an older version's copy without the runs: answer
 				-- with ours, even though the times are equal (v0.18.21: or
-				-- without the voluntary mark; v0.18.23: or reserves off).
+				-- without the voluntary mark; v0.18.23: or reserves off;
+				-- v0.18.37: or the "moved from" time).
 				self.heard[eventKey(e.id)] = nil
 				ours[#ours + 1] = eventKey(e.id)
 			else

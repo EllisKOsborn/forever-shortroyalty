@@ -159,7 +159,9 @@ function Abs.DeclineClashes(now, all)
 	for _, e in ipairs(B.Upcoming(board, now)) do
 		if Abs.IsAway(mine, e.at) then
 			local su = board.signups[e.id] and board.signups[e.id][me]
-			if not su or (all and (su.s == "y" or su.s == "t")) then
+			-- v0.18.37: a raid moved onto my away day after I signed up.
+			local moved = e.mv ~= nil and su ~= nil and su.u < e.u and (su.s == "y" or su.s == "t")
+			if not su or moved or (all and (su.s == "y" or su.s == "t")) then
 				if B:SignUp(e.id, "n", su and su.r or nil) then n = n + 1 end
 			end
 		end
