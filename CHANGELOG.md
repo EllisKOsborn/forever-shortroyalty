@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.37 (not released yet): move a raid to another day or time
+## v0.18.37 (15 Dec 2026): move a raid to another day or time
 
 - **Move a raid** (owner, 15 Dec: "reschedule a calendar event that's
   already available"). A raid's ··· menu now has **Move to another day or
