@@ -32,6 +32,16 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.40 (not released yet; owner, 17 Dec: "Everyone's names are all
+  over the place in the soft reserves … Sorting by name instead?"):** Loot
+  → Reserves Who reserved what sorts by player: pure `LT.WhoByPlayer`
+  (name, guid, item name, id), `LT.WhoByItem` (the old order), `LT.WhoByPoints`
+  are the three columns' sorts (`whoList.sortCol` 1 at build; a header
+  click persists across refreshes, RefreshReserves no longer sorts).
+  `LT.MarkRepeats(rows, byPlayer)` sets `repeatName` (name cell blank; the
+  top visible row shows it dim). `W.List` opts gain `onSorted(items, col)`
+  and `update(row, item, shown)`. Tests `tests/v01840_who_by_player_spec.lua`.
+  TESTING 214. No new picture.
 - **v0.18.37 (released 15 Dec on `main`, owner: "push"; owner,
   15 Dec: "Create a new feature where you can reschedule a calendar event
   that's already available"):** event field `mv` = start time before the

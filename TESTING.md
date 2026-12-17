@@ -920,3 +920,12 @@ addon read.
      group are unchanged.
 213. [ ] A guildmate marked away on the new day sees their answer turn to
      *Can't come* a few seconds after the move arrives.
+
+## v0.18.40 Who reserved what by player
+
+214. [ ] Loot → Reserves on a raid with several players' reserves: **Who
+     reserved what** lists players A–Z, each player's reserves together,
+     the name only on their first row. Scroll so a player's second row is
+     at the top: their name shows there, dimmed. Click **Reserve**: rows
+     group by item with every name; **Points**: most points first;
+     **Name**: back to by player. Nothing is cut off.

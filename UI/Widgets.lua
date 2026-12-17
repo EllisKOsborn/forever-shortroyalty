@@ -678,7 +678,10 @@ end
 --   onEnter = function(row, item) end,                  -- optional tooltip
 --   decorate = function(row) end,                       -- optional: add widgets to a new row
 --                                                       -- (put them in row.widgets so empty rows hide them)
---   update = function(row, item) end,                   -- optional: after a row is filled
+--   update = function(row, item, shown) end,            -- optional: after a row is filled
+--                                                       -- (shown = its place among the visible rows, 1 = top)
+--   onSorted = function(items, column) end,             -- optional: after every sort (column = the
+--                                                       -- sorting column, nil for SortWith or none)
 --   header = false,                                     -- optional: no header row
 -- }
 ---------------------------------------------------------------------------
@@ -892,6 +895,7 @@ function W.List(parent, opts)
 				if self.sortDesc then hb.arrow:SetTexCoord(0, 1, 1, 0) else hb.arrow:SetTexCoord(0, 1, 0, 1) end
 			end
 		end
+		if opts.onSorted then opts.onSorted(self.items, col and col.sort and col or nil) end
 		self:Draw()
 	end
 
@@ -932,7 +936,7 @@ function W.List(parent, opts)
 			row.skeleton:SetShown(loading and i <= math.min(visible, 6))
 			if item then
 				for c, col in ipairs(opts.columns) do opts.setCell(row.cells[c], item, col) end
-				if opts.update then opts.update(row, item) end
+				if opts.update then opts.update(row, item, i) end
 				local picked = self.isSelected ~= nil and self.isSelected(item) and true or false
 				row.sel:SetShown(picked)
 				row.selMark:SetShown(picked)

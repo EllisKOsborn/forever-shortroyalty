@@ -445,10 +445,46 @@ LT.ITEM_COLUMNS = {
 	{ key = "mine", title = "Points", width = 64, align = "RIGHT" },
 	{ key = "count", title = "Reserved", width = LT.LEFT_W - 264 - SP.m, align = "RIGHT" },
 }
+-- v0.18.40 (owner, 17 Dec: "Everyone's names are all over the place in
+-- the soft reserves … Sorting by name instead?"): Who reserved what sorts
+-- by player first, each player's reserves together, the name on the first
+-- row only (LT.MarkRepeats). Every header sorts: Reserve = the old order
+-- (by item, most points first), Points = most points first. Pure.
+function LT.WhoByPlayer(a, b)
+	local an, bn = (a.name or ""):lower(), (b.name or ""):lower()
+	if an ~= bn then return an < bn end
+	if a.guid ~= b.guid then return tostring(a.guid) < tostring(b.guid) end
+	local ai, bi = itemName(a.item):lower(), itemName(b.item):lower()
+	if ai ~= bi then return ai < bi end
+	return a.item < b.item
+end
+function LT.WhoByItem(a, b)
+	if a.item ~= b.item then
+		local an, bn = itemName(a.item):lower(), itemName(b.item):lower()
+		if an ~= bn then return an < bn end
+		return a.item < b.item
+	end
+	if (a.points or 0) ~= (b.points or 0) then return (a.points or 0) > (b.points or 0) end
+	return LT.WhoByPlayer(a, b)
+end
+function LT.WhoByPoints(a, b)
+	if (a.points or 0) ~= (b.points or 0) then return (a.points or 0) > (b.points or 0) end
+	return LT.WhoByPlayer(a, b)
+end
+-- After a sort: rows sorted by player get `repeatName` when the row above
+-- is the same player (that name isn't written again). Pure.
+function LT.MarkRepeats(rows, byPlayer)
+	local prev
+	for _, r in ipairs(rows) do
+		r.repeatName = byPlayer and prev ~= nil and prev.guid == r.guid or nil
+		prev = r
+	end
+	return rows
+end
 LT.WHO_COLUMNS = {
-	{ key = "name", title = "Name", width = 120 },
-	{ key = "item", title = "Reserve", width = LT.RIGHT_W - 120 - 64 - SP.m, sort = byName },
-	{ key = "points", title = "Points", width = 64, align = "RIGHT" },
+	{ key = "name", title = "Name", width = 120, sort = LT.WhoByPlayer },
+	{ key = "item", title = "Reserve", width = LT.RIGHT_W - 120 - 64 - SP.m, sort = LT.WhoByItem },
+	{ key = "points", title = "Points", width = 64, align = "RIGHT", sort = LT.WhoByPoints },
 }
 LT.MINE_COLUMNS = {
 	{ key = "item", title = "Item", width = 210, sort = byName },
@@ -661,7 +697,18 @@ function LT:Build(page)
 	self.whoLabel:SetPoint("TOPLEFT", LT.LEFT_W + SP.xl, listTop + 16)
 	-- v0.18.29: officers click a row to remove or change that reserve.
 	self.whoList = W.List(rv, {
-		columns = LT.WHO_COLUMNS, setCell = setCell,
+		columns = LT.WHO_COLUMNS,
+		setCell = function(fs, r, col)
+			if col.key == "name" and r.repeatName then fs:SetText("") else setCell(fs, r, col) end
+		end,
+		-- A player's later rows leave the name out; the top row on screen
+		-- always says whose reserves they are (dim when it's a repeat).
+		update = function(row, r, shown)
+			if shown == 1 and r.repeatName then row.cells[1]:SetText(Theme.Paint("dim", (nameOf(r.guid)))) end
+		end,
+		onSorted = function(rows, col)
+			LT.MarkRepeats(rows, col ~= nil and col.key == "name")
+		end,
 		onEnter = function(row, r)
 			rowTip(row, r)
 			if r.by then Theme.TipLine(GameTooltip, "Changed by " .. (nameOf(r.by)), "dim") end
@@ -677,6 +724,7 @@ function LT:Build(page)
 	self.whoList:SetPoint("TOPLEFT", LT.LEFT_W + SP.xl, listTop)
 	self.whoList:SetPoint("BOTTOMRIGHT")
 	self.whoList:SetEmptyText("Nobody has reserved yet.")
+	self.whoList.sortCol, self.whoList.sortDesc = 1, false -- by player (v0.18.40)
 	self.whoMenu = W.PopMenu(rv, 200)
 	self.whoProbe = line(rv) -- measures the menu's words (never shown)
 	self.whoProbe:Hide()
@@ -1821,15 +1869,7 @@ function LT:RefreshReserves(st, me, now)
 			end
 		end
 	end
-	table.sort(whoRows, function(a, b)
-		if a.item ~= b.item then
-			local an, bn = itemName(a.item):lower(), itemName(b.item):lower()
-			if an ~= bn then return an < bn end
-			return a.item < b.item
-		end
-		if a.points ~= b.points then return a.points > b.points end
-		return a.name < b.name
-	end)
+	-- The list sorts them by its chosen header (Name by default, v0.18.40).
 	self.whoList:SetItems(whoRows)
 	self.whoLabel:SetText(off and "WHO RESERVED WHAT  ·  SOFT RESERVES OFF"
 		or LT.LimitText(R.EventLimits(st, ev), Board.Keys(ev))

@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.18.40 (not released yet): soft reserves listed by player
+
+- **Who reserved what is listed by player** (owner, 17 Dec: "Everyone's
+  names are all over the place in the soft reserves"). Loot → Reserves now
+  lists everyone A–Z, each player's reserves together under their name,
+  written once (the top row on screen always shows whose reserves they
+  are). Click a header to sort differently: **Reserve** groups by item
+  (the old order, most points first), **Points** puts the most points
+  first, **Name** goes back to by player. The list keeps your choice while
+  the window is open.
+
 ## v0.18.39 (16 Dec 2026): loot lists updated
 
 Made automatically by the Loot lists job from warcraft.wiki.gg and
