@@ -1210,8 +1210,9 @@ function loot() {
     const mine = { 0: 0, 1: 0, 2: 40, 3: 10, 4: 0, 5: 0, 6: 0, 7: 20, 8: 0, 9: 0 };
     const by = { 0: 4, 1: 3, 2: 2, 3: 1, 5: 2, 7: 1, 8: 1, 9: 1 };
     const items = LOOT.slice(0, 10).map((x, i) => ({ i, mine: mine[i], by: by[i] || 0 }));
-    const who = [[1, 0, 120], [5, 0, 30], [9, 0, 0], [12, 0, 0], [0, 2, 40], [7, 2, 10], [4, 1, 60], [10, 1, 20], [14, 1, 0], [3, 3, 10], [6, 5, 0], [11, 5, 0], [13, 7, 0], [2, 8, 30], [8, 9, 0]]
-      .map(([m, i, p]) => ({ m: M[m], i, p })).sort((a, b) => a.i - b.i || b.p - a.p);
+    const who = [[1, 0, 120], [5, 0, 30], [9, 0, 0], [1, 5, 0], [0, 2, 40], [7, 2, 10], [4, 1, 60], [10, 1, 20], [4, 7, 0], [3, 3, 10], [6, 5, 0], [11, 5, 0], [0, 9, 10], [2, 8, 30], [8, 9, 0]]
+      .map(([m, i, p]) => ({ m: M[m], i, p })).sort((a, b) => a.m.name.localeCompare(b.m.name) || LOOT[a.i][0].localeCompare(LOOT[b.i][0])) // v0.18.40: by player
+      .map((r, n, all) => ({ ...r, rep: n > 0 && all[n - 1].m === r.m }));
     const LW = 330, RX = LW + 20;
     return head +
       menu("Onyxia's Lair, Today 20:00", `left:0;top:${t0}px;width:260px`) +
@@ -1222,9 +1223,9 @@ function loot() {
         (it, c) => c.key === "n" ? (it.i === 2 ? '<span class="acc">• </span>' : "") + itm(it.i) : c.key === "p" ? pts(it.mine) : it.by || DASH,
         { click: true, sel: (it) => it.i === 2, style: `left:0;top:${t0 + 74 + T.sizes.control + T.space.s}px;bottom:44px;width:${LW}px` }) +
       `<div class="abs" style="left:0;bottom:0;display:flex;gap:8px;align-items:center">${btn("Reserve this", "primary disabled")}${btn("Clear mine")}<span class="dim small">To change, clear yours first.</span></div>` +
-      `<div class="abs dim" style="left:${RX}px;top:${t0 + 54}px;font-size:12px">Who reserved what  <span class="faint">·  1 RESERVE EACH  ·  15 OF 22</span></div>` +
+      `<div class="abs dim" style="left:${RX}px;top:${t0 + 54}px;font-size:12px">Who reserved what  <span class="faint">·  2 RESERVES EACH  ·  15 OF 44</span></div>` +
       list([{ key: "n", t: "Name", w: 120 }, { key: "i", t: "Reserve", w: 190 }, { key: "p", t: "Points", w: 64, r: 1 }], who,
-        (r, c) => c.key === "n" ? nm(r.m) : c.key === "i" ? itm(r.i) : pts(r.p), { style: `left:${RX}px;right:0;top:${t0 + 74}px;bottom:0` });
+        (r, c) => c.key === "n" ? (r.rep ? "" : nm(r.m)) : c.key === "i" ? itm(r.i) : pts(r.p), { sort: { key: "n" }, style: `left:${RX}px;right:0;top:${t0 + 74}px;bottom:0` });
   }
 
   if (view === "points") {

@@ -41,7 +41,7 @@ bridged to the addon only by copy and paste.
   `LT.MarkRepeats(rows, byPlayer)` sets `repeatName` (name cell blank; the
   top visible row shows it dim). `W.List` opts gain `onSorted(items, col)`
   and `update(row, item, shown)`. Tests `tests/v01840_who_by_player_spec.lua`.
-  TESTING 214. No new picture.
+  TESTING 214. Picture `loot.png` (preview: players with two reserves).
 - **v0.18.37 (released 15 Dec on `main`, owner: "push"; owner,
   15 Dec: "Create a new feature where you can reschedule a calendar event
   that's already available"):** event field `mv` = start time before the
