@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.40 (not released yet): soft reserves listed by player
+## v0.18.40 (17 Dec 2026): soft reserves listed by player
 
 - **Who reserved what is listed by player** (owner, 17 Dec: "Everyone's
   names are all over the place in the soft reserves"). Loot → Reserves now
