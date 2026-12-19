@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.18.43 (19 Dec 2026): loot lists updated
+
+Made automatically by the Loot lists job from warcraft.wiki.gg and
+Forever's item data. An officer's addon on this version shares the new
+items with everyone, so players on an older version can reserve them too.
+
+- Barrow Deeps: 122 → 123 items.
+
 ## v0.18.42 (18 Dec 2026): loot lists updated
 
 Made automatically by the Loot lists job from warcraft.wiki.gg and
