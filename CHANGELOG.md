@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.18.44 (not released yet): officers' raid changes reach everyone
+
+- **Fixed: a raid stayed "TBD", with no groups, for everyone but the
+  officer who set it up.** A raid whose maker is no longer an officer
+  (demoted, or left the guild) refused every later change in everyone
+  else's game, even a current officer's: picking the instances, groups,
+  moving or cancelling it. Only the officer who made the change saw it.
+  Now an officer's change is taken whoever made the raid. Everyone needs
+  this version; the stuck raids catch up by themselves within about
+  15 minutes of logging in (the groups were already received, and show
+  once the raid's instances arrive).
+
 ## v0.18.43 (19 Dec 2026): loot lists updated
 
 Made automatically by the Loot lists job from warcraft.wiki.gg and

@@ -426,13 +426,23 @@ end
 function Board.MergeEvent(board, e, now, isLead, isMember)
 	local ok, why = Board.ValidEvent(e, now)
 	if not ok then return false, why end
+	-- v0.18.44 (owner, 20 Dec: raids TBD and no groups for everyone but
+	-- the officer who set them): the last change counts by its editor. A
+	-- raid needs a lead rank now as its editor (eb), or as its maker when
+	-- nobody else changed it. The maker was always needed too, so once
+	-- they lost the rank (or left), every officer's later change was
+	-- refused in every game but the editor's own.
 	local lead = isLead(e.by)
-	if lead then
-		if e.eb and not isLead(e.eb) then return false, "not an officer or raid leader" end
-	else
-		if not Board.IsGroup(e) then return false, "not an officer or raid leader" end
-		if isMember and not isMember(e.by) then return false, "not a member" end
-		if e.eb and e.eb ~= e.by and not isLead(e.eb) then return false, "not the group's maker" end
+	local officerEdit = e.eb ~= nil and e.eb ~= e.by and isLead(e.eb)
+	-- (An officer's change is taken whoever made the raid or group.)
+	if not officerEdit then
+		if lead then
+			if e.eb and not isLead(e.eb) then return false, "not an officer or raid leader" end
+		else
+			if not Board.IsGroup(e) then return false, "not an officer or raid leader" end
+			if isMember and not isMember(e.by) then return false, "not a member" end
+			if e.eb and e.eb ~= e.by then return false, "not the group's maker" end
+		end
 	end
 	local have = board.events[e.id]
 	-- v0.18.16: the same version of a raid, but this copy carries its runs
@@ -452,7 +462,7 @@ function Board.MergeEvent(board, e, now, isLead, isMember)
 	if not have then
 		if SK.Count(board.events) >= Board.MAX_STORED then return false, "too many raids" end
 		if not e.x and Board.LiveCount(board) >= Board.MAX_EVENTS then return false, "too many raids" end
-		if not lead and not e.x and Board.LiveBy(board, e.by, now, e.id) >= Board.MAX_MEMBER_GROUPS then
+		if not lead and not officerEdit and not e.x and Board.LiveBy(board, e.by, now, e.id) >= Board.MAX_MEMBER_GROUPS then
 			return false, "too many dungeon groups"
 		end
 	end

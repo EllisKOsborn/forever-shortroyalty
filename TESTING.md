@@ -921,6 +921,14 @@ addon read.
 213. [ ] A guildmate marked away on the new day sees their answer turn to
      *Can't come* a few seconds after the move arrives.
 
+## v0.18.44 Officers' changes to raids made by a former officer
+
+215. [ ] A raid that showed **TBD** (and no groups) for you but not for the
+     officer who set it up: once you and they are on v0.18.44, within
+     about 15 minutes of logging in it shows its instances and groups.
+     If it doesn't, send the `/sr debug` line **Raid sync: … last
+     reject: …**.
+
 ## v0.18.40 Who reserved what by player
 
 214. [ ] Loot → Reserves on a raid with several players' reserves: **Who
