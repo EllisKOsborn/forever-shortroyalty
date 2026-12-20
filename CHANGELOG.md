@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.44 (not released yet): officers' raid changes reach everyone
+## v0.18.44 (20 Dec 2026): officers' raid changes reach everyone
 
 - **Fixed: a raid stayed "TBD", with no groups, for everyone but the
   officer who set it up.** A raid whose maker is no longer an officer
