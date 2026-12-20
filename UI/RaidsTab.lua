@@ -64,18 +64,27 @@ RT.PEOPLE_COLUMNS = {
 }
 local function pctSort(a, b) return (a.pct or -1) < (b.pct or -1) end
 local function by(k) return function(a, b) return (a[k] or 0) < (b[k] or 0) end end
+-- v0.18.45 (owner, 20 Dec: "how can someone have signed for 3 raids …
+-- turned up to 1, but not have another reason in the other columns?"):
+-- Tentative and Can't come have their own columns, so On time + Late +
+-- No-show + Tentative + Can't come = Raids on every row. Narrower columns
+-- make room at Normal width (each header fits; the name gets the extra).
 RT.TOTAL_COLUMNS = {
-	{ key = "name", title = "Name", width = 150, sort = function(a, b) return a.name:lower() < b.name:lower() end },
-	{ key = "raids", title = "Raids", width = 56, align = "RIGHT", sort = by("raids") },
+	{ key = "name", title = "Name", width = 100, sort = function(a, b) return a.name:lower() < b.name:lower() end },
+	{ key = "raids", title = "Raids", width = 52, align = "RIGHT", sort = by("raids") },
 	{ key = "full", title = "On time", width = 66, align = "RIGHT", sort = by("full") },
-	{ key = "late", title = "Late", width = 52, align = "RIGHT", sort = by("late") },
-	{ key = "missed", title = "No-show", width = 72, align = "RIGHT", sort = by("missed") },
-	{ key = "bench", title = "Bench", width = 56, align = "RIGHT", sort = by("bench") },
-	{ key = "changed", title = "Changed", width = 74, align = "RIGHT", sort = by("changed") },
-	{ key = "late24", title = "<24h", width = 56, align = "RIGHT", sort = by("changedLate") },
-	{ key = "pct", title = "Attended", width = S.contentW - 150 - 56 - 66 - 52 - 72 - 56 - 74 - 56 - SP.m,
-		align = "RIGHT", sort = pctSort },
+	{ key = "late", title = "Late", width = 46, align = "RIGHT", sort = by("late") },
+	{ key = "missed", title = "No-show", width = 66, align = "RIGHT", sort = by("missed") },
+	{ key = "maybe", title = "Tentative", width = 80, align = "RIGHT", sort = by("maybe") },
+	{ key = "declined", title = "Can't come", width = 86, align = "RIGHT", sort = by("declined") },
+	{ key = "bench", title = "Bench", width = 52, align = "RIGHT", sort = by("bench") },
+	{ key = "changed", title = "Changed", width = 66, align = "RIGHT", sort = by("changed") },
+	{ key = "late24", title = "<24h", width = 46, align = "RIGHT", sort = by("changedLate") },
+	{ key = "pct", title = "Attended", width = 0, align = "RIGHT", sort = pctSort },
 }
+-- The last column takes what's left of the page.
+RT.TOTAL_COLUMNS[#RT.TOTAL_COLUMNS].width = Theme.BASE_CONTENT_W - SP.m
+	- 100 - 52 - 66 - 46 - 66 - 80 - 86 - 52 - 66 - 46
 
 local STATUS_TONE = { y = "good", t = "text", n = "faint", a = "bad", q = "spark" }
 -- Short names in the list; the full ones are in the tooltip and the spreadsheet.

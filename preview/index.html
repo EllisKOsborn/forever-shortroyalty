@@ -1119,12 +1119,16 @@ function raids() {
       ${totals ? `<span style="width:12px"></span><span class="chip on">30 days</span><span class="chip">60 days</span><span class="chip">90 days</span><span class="chip">All</span>` : ""}</div>`;
     const lt = t0 + 36 + 22 + 12;
     if (totals) {
-      const rows = M.slice(0, 22).map((m, i) => ({ m, raids: 6 - (i % 3), full: 5 - (i % 4), late: i % 3 === 1 ? 1 : 0, missed: i % 5 === 4 ? 1 : 0, bench: i % 6 === 2 ? 2 : 0,
+      // v0.18.45: Tentative and Can't come columns, so each row adds up to Raids.
+      const rows = M.slice(0, 22).map((m, i) => ({ m, full: 5 - (i % 4), late: i % 3 === 1 ? 1 : 0, missed: i % 5 === 4 ? 1 : 0,
+        maybe: i % 4 === 2 ? 1 : 0, declined: i % 3 === 2 ? 1 : 0, bench: i % 6 === 2 ? 2 : 0,
         changed: i % 7 === 3 ? 2 : i % 7 === 5 ? 1 : 0, cl: i % 7 === 3 ? 1 : 0 }))
-        .map((r) => Object.assign(r, { pct: Math.round((r.full + r.late) / Math.max(1, r.full + r.late + r.missed) * 100), su: r.full + r.late + r.missed + (r.changed ? 1 : 0) }));
-      const NWT = 744 - 56 - 66 - 52 - 72 - 56 - 74 - 56 - 80 - 12;
-      return head + top + list([{ key: "n", t: "Name", w: NWT }, { key: "raids", t: "Raids", w: 56, r: 1 }, { key: "full", t: "On time", w: 66, r: 1 }, { key: "late", t: "Late", w: 52, r: 1 },
-        { key: "missed", t: "No-show", w: 72, r: 1 }, { key: "bench", t: "Bench", w: 56, r: 1 }, { key: "changed", t: "Changed", w: 74, r: 1 }, { key: "cl", t: "<24h", w: 56, r: 1 }, { key: "pct", t: "Attended", w: 80, r: 1 }], rows,
+        .map((r) => Object.assign(r, { raids: r.full + r.late + r.missed + r.maybe + r.declined,
+          pct: Math.round((r.full + r.late) / Math.max(1, r.full + r.late + r.missed) * 100), su: r.full + r.late + r.missed + (r.changed ? 1 : 0) }));
+      const PCT = 744 - 12 - 100 - 52 - 66 - 46 - 66 - 80 - 86 - 52 - 66 - 46;
+      return head + top + list([{ key: "n", t: "Name", w: 100 }, { key: "raids", t: "Raids", w: 52, r: 1 }, { key: "full", t: "On time", w: 66, r: 1 }, { key: "late", t: "Late", w: 46, r: 1 },
+        { key: "missed", t: "No-show", w: 66, r: 1 }, { key: "maybe", t: "Tentative", w: 80, r: 1 }, { key: "declined", t: "Can't come", w: 86, r: 1 },
+        { key: "bench", t: "Bench", w: 52, r: 1 }, { key: "changed", t: "Changed", w: 66, r: 1 }, { key: "cl", t: "<24h", w: 46, r: 1 }, { key: "pct", t: "Attended", w: PCT, r: 1 }], rows,
         (r, c) => c.key === "n" ? nm(r.m) : c.key === "pct" ? r.pct + "%" : c.key === "missed" ? (r.missed ? `<span class="bad">${r.missed}</span>` : "0")
           : c.key === "changed" ? (r.changed ? `${r.changed}<span class="faint"> / ${r.su}</span>` : "0") : c.key === "cl" ? (r.cl ? `<span class="spark">${r.cl}</span>` : "0") : r[c.key],
         { sort: { key: "n" }, style: `left:0;right:0;top:${lt}px;bottom:0` });

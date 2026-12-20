@@ -32,6 +32,16 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.45 (not released; owner, 20 Dec, Totals screenshot: "how can
+  someone have signed for 3 raids … turned up to 1, but not have another
+  reason in the other columns for why?"):** `Att.Totals` already counted
+  `maybe` (Tentative, not online) and `declined` (Can't come); only the
+  columns were missing. `RT.TOTAL_COLUMNS` adds Tentative / Can't come
+  after No-show (narrower widths; Name 100 at Normal, the extra goes to
+  it; Attended takes the rest of `BASE_CONTENT_W`). Removed sign-ups were
+  already left out (`Att.Counted`, v0.16.4). Tests
+  `tests/v01845_attendance_columns_spec.lua`; picture `raids-totals.png`.
+  TESTING 216.
 - **v0.18.44 (released 20 Dec on `main`, owner: "Release v0.18.44"; owner, 20 Dec: "For someone it says what
   the raids are tomorrow and Tuesday, but, for me - it's displaying as TBD.
   They can also see the groups, I can't."):** cause found in the code (the

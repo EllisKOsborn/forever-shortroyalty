@@ -921,6 +921,12 @@ addon read.
 213. [ ] A guildmate marked away on the new day sees their answer turn to
      *Can't come* a few seconds after the move arrives.
 
+## v0.18.45 Attendance totals add up
+
+216. [ ] Raids → Attendance → Totals: the new **Tentative** and **Can't
+     come** columns show, every header reads in full, and on each row
+     On time + Late + No-show + Tentative + Can't come = Raids.
+
 ## v0.18.44 Officers' changes to raids made by a former officer
 
 215. [ ] A raid that showed **TBD** (and no groups) for you but not for the

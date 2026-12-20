@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.18.45 (not released yet): attendance totals add up
+
+- **Attendance → Totals has Tentative and Can't come columns.** "Raids"
+  counts every raid someone answered, but only On time, Late and No-show
+  had columns, so someone with 3 raids and 1 on time seemed to have no
+  reason for the other 2. Now On time + Late + No-show + Tentative +
+  Can't come = Raids on every row. "Attended" is unchanged: it still
+  counts only the raids they signed up for.
+
 ## v0.18.44 (20 Dec 2026): officers' raid changes reach everyone
 
 - **Fixed: a raid stayed "TBD", with no groups, for everyone but the
