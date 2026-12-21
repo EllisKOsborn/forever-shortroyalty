@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.48 (not released yet)
+## v0.18.48 (21 Dec 2026): raid loot to the loot master's bags
 
 - **Raid loot that can still be traded goes to the loot master's bags.**
   Inside a raid, a bind-on-pickup item can be traded for 4 hours to
