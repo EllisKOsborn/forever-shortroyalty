@@ -123,6 +123,13 @@ function Compat.InInstance()
 	return (inInstance and PAUSE_INSTANCE[kind or ""]) and true or false, kind
 end
 
+-- v0.18.47: inside a raid instance (where bind-on-pickup loot can be
+-- traded to the raid for a while).
+function Compat.InRaidInstance()
+	local inInstance, kind = Compat.InInstance()
+	return inInstance and kind == "raid" or false
+end
+
 ---------------------------------------------------------------------------
 -- Player identity
 ---------------------------------------------------------------------------

@@ -930,6 +930,11 @@ addon read.
      counted. `/sr debug` "Attendance raid group" says "yes".
 218. [ ] In the people list, **Group** shows yes / Bench / no / – and every
      word reads in full; clicking someone still ticks Bench.
+219. [ ] Master looter **inside a raid**: Award a bind-on-pickup item. It
+     goes to **your bags** first (Hand out says "In your bags: trade"),
+     then the trade with the winner opens. The trade window shows the
+     item and the trade finishes. (In UBRS it still goes straight to the
+     winner.)
 
 ## v0.18.45 Attendance totals add up
 

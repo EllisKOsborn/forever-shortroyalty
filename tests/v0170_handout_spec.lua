@@ -416,6 +416,33 @@ describe("v0.18.7 master loot: tradeable items to my bags, then a trade", functi
 		for _, b in ipairs({ 0, 2, 3 }) do assert.is_true(HO.ViaBags(b)) end
 		for _, b in ipairs({ 1, 4, 7, 8, 9 }) do assert.is_false(HO.ViaBags(b)) end
 		assert.is_false(HO.ViaBags(nil))
+		-- v0.18.48: inside a raid, bind on pickup trades for 4 hours, and an
+		-- item the game hasn't described yet goes to the bags too.
+		for _, b in ipairs({ 0, 1, 2, 3 }) do assert.is_true(HO.ViaBags(b, true)) end
+		assert.is_true(HO.ViaBags(nil, true))
+		for _, b in ipairs({ 4, 7, 8, 9 }) do assert.is_false(HO.ViaBags(b, true)) end
+	end)
+
+	it("v0.18.48: inside a raid, bind on pickup loots to me for the trade", function()
+		stubGame(W, { master = true, bagSlots = { [5] = DEATHBRINGER } })
+		W.instance = "raid"
+		W.itemBind = { [DEATHBRINGER] = 1 }
+		W.loot = { { itemID = DEATHBRINGER, quality = 4 } }
+		local night = award()
+		assert.same({ { 1, 1 } }, calls.given) -- to me (Pip), not to Cat
+		assert.is_true(night.give[1].bag)
+		assert.is_nil(night.give[1].done)
+		W.loot = {}
+		HO:Give(night, night.give[1])
+		assert.same({ "raid3" }, calls.trades)
+		-- A quest item still goes straight to the winner.
+		W.itemBind = { [DEATHBRINGER] = 4 }
+		W.loot = { { itemID = DEATHBRINGER, quality = 4 } }
+		calls.given = {}
+		assert.equal("ml", award().give[2].done)
+		assert.same({ { 1, 3 } }, calls.given)
+		W.instance = nil
+		assert.equal(0, #SK.errors)
 	end)
 
 	it("bind on equip: Award loots it to me; the trade with the winner puts it in", function()
@@ -437,7 +464,7 @@ describe("v0.18.7 master loot: tradeable items to my bags, then a trade", functi
 		assert.equal(0, #SK.errors)
 	end)
 
-	it("bind on pickup, or not known: straight to the winner as before", function()
+	it("outside a raid, bind on pickup or not known: straight to the winner as before", function()
 		stubGame(W, { master = true })
 		W.itemBind = { [DEATHBRINGER] = 1 }
 		W.loot = { { itemID = DEATHBRINGER, quality = 4 } }

@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.18.48 (not released yet)
+
+- **Raid loot that can still be traded goes to the loot master's bags.**
+  Inside a raid, a bind-on-pickup item can be traded for 4 hours to
+  anyone who was there, but Award sent it straight to the winner from
+  the loot window (only bind-on-equip and bind-on-use items went to your
+  bags first). Now, inside a raid instance, Award puts bind-on-pickup
+  items, and items the game hasn't told us about yet, in **your bags**
+  too, then the trade opens with the winner as before. Quest items and
+  account-bound items still go straight to the winner, and dungeon
+  groups (UBRS) work as before.
+
 ## v0.18.47 (21 Dec 2026): loot lists updated
 
 Made automatically by the Loot lists job from warcraft.wiki.gg and

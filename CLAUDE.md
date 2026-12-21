@@ -32,6 +32,15 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.48 (not released; owner, 21 Dec: "in raid environment, you have
+  4 hours to trade, so they're not soulbound straight away - but they
+  won't loot straight to bags for the loot master"):** `HO.ViaBags(bind,
+  inRaid)`: 0/2/3 always to my bags; inside a raid instance
+  (`Compat.InRaidInstance` = IsInInstance kind "raid") also 1 (BoP,
+  `HO.RAID_TRADEABLE_BIND`) and nil (not cached); 4 quest and 7–9
+  account still straight to the winner; dungeons unchanged. v0.18.47 was
+  the Loot lists bot's release. Tests at the end of
+  `tests/v0170_handout_spec.lua`. TESTING 219.
 - **v0.18.46 (released 21 Dec on `main`, owner: "Release v0.18.46"; owner, 21 Dec: "why does it say 20 ppl for BD
   last week when we had to take 2 pugs?", "weren't we 19 ppl last hyjal?
   Since we pugged the warlock", then "do both" = rename Came + count the

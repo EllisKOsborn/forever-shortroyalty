@@ -59,9 +59,20 @@ end
 -- after looting: no binding, bind on equip or on use. Bind on pickup,
 -- quest and account items, and anything not known yet, go straight to
 -- the winner as before.
+--
+-- v0.18.48 (owner, 21 Dec: "in raid environment, you have 4 hours to trade,
+-- so they're not soulbound straight away - but they won't loot straight to
+-- bags for the loot master"): inside a raid instance a bind-on-pickup drop
+-- can be traded to the raid for 4 hours, so it goes to my bags too, and so
+-- does an item whose binding the game hasn't told us yet (held-back raid
+-- loot often isn't cached). Quest and account items still go straight to
+-- the winner. Pure.
 HO.TRADEABLE_BIND = { [0] = true, [2] = true, [3] = true }
-function HO.ViaBags(bind)
-	return HO.TRADEABLE_BIND[bind] == true
+HO.RAID_TRADEABLE_BIND = { [1] = true }
+function HO.ViaBags(bind, inRaid)
+	if HO.TRADEABLE_BIND[bind] then return true end
+	if inRaid then return bind == nil or HO.RAID_TRADEABLE_BIND[bind] == true end
+	return false
 end
 
 -- The target for an item under the rules, or nil (roll it out by hand).
@@ -318,7 +329,7 @@ function HO:Give(night, entry)
 	if HO.Mode(Compat.MasterLoot()) == "master" then
 		local slot = Compat.LootSlotOf(entry.i)
 		local me = myName()
-		if slot and not entry.bag and not mine and HO.ViaBags(Compat.ItemBind(entry.i)) then
+		if slot and not entry.bag and not mine and HO.ViaBags(Compat.ItemBind(entry.i), Compat.InRaidInstance()) then
 			-- v0.18.7: a tradeable item goes to my bags; a trade with the
 			-- winner then puts it in (OnTradeShow), like without master loot.
 			local c = HO.MatchCandidate(Compat.MasterLootCandidates(slot), me)
