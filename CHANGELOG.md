@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.49 (not released yet)
+## v0.18.49 (21 Dec 2026): clearer roll results, item links, big roll buttons
 
 - **Roll results in raid chat are much easier to read.** Each roll is now
   just the name and the total, grouped by MS and OS, best first:
