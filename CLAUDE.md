@@ -43,6 +43,16 @@ bridged to the addon only by copy and paste.
   `HO.ChatItem` (game link, else "[Name]") for StartText, PostText,
   results, Award and Disenchant lines. Owner's v0.17.0 "+ 0 shown" dropped.
   Tests `tests/v0170_rolls_spec.lua` (+ link stub). TESTING 220.
+  Also (owner: "make the MS > OS > Pass on the pop-up more obvious. Show me
+  the design first", picked A of A/B/C): `UI/RollBar.lua` box
+  `S.rollBar` 520×112, `S.rollIcon` 36, item row on top ("8 s left" right),
+  `Bar.BigButton(f, kind, look, subColor)` = W.Button (fixed width,
+  `S.rollButton` 44, label role strong) + `b.sub` (micro): Main spec
+  primary, Off spec new look `outline` (border text), Pass `muted`
+  (Widgets BUTTON_LOOK); pure `Bar.ButtonSub(kind, points)`,
+  `Bar.ButtonWidths(inner, gap)` (`MS_SHARE` 1.35), `Bar.Fit(f)` (replaces
+  W.FitBox here); `Bar.LeftText` "n s left"; `info.points`. Tests
+  `tests/v01849_rollbar_spec.lua`; picture `loot-rollbar.png`. TESTING 221.
 - **v0.18.48 (released 21 Dec on `main`, owner: "Release v0.18.48"; owner, 21 Dec: "in raid environment, you have
   4 hours to trade, so they're not soulbound straight away - but they
   won't loot straight to bags for the loot master"):** `HO.ViaBags(bind,

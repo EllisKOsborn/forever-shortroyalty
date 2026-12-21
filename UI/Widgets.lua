@@ -135,6 +135,9 @@ local BUTTON_LOOK = {
 	ghost   = { nil,        "raised",    "pressed",    "lineStrong", "dim",        "text",     "text" },
 	primary = { "accent",   "accentLit", "accentDeep", nil,          nil,          "onAccent", "onAccent" },
 	quiet   = { nil,        nil,         nil,          nil,          nil,          "dim",      "accent" },
+	-- v0.18.49 the roll window's Off spec (a bright outline) and Pass (muted).
+	outline = { nil,        "raised",    "pressed",    "text",       "accent",     "text",     "text" },
+	muted   = { nil,        "raised",    "pressed",    "lineStrong", "dim",        "dim",      "text" },
 }
 
 -- "Award to X" → "AWARD TO X"; text with |c or |T escapes stays as it is.

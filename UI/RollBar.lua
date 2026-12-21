@@ -3,7 +3,8 @@
 -- shows the item, whether you reserved it (and your points), MS / OS /
 -- Pass and a countdown. MS = /roll (1-100), OS = /roll 99 (1-99), Pass
 -- just closes it. It closes by itself when the time is up or the officer
--- stops the roll-out. Settings → Display → "Roll window in raids".
+-- stops the roll-out. v0.18.49: big Main spec / Off spec / Pass buttons
+-- under the item, each saying what it rolls (owner's design A). Settings → Display → "Roll window in raids".
 -- v0.18.16 (owner's screenshot: "The roll window should be movable around
 -- the screen"): drag it anywhere; it remembers the place
 -- (settings.rollBarPos). /sr rollbar (or Settings → Advanced → Place)
@@ -40,7 +41,47 @@ function Bar.MineText(count, points)
 end
 
 function Bar.LeftText(left)
-	return string.format("%d s", math.max(0, math.ceil(left)))
+	return string.format("%d s left", math.max(0, math.ceil(left)))
+end
+
+-- v0.18.49: the big buttons' words: what it is, and what it rolls. points
+-- = your bonus on this item when you reserved it (shown on Main spec).
+Bar.BUTTON_WORDS = { MS = "Main spec", OS = "Off spec", pass = "Pass" }
+function Bar.ButtonSub(kind, points)
+	if kind == "MS" then
+		return (points and points > 0) and string.format("/roll 100 \194\183 +%d points", points) or "/roll 100"
+	elseif kind == "OS" then
+		return "/roll 99"
+	end
+	return "don't want it"
+end
+
+-- Widths of the three buttons for the room inside the box: Main spec gets
+-- MS_SHARE times the others; the gaps come out first.
+Bar.MS_SHARE = 1.35
+function Bar.ButtonWidths(inner, gap)
+	local unit = (inner - gap * 2) / (Bar.MS_SHARE + 2)
+	local ms = math.floor(unit * Bar.MS_SHARE)
+	local rest = math.floor((inner - gap * 2 - ms) / 2)
+	return ms, rest, rest
+end
+
+Bar.TOP = SP.s + SP.xxs   -- the item row's distance from the top
+Bar.TRACK = SP.xxs        -- the countdown line's height
+
+-- One big button: a W.Button with a second, smaller line under its label.
+function Bar.BigButton(f, kind, look, subColor)
+	local b = W.Button(f, Bar.BUTTON_WORDS[kind], 100, S.rollButton, function() Bar:Roll(kind) end, look)
+	Theme.Font(b.label, "strong", nil)
+	local cut = look == "primary" and S.cut or 0
+	b.label:ClearAllPoints()
+	b.label:SetPoint("CENTER", -cut / 2, SP.s - 1)
+	b.sub = Theme.Text(b, "micro", subColor)
+	b.sub:SetPoint("CENTER", -cut / 2, -(SP.s - 1))
+	b.sub:SetJustifyH("CENTER")
+	b.sub:SetWordWrap(false)
+	b.rollKind = kind
+	return b
 end
 
 ---------------------------------------------------------------------------
@@ -74,44 +115,81 @@ function Bar:Build()
 	-- The item's icon, with its tooltip on hover.
 	local iconBtn = CreateFrame("Button", nil, f)
 	iconBtn:SetSize(S.rollIcon, S.rollIcon)
-	iconBtn:SetPoint("LEFT", SP.m, SP.xxs)
+	iconBtn:SetPoint("TOPLEFT", SP.m, -Bar.TOP)
 	f.icon = iconBtn:CreateTexture(nil, "ARTWORK")
 	f.icon:SetAllPoints()
 	iconBtn:SetScript("OnEnter", function(b) if Bar.info then SK.LootTab.ItemTip(b, Bar.info.i) end end)
 	iconBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-	f.pass = W.Button(f, "Pass", nil, S.control, function() Bar:Roll("pass") end, "quiet")
-	f.pass:SetPoint("RIGHT", -SP.s, SP.xxs)
-	f.os = W.Button(f, "OS", 44, S.control, function() Bar:Roll("OS") end)
-	f.os:SetPoint("RIGHT", f.pass, "LEFT", -SP.xs, 0)
-	f.os.tooltip = "Off spec: /roll 99 (1-99). Your points don't count; a reserve still beats OS rolls without one."
-	f.ms = W.Button(f, "MS", 44, S.control, function() Bar:Roll("MS") end, "primary")
-	f.ms:SetPoint("RIGHT", f.os, "LEFT", -SP.xs, 0)
+	-- v0.18.49 (owner, 21 Dec: "make the MS > OS > Pass on the pop-up more
+	-- obvious", picked design A): three big buttons under the item, each
+	-- saying what it rolls. Main spec is the widest and gold.
+	f.ms = Bar.BigButton(f, "MS", "primary", "onAccent")
 	f.ms.tooltip = "Main spec: /roll (1-100). Your points count if you reserved it."
+	f.os = Bar.BigButton(f, "OS", "outline", "text")
+	f.os.tooltip = "Off spec: /roll 99 (1-99). Your points don't count; a reserve still beats OS rolls without one."
+	f.pass = Bar.BigButton(f, "pass", "muted", "dim")
+	f.pass.tooltip = "Pass: no roll, the window closes."
 
-	f.title = Theme.Text(f, "body", "text")
+	f.title = Theme.Text(f, "title", "text")
 	f.title:SetPoint("TOPLEFT", iconBtn, "TOPRIGHT", SP.s, 0)
-	f.title:SetPoint("RIGHT", f.ms, "LEFT", -SP.s, 0)
 	f.title:SetWordWrap(false)
 	f.text = Theme.Text(f, "small", "dim")
 	f.text:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -SP.xxs)
-	f.text:SetPoint("RIGHT", f.ms, "LEFT", -SP.s, 0)
 	f.text:SetWordWrap(false)
 
-	-- Countdown along the bottom edge, with the seconds left beside Pass.
+	-- Countdown along the bottom edge, with the seconds left top right.
 	f.track = f:CreateTexture(nil, "ARTWORK")
 	f.track:SetPoint("BOTTOMLEFT", 1, 1)
 	f.track:SetPoint("BOTTOMRIGHT", -1, 1)
-	f.track:SetHeight(SP.xxs)
+	f.track:SetHeight(Bar.TRACK)
 	Theme.Solid(f.track, "raised")
 	f.fill = f:CreateTexture(nil, "OVERLAY")
 	f.fill:SetPoint("BOTTOMLEFT", 1, 1)
-	f.fill:SetHeight(SP.xxs)
+	f.fill:SetHeight(Bar.TRACK)
 	Theme.Solid(f.fill, "accent")
 	f.left = Theme.Text(f, "small", "dim")
-	f.left:SetPoint("TOPRIGHT", -SP.s, -SP.xs)
+	f.left:SetPoint("RIGHT", f, "TOPRIGHT", -SP.m, -(Bar.TOP + S.rollIcon / 2))
+	f.left:SetJustifyH("RIGHT")
 	self.box = f
 	return f
+end
+
+-- v0.18.49: size the box for its words (like W.FitBox: wider first, then
+-- wrapping with the box taller, never past S.popupMax) and lay the three
+-- buttons out under them.
+function Bar.Fit(f)
+	local leftX = SP.m + S.rollIcon + SP.s
+	local rightW = SP.l + math.ceil(W.TextWidth(f.left)) + SP.m
+	local words = math.max(W.TextWidth(f.title), W.TextWidth(f.text))
+	local maxW = S.popupMax
+	local scale = tonumber(f:GetScale()) or 1
+	local screen = tonumber(UIParent:GetWidth()) or 0
+	if screen > 0 and scale > 0 then maxW = math.min(maxW, math.floor(screen / scale) - SP.xxl) end
+	local w = math.max(S.rollBar[1], math.min(maxW, math.ceil(leftX + words + rightW)))
+	local room = w - leftX - rightW
+	local wrap = words > room
+	for _, fs in ipairs({ f.title, f.text }) do
+		fs:SetWordWrap(wrap)
+		fs:SetWidth(room)
+	end
+	local block = W.TextHeight(f.title, room) + SP.xxs + W.TextHeight(f.text, room)
+	local top = math.max(S.rollIcon, math.ceil(block))
+	local h = math.max(S.rollBar[2], Bar.TOP + top + SP.s + S.rollButton + SP.m + Bar.TRACK)
+	f:SetSize(w, h)
+	local ms, os, pass = Bar.ButtonWidths(w - SP.m * 2, SP.s)
+	f.ms:SetWidth(ms)
+	f.os:SetWidth(os)
+	f.pass:SetWidth(pass)
+	f.ms:ClearAllPoints()
+	f.ms:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", SP.m, SP.m + Bar.TRACK)
+	f.os:ClearAllPoints()
+	f.os:SetPoint("LEFT", f.ms, "RIGHT", SP.s, 0)
+	f.pass:ClearAllPoints()
+	f.pass:SetPoint("LEFT", f.os, "RIGHT", SP.s, 0)
+	for _, b in ipairs({ f.ms, f.os, f.pass }) do b.sub:SetWidth(b:GetWidth() - SP.s * 2) end
+	f.fitW, f.fitH, f.fitWrap = w, h, wrap
+	return w, h
 end
 
 -- Where the bar sits: where it was dragged to, else under the reminder.
@@ -156,7 +234,7 @@ function Bar:ShowBar(info)
 	if info.sample then
 		f.icon:SetTexture(Theme.TEX.loot)
 		f.title:SetText("Drag the roll window where you want it")
-		f.text:SetText("A sample: MS, OS and Pass only close it.")
+		f.text:SetText("A sample: Main spec, Off spec and Pass only close it.")
 	else
 		local look = R.ItemLook(info.i)
 		-- v0.18.8 (owner's screenshot: no item picture): ItemLook's icon is the
@@ -171,11 +249,17 @@ function Bar:ShowBar(info)
 			local picks = R.PicksOf(rs, info.e, R.EventLimits(st, ev), R.EventLootSet(st, ev))
 			for _, r in ipairs(R.ReservedBy(picks, info.i)) do if r.guid == me then count = r.count end end
 		end
-		f.text:SetText(Bar.MineText(count, st and me and R.PointsOf(st, me, info.i) or 0))
+		local points = st and me and R.PointsOf(st, me, info.i) or 0
+		info.points = count > 0 and points or 0
+		f.text:SetText(Bar.MineText(count, points))
 	end
 	f:SetScale(SK.DB.settings.window.scale or 1)
 	-- v0.18.5: the bar fits the item's name and the line under it.
-	W.FitBox(f, { left = SP.m + S.rollIcon + SP.s, right = { f.ms, f.os, f.pass }, edge = SP.s, min = S.rollBar })
+	f.ms.sub:SetText(Bar.ButtonSub("MS", info.points))
+	f.os.sub:SetText(Bar.ButtonSub("OS"))
+	f.pass.sub:SetText(Bar.ButtonSub("pass"))
+	f.left:SetText(Bar.LeftText(info.d))
+	Bar.Fit(f)
 	self:Draw(now)
 	Motion.In(f, M.open, M.openScale, "TOP")
 	W.ScanCutSoon(f, "roll window")

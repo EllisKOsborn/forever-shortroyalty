@@ -939,6 +939,10 @@ addon read.
      "nobody reserved it", the results and "goes to" lines all show the
      item as a **clickable link**, and the results read as one short line,
      e.g. "[Item] MS: Bob 86, Cat 76. OS: Dan 36."
+221. [ ] Raider, a roll-out: the roll pop-up shows big **Main spec** (gold),
+     **Off spec** and **Pass** buttons under the item, every word reads in
+     full, and each button rolls (or passes) as before. `/sr rollbar` shows
+     the sample to drag.
 
 ## v0.18.45 Attendance totals add up
 

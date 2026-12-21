@@ -12,6 +12,12 @@
   it" / "reserved by …", the results, "… goes to …" and the disenchant line
   now carry the game's item link, so people can click it. Award reads
   "[Item] goes to Bob (MS 130: 90+40 SR)."
+- **The roll pop-up's buttons are much easier to see.** Three big buttons
+  sit under the item: **Main spec** (gold and the widest, "/roll 100",
+  plus your points if you reserved it), **Off spec** (white outline,
+  "/roll 99") and **Pass** (grey, "don't want it"). Pass is a real button
+  now instead of grey text. The box is a little bigger and still moves
+  wherever you drag it.
 
 ## v0.18.48 (21 Dec 2026): raid loot to the loot master's bags
 

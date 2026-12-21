@@ -282,8 +282,24 @@
   .flightbox.remind .ft { margin-right: 8px; } .flightbox.remind .ft .dim { white-space: normal; overflow: visible; }
   .flightshot.remindshot { width: 1060px; }
   .flightshot.rollshot { width: 1040px; }
+  .flightshot.rollshot.big { width: 1160px; height: 220px; }
   .flightbox.rollbar { width: 440px; height: 64px; padding: 0 8px 0 12px; }
   .flightbox.rollbar .ricon { width: 32px; height: 32px; flex: none; background: #3a3340; border: 1px solid var(--line); box-sizing: border-box; }
+  /* v0.18.49 the roll window with big buttons (owner's design A) */
+  .rollbig { position: relative; width: 520px; height: 112px; box-sizing: border-box; padding: 10px 12px 0 12px; background: var(--void); border: 1px solid var(--line); }
+  .rollbig .edge { position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+  .rollbig .top { display: flex; align-items: center; gap: 8px; height: 36px; }
+  .rollbig .ricon { width: 36px; height: 36px; flex: none; background: #3a3340; border: 1px solid #a335ee; box-sizing: border-box; }
+  .rollbig .nm { font-size: 15px; white-space: nowrap; } .rollbig .sub { font-size: 12px; color: var(--dim); white-space: nowrap; }
+  .rollbig .left { margin-left: auto; font-size: 12px; color: var(--dim); }
+  .rollbig .btns { display: flex; gap: 8px; margin-top: 8px; }
+  .rollbig .bb { height: 44px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid var(--lineStrong); }
+  .rollbig .bb b { font-weight: 600; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; } .rollbig .bb small { font-size: 11px; margin-top: 1px; }
+  .rollbig .bb.ms { flex: 1.35; background: var(--accent); color: var(--onAccent); border-color: transparent; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--sz-cut)), calc(100% - var(--sz-cut)) 100%, 0 100%); }
+  .rollbig .bb.os { flex: 1; border-color: var(--text); color: var(--text); }
+  .rollbig .bb.pass { flex: 1; color: var(--dim); }
+  .rollbig .rtrack { position: absolute; left: 1px; right: 1px; bottom: 1px; height: 2px; background: var(--raised); }
+  .rollbig .rtrack i { display: block; height: 100%; background: var(--accent); }
   .flightbox.rollbar .ricon.q4 { border-color: #a335ee; } .flightbox.rollbar .ricon.q3 { border-color: #0070dd; }
   .flightbox.rollbar .ft > div:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .flightbox.rollbar .rleft { position: absolute; right: 8px; top: 4px; }
@@ -1479,10 +1495,13 @@ function signupShot() {
 }
 // v0.17.0 the raiders' roll window (an officer pressed Start).
 function rollBarShot() {
-  const bar = (i, text, left, pct) => `<div class="flightbox rollbar"><i class="edge"></i><i class="ricon q4"></i><div class="ft"><div style="color:#a335ee">${esc(LOOT[i][0])}</div><div class="dim">${text}</div></div>
-    <div class="rleft dim small">${left} s</div>${btn("MS", "primary", 'style="width:44px"')}${btn("OS", "", 'style="width:44px"')}${btn("Pass", "quiet")}<i class="rtrack"><i style="width:${pct}%"></i></i></div>`;
-  return `<div class="flightshot rollshot"><div><div class="cap">You reserved it</div>${bar(0, "Reserved: +40 points on MS.", 8, 80)}</div>
-    <div><div class="cap">No reserve</div>${bar(5, "Not reserved: roll MS or OS.", 3, 30)}</div></div>`;
+  // v0.18.49 (owner picked design A): big Main spec / Off spec / Pass buttons.
+  const bar = (i, sub, ms, left, pct) => `<div class="rollbig"><i class="edge"></i>
+    <div class="top"><i class="ricon"></i><div><div class="nm" style="color:#a335ee">${esc(LOOT[i][0])}</div><div class="sub">${sub}</div></div><div class="left">${left} s left</div></div>
+    <div class="btns"><div class="bb ms"><b>Main spec</b><small>${ms}</small></div><div class="bb os"><b>Off spec</b><small>/roll 99</small></div><div class="bb pass"><b>Pass</b><small>don't want it</small></div></div>
+    <i class="rtrack"><i style="width:${pct}%"></i></i></div>`;
+  return `<div class="flightshot rollshot big"><div><div class="cap">You reserved it</div>${bar(0, "Reserved: +40 points on MS.", "/roll 100 \u00b7 +40 points", 8, 80)}</div>
+    <div><div class="cap">No reserve</div>${bar(5, "Not reserved: roll MS or OS.", "/roll 100", 3, 30)}</div></div>`;
 }
 // v0.18.7 the officer's trade timers (loot in the bags still to trade).
 function tradeShot() {
