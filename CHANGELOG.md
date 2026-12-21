@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.45 (not released yet): attendance totals add up
+## v0.18.45 (21 Dec 2026): attendance totals add up
 
 - **Attendance → Totals has Tentative and Can't come columns.** "Raids"
   counts every raid someone answered, but only On time, Late and No-show
