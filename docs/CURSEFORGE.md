@@ -86,7 +86,7 @@ Officer tools appear for the Guild Master and for ranks named Officer, Raid Lead
 - **Groups:** drag players into groups of five, **Auto-fill** by role and attendance, then **Invite & arrange** the raid group in game.
 - **Boss assignments:** tanks, healers, interrupts, kiting and more per boss.
 - **Attendance:** recorded at the raid's start time (on time, late, no-show, bench, changed sign-ups) and shared between officers, with totals.
-- **Loot night:** Alt-click a drop, start a timed roll with a raid warning, see MS and OS rolls ranked with each player's points, post "Bob rolls 90 + 40 = 130" to raid chat, award, then hand the item out by master loot or trade. Pick a disenchanter, and set loot rules so lower-quality items go out by themselves. Bonus points are given at the end of the night.
+- **Loot night:** Alt-click a drop, start a timed roll with a raid warning, see MS and OS rolls ranked with each player's points, post the results to raid chat in one short line ("[Item] MS: Bob 130 (90+40 SR), Cat 95"), award, then hand the item out by master loot or trade. Pick a disenchanter, and set loot rules so lower-quality items go out by themselves. Bonus points are given at the end of the night.
 
 ![Roster planner](https://raw.githubusercontent.com/EllisKOsborn/forever-shortroyalty/c6f9c9290a76d283eb6bfeea5aa3abb9c4c0ffbc/docs/images/roster-planner-all.png)
 

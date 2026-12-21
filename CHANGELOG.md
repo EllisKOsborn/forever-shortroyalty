@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.18.49 (not released yet)
+
+- **Roll results in raid chat are much easier to read.** Each roll is now
+  just the name and the total, grouped by MS and OS, best first:
+  "[Astralthorn Dagger] MS: Mega Lomanisk 86, Tiøre Magus 76, Kabann
+  Aethermere 73. OS: Mallerna Torvigner 36." Reserve points show only
+  when someone has them: "Bob 130 (90+40 SR)". The "+ 0 = …" on every roll
+  is gone.
+- **Every loot line links the item.** The roll warning, "nobody reserved
+  it" / "reserved by …", the results, "… goes to …" and the disenchant line
+  now carry the game's item link, so people can click it. Award reads
+  "[Item] goes to Bob (MS 130: 90+40 SR)."
+
 ## v0.18.48 (21 Dec 2026): raid loot to the loot master's bags
 
 - **Raid loot that can still be traded goes to the loot master's bags.**

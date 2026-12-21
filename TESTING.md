@@ -935,6 +935,10 @@ addon read.
      then the trade with the winner opens. The trade window shows the
      item and the trade finishes. (In UBRS it still goes straight to the
      winner.)
+220. [ ] Officer, a roll-out in a raid: the warning, "reserved by" /
+     "nobody reserved it", the results and "goes to" lines all show the
+     item as a **clickable link**, and the results read as one short line,
+     e.g. "[Item] MS: Bob 86, Cat 76. OS: Dan 36."
 
 ## v0.18.45 Attendance totals add up
 

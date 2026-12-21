@@ -32,6 +32,17 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.49 (not released; owner, 21 Dec, raid chat screenshot: "this is a
+  cluster fuck to read and also, why doesn't it link the item when it
+  'goes to' or 'nobody reserved it' message"):** pure `LN.ScoreParts(row)`
+  (total, detail "86+20 SR" / "SR" / nil), `LN.RollShort(name, row)`
+  ("Bob 106 (86+20 SR)"); `LN.ResultMessages(item, rows, nameFn, max)` =
+  "[Item] MS: a, b. OS: c." (",+N more", tie line, split at CHAT_MAX with
+  no leading ", "); `LN.AwardText` "[Item] goes to Bob (MS 106: 86+20
+  SR)." (RollText kept for the History tooltip). LootTab `chatItem(id)` =
+  `HO.ChatItem` (game link, else "[Name]") for StartText, PostText,
+  results, Award and Disenchant lines. Owner's v0.17.0 "+ 0 shown" dropped.
+  Tests `tests/v0170_rolls_spec.lua` (+ link stub). TESTING 220.
 - **v0.18.48 (released 21 Dec on `main`, owner: "Release v0.18.48"; owner, 21 Dec: "in raid environment, you have
   4 hours to trade, so they're not soulbound straight away - but they
   won't loot straight to bags for the loot master"):** `HO.ViaBags(bind,

@@ -17,7 +17,7 @@
 --             saved  = history entry id once the bonus is saved }
 --
 -- Pure parts (tested): Tonight, MatchName, AddRoll, AddDrops, Where,
--- EndRows, PostText, AwardText, RollText, ResultMessages, StartText.
+-- EndRows, PostText, AwardText, RollText, RollShort, ResultMessages, StartText.
 local _, SK = ...
 
 local LN = SK:NewModule("LootNight")
@@ -171,31 +171,56 @@ function LN.RollText(name, row)
 		row.spec or "MS", row.reserved and ", SR" or "")
 end
 
+-- v0.18.49 (owner, 21 Dec, raid chat screenshot: "this is a cluster fuck
+-- to read"): one short entry per roll. "Bob 86"; with reserve points
+-- "Bob 106 (86+20 SR)"; reserved without points "Bob 86 (SR)". Returns
+-- the total and the detail in brackets (nil when there is none).
+function LN.ScoreParts(row)
+	local total = row.total or row.roll
+	local bonus = row.bonus or 0
+	if bonus ~= 0 then
+		return total, string.format("%d%+d%s", row.roll, bonus, row.reserved and " SR" or "")
+	end
+	return total, row.reserved and "SR" or nil
+end
+
+function LN.RollShort(name, row)
+	local total, detail = LN.ScoreParts(row)
+	return string.format("%s %d%s", name, total, detail and (" (" .. detail .. ")") or "")
+end
+
 -- The results for raid chat, best first, as messages of at most CHAT_MAX
--- bytes: "Stormrage Cover: Bob rolls ... ; Cat rolls ...". At most `max`
--- rolls, then "and N more". A tie at the top says so.
-function LN.ResultMessages(itemName, rows, nameFn, max)
+-- bytes: "[Item] MS: Bob 106 (86+20 SR), Cat 76. OS: Dan 36." `item` is
+-- the item's chat link (or "[Name]"). At most `max` rolls, then "+N more".
+-- A tie at the top says so.
+function LN.ResultMessages(item, rows, nameFn, max)
 	max = max or LN.RESULTS_SHOWN
-	if #rows == 0 then return { string.format("%s: nobody rolled.", itemName) } end
-	local parts = {}
+	if #rows == 0 then return { string.format("%s: nobody rolled.", item) } end
+	local pieces, spec = {}, nil
 	for i, r in ipairs(rows) do
 		if i > max then break end
-		parts[#parts + 1] = LN.RollText(nameFn(r.guid), r)
-	end
-	local tail = {}
-	if #rows > max then tail[#tail + 1] = { string.format("and %d more", #rows - max), "; " } end
-	if rows[1].tie then tail[#tail + 1] = { "Tie at the top: re-roll.", ". " } end
-	local msgs, cur = {}, itemName .. ": "
-	local function push(piece, sep)
-		if #cur + #sep + #piece > LN.CHAT_MAX then
-			msgs[#msgs + 1] = cur
-			cur = piece
+		local s = r.spec or "MS"
+		local entry = LN.RollShort(nameFn(r.guid), r)
+		if s ~= spec then
+			pieces[#pieces + 1] = { (spec and ". " or " ") .. s .. ": " .. entry }
+			spec = s
 		else
-			cur = cur .. (cur:sub(-2) == ": " and "" or sep) .. piece
+			pieces[#pieces + 1] = { ", " .. entry }
 		end
 	end
-	for _, p in ipairs(parts) do push(p, "; ") end
-	for _, t in ipairs(tail) do push(t[1], t[2]) end
+	if #rows > max then pieces[#pieces + 1] = { string.format(", +%d more", #rows - max) } end
+	pieces[#pieces + 1] = { "." }
+	if rows[1].tie then pieces[#pieces + 1] = { " Tie at the top: re-roll." } end
+	local msgs, cur = {}, item
+	for _, p in ipairs(pieces) do
+		local piece = p[1]
+		if #cur + #piece > LN.CHAT_MAX then
+			msgs[#msgs + 1] = cur
+			cur = piece:gsub("^[%.,]? ", "")
+		else
+			cur = cur .. piece
+		end
+	end
 	msgs[#msgs + 1] = cur
 	return msgs
 end
@@ -222,10 +247,12 @@ function LN.TooltipText(st, picks, itemID, nameFn, max)
 end
 
 -- row = the winner's roll (nil when given without a roll).
+-- v0.18.49: "[Item] goes to Bob (MS 106: 86+20 SR)." / "(MS 86)".
 function LN.AwardText(name, winner, row)
 	if not row then return string.format("%s goes to %s.", name, winner) end
-	return string.format("%s goes to %s: %d + %d = %d (%s%s).", name, winner, row.roll, row.bonus or 0, row.total or row.roll,
-		row.spec or "MS", row.reserved and ", SR" or "")
+	local total, detail = LN.ScoreParts(row)
+	return string.format("%s goes to %s (%s %d%s).", name, winner, row.spec or "MS", total,
+		detail and (": " .. detail) or "")
 end
 
 -- What a win keeps (Reserves.Won `how`): the winning roll and the best

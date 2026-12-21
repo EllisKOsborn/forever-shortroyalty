@@ -88,10 +88,17 @@ describe("v0.17.0 raid chat lines", function()
 		assert.equal("Bob rolls 90 + 40 = 130 (MS, SR)",
 			LN.RollText("Bob", { roll = 90, bonus = 40, total = 130, spec = "MS", reserved = true }))
 		assert.equal("Dan rolls 85 + 0 = 85 (MS)", LN.RollText("Dan", { roll = 85, bonus = 0, total = 85, spec = "MS" }))
+		-- v0.18.49: the short form raid chat uses.
+		assert.equal("Bob 130 (90+40 SR)", LN.RollShort("Bob", { roll = 90, bonus = 40, total = 130, spec = "MS", reserved = true }))
+		assert.equal("Dan 85", LN.RollShort("Dan", { roll = 85, bonus = 0, total = 85, spec = "MS" }))
+		assert.equal("Eve 70 (SR)", LN.RollShort("Eve", { roll = 70, bonus = 0, total = 70, spec = "OS", reserved = true }))
+		assert.equal("Fay 45 (50-5 SR)", LN.RollShort("Fay", { roll = 50, bonus = -5, total = 45, spec = "MS", reserved = true }))
+		assert.equal("Deathbringer goes to Dan (OS 85).",
+			LN.AwardText("Deathbringer", "Dan", { roll = 85, bonus = 0, total = 85, spec = "OS" }))
 		assert.equal("Eve rolls 70 + 0 = 70 (OS, SR)",
 			LN.RollText("Eve", { roll = 70, bonus = 0, total = 70, spec = "OS", reserved = true }))
 		assert.equal("Roll for Deathbringer: /roll for MS or /roll 99 for OS. 10 seconds.", LN.StartText("Deathbringer", 10))
-		assert.equal("Deathbringer goes to Bob: 90 + 40 = 130 (MS, SR).",
+		assert.equal("Deathbringer goes to Bob (MS 130: 90+40 SR).",
 			LN.AwardText("Deathbringer", "Bob", { roll = 90, bonus = 40, total = 130, spec = "MS", reserved = true }))
 	end)
 
@@ -102,18 +109,23 @@ describe("v0.17.0 raid chat lines", function()
 				spec = "MS", reserved = n == 1 }
 		end
 		local msgs = LN.ResultMessages("Deathbringer", rows, function(g) return "Player" .. g end)
-		assert.is_true(#msgs >= 2)
+		-- v0.18.49: shorter entries fit 10 in one message; long names split.
+		assert.equal(1, #msgs)
+		local long = LN.ResultMessages("Deathbringer", rows, function(g) return "Player Withaverylongname" .. g end)
+		assert.is_true(#long >= 2)
+		for _, m in ipairs(long) do assert.is_true(#m <= 255) end
+		assert.is_falsy(long[2]:find("^[,.] "))
 		for _, m in ipairs(msgs) do assert.is_true(#m <= 255) end
-		assert.equal("Deathbringer: Playerg1 rolls 99 + 40 = 139 (MS, SR); Playerg2 rolls 98 + 0 = 98 (MS)",
-			msgs[1]:sub(1, #"Deathbringer: Playerg1 rolls 99 + 40 = 139 (MS, SR); Playerg2 rolls 98 + 0 = 98 (MS)"))
+		assert.equal("Deathbringer MS: Playerg1 139 (99+40 SR), Playerg2 98",
+			msgs[1]:sub(1, #"Deathbringer MS: Playerg1 139 (99+40 SR), Playerg2 98"))
 		local all = table.concat(msgs, " ")
-		assert.truthy(all:find("Playerg10 rolls", 1, true))
-		assert.is_nil(all:find("Playerg11 rolls", 1, true))
-		assert.truthy(all:find("and 4 more", 1, true))
+		assert.truthy(all:find("Playerg10 90", 1, true))
+		assert.is_nil(all:find("Playerg11 ", 1, true))
+		assert.truthy(all:find(", +4 more.", 1, true))
 		assert.same({ "Deathbringer: nobody rolled." }, LN.ResultMessages("Deathbringer", {}, tostring))
 		local tie = LN.ResultMessages("Shard", { { guid = "a", roll = 50, bonus = 0, total = 50, spec = "MS", tie = true },
 			{ guid = "b", roll = 50, bonus = 0, total = 50, spec = "MS", tie = true } }, function(g) return g end)
-		assert.equal("Shard: a rolls 50 + 0 = 50 (MS); b rolls 50 + 0 = 50 (MS). Tie at the top: re-roll.", tie[1])
+		assert.equal("Shard MS: a 50, b 50. Tie at the top: re-roll.", tie[1])
 	end)
 end)
 
@@ -182,8 +194,8 @@ describe("v0.17.0 the Loot night page", function()
 		LN:AddItem(id, DEATHBRINGER)
 		LT:Refresh()
 		LT:StartStop()
-		assert.same({ "RAID_WARNING", "Roll for Deathbringer: /roll for MS or /roll 99 for OS. 10 seconds." }, sent[1])
-		assert.same({ "RAID", "Deathbringer: reserved by Cat Nip (40). Points count on MS rolls." }, sent[2])
+		assert.same({ "RAID_WARNING", "Roll for [Deathbringer]: /roll for MS or /roll 99 for OS. 10 seconds." }, sent[1])
+		assert.same({ "RAID", "[Deathbringer]: reserved by Cat Nip (40). Points count on MS rolls." }, sent[2])
 		assert.equal(10, LN.TimeLeft(LT.night, W.now))
 		W.fire("CHAT_MSG_SYSTEM", "Cat Nip rolls 90 (1-100)")
 		W.fire("CHAT_MSG_SYSTEM", "Bob Stout rolls 95 (1-100)")
@@ -194,8 +206,7 @@ describe("v0.17.0 the Loot night page", function()
 		assert.equal("STOP (7 S)", LT.startBtn.label:GetText())
 		LT:StartStop() -- Stop: ends the timer and posts the results
 		assert.is_nil(LN.TimeLeft(LT.night, W.now))
-		assert.same({ "RAID", "Deathbringer: Cat Nip rolls 90 + 40 = 130 (MS, SR); Bob Stout rolls 95 + 0 = 95 (MS); " ..
-			"Dan Dee rolls 99 + 0 = 99 (OS)" }, sent[3])
+		assert.same({ "RAID", "[Deathbringer] MS: Cat Nip 130 (90+40 SR), Bob Stout 95. OS: Dan Dee 99." }, sent[3])
 		W.fire("CHAT_MSG_SYSTEM", "Eve Ning rolls 100 (1-100)") -- not in the raid: no GUID, not kept
 		W.raid[5] = { name = "Eve Ning", guid = EVE }
 		W.fire("CHAT_MSG_SYSTEM", "Eve Ning rolls 100 (1-100)") -- too late
@@ -207,7 +218,15 @@ describe("v0.17.0 the Loot night page", function()
 		assert.same({ "again", "late" }, extras)
 		assert.equal(CAT, LT.winner)
 		LT:Award()
-		assert.same({ "RAID", "Deathbringer goes to Cat Nip: 90 + 40 = 130 (MS, SR)." }, sent[4])
+		assert.same({ "RAID", "[Deathbringer] goes to Cat Nip (MS 130: 90+40 SR)." }, sent[4])
+		-- v0.18.49 (owner: "why doesn't it link the item"): the game's item
+		-- link goes in the line when the game has it.
+		local link = "|cffa335ee|Hitem:" .. DEATHBRINGER .. "::::::::60:::::|h[Deathbringer]|h|r"
+		local was = SK.Compat.ItemLink
+		SK.Compat.ItemLink = function() return link end
+		LT:PostResults()
+		assert.equal(link .. " MS: Cat Nip 90 (SR), Bob Stout 95. OS: Dan Dee 99.", sent[#sent][2]) -- points reset by the win
+		SK.Compat.ItemLink = was
 		-- The win keeps the rolls: History "Loot", search and Copy.
 		local rows = LT.HistoryRows(R:Get(), R:State(), ME, "loot")
 		assert.equal(1, #rows)
@@ -245,18 +264,18 @@ describe("v0.17.0 the Loot night page", function()
 		SK.DB.settings.lootChatDirect = false
 		LT:StartStop()
 		assert.equal(0, #sent)
-		assert.same({ "open", "/rw Roll for Deathbringer: /roll for MS or /roll 99 for OS. 10 seconds." }, W.chat[#W.chat])
+		assert.same({ "open", "/rw Roll for [Deathbringer]: /roll for MS or /roll 99 for OS. 10 seconds." }, W.chat[#W.chat])
 		LT:Refresh()
 		assert.equal("NEXT CHAT LINE (1)", LT.postBtn.label:GetText())
 		LT:PostResults() -- the next queued line
-		assert.same({ "open", "/ra Deathbringer: reserved by Cat Nip (40). Points count on MS rolls." }, W.chat[#W.chat])
+		assert.same({ "open", "/ra [Deathbringer]: reserved by Cat Nip (40). Points count on MS rolls." }, W.chat[#W.chat])
 		-- Allowed again, but the game blocked it once: typed in from then on.
 		SK.DB.settings.lootChatDirect = true
 		W.fire("ADDON_ACTION_BLOCKED", SK.ADDON_NAME, "C_ChatInfo.SendChatMessage()")
 		assert.is_true(SK.Compat.chat.blocked)
 		LT:PostResults()
 		assert.equal(0, #sent)
-		assert.truthy(W.chat[#W.chat][2]:find("^/ra Deathbringer: nobody rolled"))
+		assert.truthy(W.chat[#W.chat][2]:find("^/ra %[Deathbringer%]: nobody rolled"))
 		SK.Compat.chat.blocked = false
 		W.lockdown = true -- boss fight: never sent
 		assert.is_false(SK.Compat.SendChat("hi", "RAID"))

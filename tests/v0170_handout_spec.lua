@@ -342,7 +342,7 @@ describe("v0.17.0 handing loot out (Loot night)", function()
 		LT.dePick:Run("Dan Dee (Enchanting 225)")
 		local night = LN:Night(id)
 		assert.equal(DAN, night.de)
-		assert.same({ "RAID", "Shard of the Scale goes to Dan Dee to disenchant." }, calls.chat[#calls.chat])
+		assert.same({ "RAID", "[Shard of the Scale] goes to Dan Dee to disenchant." }, calls.chat[#calls.chat])
 		assert.equal("de", night.give[1].k)
 		assert.equal(DAN, night.give[1].g)
 		assert.equal(before, SK.Count(R:Get().ledger)) -- no win: nobody's points change

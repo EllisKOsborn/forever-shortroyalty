@@ -41,6 +41,12 @@ end
 local function itemName(id)
 	return R.ItemLook(id).name or ("item " .. id)
 end
+-- v0.18.49 (owner, 21 Dec: "why doesn't it link the item when it 'goes
+-- to' or 'nobody reserved it'"): raid chat lines carry the game's item
+-- link, else "[Name]".
+local function chatItem(id)
+	return SK.Handout.ChatItem(id)
+end
 local function itemText(id, noIcon)
 	local look = R.ItemLook(id)
 	local name = look.name or ("item " .. id)
@@ -1490,7 +1496,7 @@ function LT:StartStop()
 	LT.winner = nil
 	-- v0.17.0: raiders with Short Royalty get the roll window.
 	SK.RollSync:Announce(night.e, night.current, secs)
-	local name = itemName(night.current)
+	local name = chatItem(night.current)
 	self:Say({ { LN.StartText(name, secs), true }, { LN.PostText(name, (self:Reservers(night, night.current))) } })
 	if LT.ticker then LT.ticker:Cancel() end
 	LT.ticker = SK.NewTicker(1, function()
@@ -1522,7 +1528,7 @@ function LT:PostResults(auto)
 	if not auto and LT.chatQueue and #LT.chatQueue > 0 then return self:NextLine() end
 	local night = LT.night
 	if not night or not night.current then return end
-	local msgs = LN.ResultMessages(itemName(night.current), LT.rankRows or {}, function(g) return (nameOf(g)) end)
+	local msgs = LN.ResultMessages(chatItem(night.current), LT.rankRows or {}, function(g) return (nameOf(g)) end)
 	local lines = {}
 	for _, m in ipairs(msgs) do lines[#lines + 1] = { m } end
 	self:Say(lines, auto)
@@ -1563,7 +1569,7 @@ function LT:Award()
 	LN:Stop(night.e) -- v0.18.13: an Award ends a running roll
 	local e = self:Result(LN:Award(night.e, night.current, LT.winner, how))
 	if e then
-		local name = itemName(night.current)
+		local name = chatItem(night.current)
 		self:Say({ { LN.AwardText(name, (nameOf(LT.winner)), row) } })
 		SK.RollSync:Close()
 		-- v0.17.0: on the "still to hand out" list; master loot gives it now.
@@ -1610,7 +1616,7 @@ function LT:Disenchant(anchor, pop)
 	end
 	LN:Stop(night.e)
 	SK.RollSync:Close()
-	local name = itemName(night.current)
+	local name = chatItem(night.current)
 	if HO:Disenchant(night, night.current) then
 		self:Say({ { string.format("%s goes to %s to disenchant.", name, (nameOf(night.de))) } })
 	end

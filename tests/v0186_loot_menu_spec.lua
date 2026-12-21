@@ -93,7 +93,7 @@ describe("v0.18.6 the game's master-loot popup", function()
 		local night = SK.LootNight:Night(id)
 		assert.equal(DEATHBRINGER, night.current)
 		assert.is_truthy(SK.LootNight.TimeLeft(night, W.now))
-		assert.truthy(sent[1] and sent[1][2]:find("^Roll for Deathbringer"))
+		assert.truthy(sent[1] and sent[1][2]:find("^Roll for %[Deathbringer%]"))
 		-- v0.18.12: in the loot window, not the main window.
 		assert.is_true(SK.LootWindow.frame:IsShown())
 		assert.is_falsy(SK.MainFrame.frame and SK.MainFrame.frame:IsShown())
