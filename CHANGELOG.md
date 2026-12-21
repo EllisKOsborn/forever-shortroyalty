@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.18.47 (21 Dec 2026): loot lists updated
+
+Made automatically by the Loot lists job from warcraft.wiki.gg and
+Forever's item data. An officer's addon on this version shares the new
+items with everyone, so players on an older version can reserve them too.
+
+- Barrow Deeps: 123 → 127 items.
+- Hyjal Summit: 236 → 237 items.
+
 ## v0.18.46 (21 Dec 2026): who was in the raid group
 
 - **Attendance shows who was actually in the raid group, pugs included.**
