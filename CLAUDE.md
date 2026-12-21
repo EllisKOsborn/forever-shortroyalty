@@ -32,6 +32,28 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.18.46 (not released; owner, 21 Dec: "why does it say 20 ppl for BD
+  last week when we had to take 2 pugs?", "weren't we 19 ppl last hyjal?
+  Since we pugged the warlock", then "do both" = rename Came + count the
+  raid group):** v2 records may carry `gs = { [guid] = "s"|"l" }` (guild
+  members seen in the checking officer's raid group) and `pn = { [name] =
+  true }` (pugs, ≤ `Att.MAX_PUGS` 40, no "|"); `validV2` checks both,
+  `Att.Copy`/`merge2` carry and union them (older clients drop them).
+  Pure `Att.ReadGroup(raidMembers, members, signups, groupOf, resolve)`
+  (alt → the linked character that signed up via `Absences.Players`; nil
+  when not in a raid or fewer than `GROUP_SHARE` 0.5 of its guild members
+  signed up for this raid = another raid's group), `Att.AddCheck(…,
+  group)`, rows `inGroup` (nil = no group data) and `noSignup` rows (in
+  the group, not signed: full/late, count in Totals), `Att.GroupCounts`
+  {has, online, guild, pugs, total, notIn, noSignup, pugNames}.
+  `Att.lastGroupWhy` → `/sr debug` "Attendance raid group". Attendance
+  rule unchanged (a Can't come who's online still reads On time; kept on
+  purpose, v0.14.0 test). UI: `RT.RECORD_COLUMNS` Date ("11 Dec") /
+  Raid / Online / Group, records tooltip `RT.GroupLines`; people columns
+  Name / Signed up / Result / Group (`RT.GroupCell` yes/Bench/no/–,
+  replaces the Bench column) / Changed; `RecordingText` adds "in the
+  group: N (n pugs)". Tests `tests/v01846_attendance_group_spec.lua`;
+  picture `raids-attendance.png`. TESTING 217–218.
 - **v0.18.45 (released 21 Dec on `main`, owner: "Release v0.18.45"; owner, 20 Dec, Totals screenshot: "how can
   someone have signed for 3 raids … turned up to 1, but not have another
   reason in the other columns for why?"):** `Att.Totals` already counted

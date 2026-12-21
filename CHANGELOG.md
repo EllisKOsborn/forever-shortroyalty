@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.18.46 (not released yet): who was in the raid group
+
+- **Attendance shows who was actually in the raid group, pugs included.**
+  Attendance only checks who signed up and was online at the start, so a
+  Barrow Deeps night with 2 pugs could say 20: pugs aren't in the guild,
+  and everyone signed up and online counted, taken or not. Now an
+  officer's game that checks attendance while in the raid group also notes
+  who is in it:
+  - The old **Came** column is now called **Online**: signed up and online
+    at the start, as before (Totals and "Attended" are unchanged).
+  - The new **Group** column shows how many were in the raid group, pugs
+    included. Hover a raid for the breakdown: guild members, pugs (by
+    name), who was online but not in the group, and who came without
+    signing up.
+  - Each person's **Group** shows yes, Bench, no (online, not in the
+    group) or –. Clicking still ticks Bench; the Bench column moved in
+    here so every word fits.
+  - A guild member who came on an alt counts for the character that
+    signed up (when their characters are linked). Someone in the group
+    without a sign-up is listed as there.
+  - It only sees the raid group of an officer whose game is checking: with
+    nobody in the group, or a second run with no officer in it, Group
+    shows "–" or misses that run. Two officers in the same group don't
+    count the pugs twice. Older versions keep the record but not the
+    group.
+- Dates in the attendance list are shorter ("11 Dec"); the full date is
+  in the tooltip.
+
 ## v0.18.45 (21 Dec 2026): attendance totals add up
 
 - **Attendance → Totals has Tentative and Can't come columns.** "Raids"

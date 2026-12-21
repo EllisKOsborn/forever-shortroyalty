@@ -921,6 +921,16 @@ addon read.
 213. [ ] A guildmate marked away on the new day sees their answer turn to
      *Can't come* a few seconds after the move arrives.
 
+## v0.18.46 Who was in the raid group
+
+217. [ ] Officer in the raid group at the start time, with a pug or two:
+     Raids → Attendance → By raid shows **Online** (signed up and online)
+     and **Group** (everyone in the raid group, pugs included). Hover the
+     raid: the pugs are named, and people online but not taken are
+     counted. `/sr debug` "Attendance raid group" says "yes".
+218. [ ] In the people list, **Group** shows yes / Bench / no / – and every
+     word reads in full; clicking someone still ticks Bench.
+
 ## v0.18.45 Attendance totals add up
 
 216. [ ] Raids → Attendance → Totals: the new **Tentative** and **Can't

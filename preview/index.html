@@ -1112,9 +1112,11 @@ function raids() {
     const people = M.slice(0, 19).map((m, i) => {
       const r = i < 11 ? 0 : i < 13 ? 1 : i < 15 ? 2 : i < 16 ? 3 : 4;
       const ch = i === 15 ? ["5h before", "spark"] : i === 16 ? ["3d before", "dim"] : i === 18 ? ["40m before", "spark"] : null;
-      return { m, signed: r === 4 ? "Can't come" : r === 3 ? "Tentative" : "Yes", res: RES[r], bench: i === 9 || i === 10, ch };
+      // v0.18.46: Group = in the officer's raid group (9 and 10 online on the Bench, not in it).
+      const grp = i === 9 || i === 10 ? '<span class="acc">Bench</span>' : i === 8 ? '<span class="spark">no</span>' : r > 1 ? DASH : '<span class="good">yes</span>';
+      return { m, signed: r === 4 ? "Can't come" : r === 3 ? "Tentative" : "Yes", res: RES[r], bench: i === 9 || i === 10, ch, grp };
     });
-    const top = `<div class="abs small" style="left:0;top:${t0 + 4}px;right:0">${totals ? `<span class="dim">Attendance is taken by itself at each raid's start time: signed up and online = there.</span>` : `<span class="dim">Onyxia's Lair, Fri 11 Dec, 20:00  ·  recorded by ${nm(M[0])}  ·  checked from 20:00</span>`}</div>
+    const top = `<div class="abs small" style="left:0;top:${t0 + 4}px;right:0">${totals ? `<span class="dim">Attendance is taken by itself at each raid's start time: signed up and online = there.</span>` : `<span class="dim">Onyxia's Lair, Fri 11 Dec, 20:00  ·  recorded by ${nm(M[0])}  ·  checked from 20:00  ·  in the group: 12 (2 pugs)</span>`}</div>
       <div class="abs" style="left:0;top:${t0 + 36}px;display:flex;gap:4px"><span class="chip ${totals ? "" : "on"}" data-av="raids">By raid</span><span class="chip ${totals ? "on" : ""}" data-av="totals">Totals</span>
       ${totals ? `<span style="width:12px"></span><span class="chip on">30 days</span><span class="chip">60 days</span><span class="chip">90 days</span><span class="chip">All</span>` : ""}</div>`;
     const lt = t0 + 36 + 22 + 12;
@@ -1133,12 +1135,15 @@ function raids() {
           : c.key === "changed" ? (r.changed ? `${r.changed}<span class="faint"> / ${r.su}</span>` : "0") : c.key === "cl" ? (r.cl ? `<span class="spark">${r.cl}</span>` : "0") : r[c.key],
         { sort: { key: "n" }, style: `left:0;right:0;top:${lt}px;bottom:0` });
     }
-    const recs = [["Fri 11 Dec", "Onyxia", 13], ["Wed 09 Dec", "Hyjal + Onyxia", 18], ["Mon 07 Dec", "Barrow", 10]];
-    return head + top + list([{ key: "d", t: "Date", w: 96 }, { key: "r", t: "Raid", w: 110 }, { key: "c", t: "Came", w: 52, r: 1 }], recs,
-      (r, c) => c.key === "d" ? r[0] : c.key === "r" ? r[1] + (r[3] ? ' <span class="good">•</span>' : "") : r[2], { click: true, sel: (r) => r === recs[0], style: `left:0;top:${lt}px;bottom:0;width:270px` }) +
-      list([{ key: "n", t: "Name", w: 130 }, { key: "s", t: "Signed up", w: 78 }, { key: "res", t: "Result", w: 90 }, { key: "b", t: "Bench", w: 50 }, { key: "m", t: "Changed", w: 80, r: 1 }], people,
+    // v0.18.46: "Came" is now Online; Group = in the raid group, pugs included (– = no officer in the group).
+    const recs = [["11 Dec", "Onyxia", 13, 12], ["9 Dec", "Hyjal + Ony", 18, null], ["7 Dec", "Barrow", 10, 10]];
+    return head + top + list([{ key: "d", t: "Date", w: 70 }, { key: "r", t: "Raid", w: 78 }, { key: "c", t: "Online", w: 58, r: 1 }, { key: "g", t: "Group", w: 52, r: 1 }], recs,
+      (r, c) => c.key === "d" ? r[0] : c.key === "r" ? r[1] : c.key === "c" ? r[2] : r[3] === null ? `<span class="faint">${DASH}</span>` : r[3],
+      { click: true, sel: (r) => r === recs[0], style: `left:0;top:${lt}px;bottom:0;width:270px` }) +
+      list([{ key: "n", t: "Name", w: 108 }, { key: "s", t: "Signed up", w: 92 }, { key: "res", t: "Result", w: 92 }, { key: "g", t: "Group", w: 60 },
+        { key: "m", t: "Changed", w: 90, r: 1 }], people,
         (p, c) => c.key === "n" ? nm(p.m) : c.key === "s" ? `<span class="${p.signed === "Yes" ? "good" : p.signed === "No" || p.signed === "Can't come" ? "faint" : ""}">${p.signed}</span>`
-          : c.key === "res" ? `<span class="${p.res[2]}">${p.res[1]}</span>` : c.key === "b" ? (p.bench ? '<span class="acc">yes</span>' : DASH) : p.ch ? `<span class="${p.ch[1]}">${p.ch[0]}</span>` : DASH,
+          : c.key === "res" ? `<span class="${p.res[2]}">${p.res[1]}</span>` : c.key === "g" ? p.grp : c.key === "b" ? (p.bench ? '<span class="acc">yes</span>' : DASH) : p.ch ? `<span class="${p.ch[1]}">${p.ch[0]}</span>` : DASH,
         { click: true, style: `left:290px;right:0;top:${lt}px;bottom:0` });
   }
   const events = [["Today 20:00", S.multi ? "Hyjal + Ony" : "Onyxia", 22, 40, "y"], ["Wed 16 Dec 19:30", "Hyjal", 14, 20, "t"], ["Fri 18 Dec 20:00", "Barrow", 6, 10, ""], ["Wed 23 Dec 19:30", "Onyxia", 3, 40, ""]];

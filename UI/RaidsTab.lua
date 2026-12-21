@@ -47,19 +47,28 @@ RT.TIER_TONE = { "text", "dim", "faint" }
 function RT.SignedDay(at)
 	return at and (tonumber(date("%d", at)) .. date(" %b, %H:%M", at)) or nil
 end
+-- v0.18.46 (owner, 21 Dec: "why does it say 20 ppl for BD … when we had to
+-- take 2 pugs?"): "Came" was signed up and online at the start; it's now
+-- called Online, and Group = who was in the raid group (pugs included).
 RT.RECORD_COLUMNS = {
-	{ key = "date", title = "Date", width = 96 },
-	{ key = "raid", title = "Raid", width = 110 },
-	{ key = "came", title = "Came", width = RT.ATT_LEFT_W - 96 - 110 - SP.m, align = "RIGHT" },
+	{ key = "date", title = "Date", width = 70 },
+	{ key = "raid", title = "Raid", width = 78 },
+	{ key = "online", title = "Online", width = 58, align = "RIGHT" },
+	{ key = "group", title = "Group", width = RT.ATT_LEFT_W - 70 - 78 - 58 - SP.m, align = "RIGHT" },
 }
 -- v0.14.0: "Changed" = when they moved from Signed up to Tentative or
 -- Can't come (v0.8.0 group records show minutes in the group there).
+-- v0.18.46: Group = in the raid group (yes), on the Bench, online but not
+-- in it (no), or not seen (–); it took the Bench column's place (click
+-- still ticks Bench) so every word fits. Order: –, no, Bench, yes.
+function RT.GroupRank(r) return r.inGroup and 3 or r.bench and 2 or r.inGroup == false and 1 or 0 end
 RT.PEOPLE_COLUMNS = {
-	{ key = "name", title = "Name", width = 130, sort = function(a, b) return a.name:lower() < b.name:lower() end },
-	{ key = "signed", title = "Signed up", width = 78 },
-	{ key = "result", title = "Result", width = 90 },
-	{ key = "bench", title = "Bench", width = 50, align = "CENTER" },
-	{ key = "mins", title = "Changed", width = RT.ATT_RIGHT_W - 130 - 78 - 90 - 50 - SP.m, align = "RIGHT",
+	{ key = "name", title = "Name", width = 108, sort = function(a, b) return a.name:lower() < b.name:lower() end },
+	{ key = "signed", title = "Signed up", width = 92 },
+	{ key = "result", title = "Result", width = 92 },
+	{ key = "group", title = "Group", width = 60, align = "CENTER",
+		sort = function(a, b) return RT.GroupRank(a) < RT.GroupRank(b) end },
+	{ key = "mins", title = "Changed", width = RT.ATT_RIGHT_W - 108 - 92 - 92 - 60 - SP.m, align = "RIGHT",
 		sort = function(a, b) return (a.changed or a.inS) < (b.changed or b.inS) end },
 }
 local function pctSort(a, b) return (a.pct or -1) < (b.pct or -1) end
@@ -216,17 +225,46 @@ end
 -- v0.14.0: signed up and online at the start = attended; no raid group.
 function RT.RecordingText(rec, now, shown)
 	if rec and not rec.ended and now <= rec.at + Att.LATE_FOR then
-		return string.format("%s %s (%s)  ·  online at the start = on time, by %s = late", Theme.Paint("good", "Checking"),
+		return string.format("%s %s (%s)  ·  online at the start = on time, by %s = late  ·  being in the raid group " ..
+			"lets it count the group too", Theme.Paint("good", "Checking"),
 			Board.EventName(rec), Board.ShortWhen(rec.at, now), date("%H:%M", rec.at + Att.LATE_FOR))
 	end
 	if shown then
 		local who = SK.Identity:Member(shown.by)
 		local how = shown.v == 2 and ("checked from " .. date("%H:%M", shown.began)) or Theme.Count(shown.snaps, "check")
-		return string.format("%s, %s  ·  recorded by %s  ·  %s", Board.EventName(shown), Board.When(shown.at),
-			who and Theme.ClassText(who.name, who.class) or "an officer", how)
+		local c = Att.GroupCounts(shown)
+		local group = shown.v ~= 2 and "" or c.has and string.format("  ·  in the group: %d%s", c.total,
+			c.pugs > 0 and (" (" .. Theme.Count(c.pugs, "pug") .. ")") or "") or "  ·  no raid group seen"
+		return string.format("%s, %s  ·  recorded by %s  ·  %s%s", Board.EventName(shown), Board.When(shown.at),
+			who and Theme.ClassText(who.name, who.class) or "an officer", how, group)
 	end
 	return "Attendance is taken by itself at each raid's start time: signed up and online = there. Any officer's " ..
-		"or raid leader's game that's online then does it."
+		"or raid leader's game that's online then does it; one in the raid group also counts who's in it."
+end
+
+-- v0.18.46: a person's Group cell: yes (in the raid group), Bench, no
+-- (online and signed up but not in it), – (no group seen, or not online). Pure.
+function RT.GroupCell(r)
+	if r.inGroup then return Theme.Paint("good", "yes") end
+	if r.bench then return Theme.Paint("accent", "Bench") end
+	if r.inGroup == false and (r.result == "full" or r.result == "late") then return Theme.Paint("spark", "no") end
+	return Theme.Paint("faint", Theme.DASH)
+end
+
+-- v0.18.46: the record's group numbers in words (tooltip and top line). Pure.
+function RT.GroupLines(c)
+	if not c.has then
+		return { "Online at the start: " .. c.online, "No raid group seen: no checking officer was in this raid's group." }
+	end
+	local out = {
+		"Online at the start: " .. c.online,
+		"In the raid group: " .. c.total .. " (" .. Theme.Count(c.guild, "guild member") ..
+			(c.pugs > 0 and (", " .. Theme.Count(c.pugs, "pug")) or "") .. ")",
+	}
+	if c.notIn > 0 then out[#out + 1] = "Online but not in the group: " .. c.notIn end
+	if c.noSignup > 0 then out[#out + 1] = "In the group without signing up: " .. c.noSignup end
+	if c.pugs > 0 then out[#out + 1] = "Pugs: " .. table.concat(c.pugNames, ", ") end
+	return out
 end
 
 -- "2d before", "5h before", "40m before" (the start). Pure.
@@ -297,12 +335,14 @@ end
 
 local function setRecordCell(fs, r, col)
 	if col.key == "date" then
-		fs:SetText(date("%a %d %b", r.at))
+		fs:SetText(tonumber(date("%d", r.at)) .. date(" %b", r.at))
 	elseif col.key == "raid" then
 		fs:SetText(Board.EventName(r, true) .. ((Att.checking == r and not r.ended) and (" " .. Theme.Paint("good", "•")) or ""))
-	elseif col.key == "came" then
-		local s = Att.Summary(Att.Rows(r))
-		fs:SetText(tostring(s.full + s.late))
+	elseif col.key == "online" then
+		fs:SetText(tostring(Att.GroupCounts(r).online))
+	elseif col.key == "group" then
+		local c = Att.GroupCounts(r)
+		fs:SetText(c.has and tostring(c.total) or Theme.Paint("faint", Theme.DASH))
 	end
 end
 
@@ -315,8 +355,8 @@ local function setPersonCell(fs, r, col)
 	elseif k == "result" then
 		local short = r.v == 2 and Att.RESULT_SHORT2 or RT.RESULT_SHORT
 		fs:SetText(Theme.Paint(RESULT_TONE[r.result], short[r.result]))
-	elseif k == "bench" then
-		fs:SetText(r.bench and Theme.Paint("accent", "yes") or Theme.DASH)
+	elseif k == "group" then
+		fs:SetText(RT.GroupCell(r))
 	elseif k == "mins" then
 		if r.v ~= 2 then
 			fs:SetText(string.format("%d min", math.floor(r.inS / 60 + 0.5)))
@@ -575,6 +615,14 @@ function RT:Build(page)
 	self.records = W.List(at, {
 		columns = RT.RECORD_COLUMNS, setCell = setRecordCell,
 		onClick = function(r) RT.record = r.id; RT:Refresh() end,
+		onEnter = function(row, r)
+			GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+			Theme.TipLine(GameTooltip, Board.EventName(r) .. ", " .. date("%a %d %b", r.at))
+			if r.v == 2 then
+				for _, line in ipairs(RT.GroupLines(Att.GroupCounts(r))) do Theme.TipLine(GameTooltip, line, "dim", true) end
+			end
+			GameTooltip:Show()
+		end,
 	})
 	self.records:SetPoint("TOPLEFT", 0, listTop)
 	self.records:SetPoint("BOTTOMLEFT")
@@ -582,11 +630,15 @@ function RT:Build(page)
 	self.records:SetEmptyText("No raids recorded yet.")
 	self.people = W.List(at, {
 		columns = RT.PEOPLE_COLUMNS, setCell = setPersonCell,
-		onClick = function(r) if RT.record then Att:ToggleBench(RT.record, r.guid) end end,
+		onClick = function(r) if RT.record and not r.noSignup then Att:ToggleBench(RT.record, r.guid) end end,
 		onEnter = function(row, r)
 			GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
 			Theme.TipLine(GameTooltip, Theme.ClassText(r.name, r.class))
 			Theme.TipLine(GameTooltip, r.resultName, RESULT_TONE[r.result])
+			if r.noSignup then Theme.TipLine(GameTooltip, "In the raid group without signing up.", "dim", true) end
+			if r.inGroup == false and (r.result == "full" or r.result == "late") then
+				Theme.TipLine(GameTooltip, "Online, but not in the raid group.", "spark", true)
+			end
 			if r.v == 2 then
 				if r.changed then
 					Theme.TipLine(GameTooltip, "Changed from Signed up to " .. r.signedName .. " on " ..
@@ -600,7 +652,7 @@ function RT:Build(page)
 				Theme.TipDouble(GameTooltip, "Online, not in the group", math.floor(r.bnS / 60 + 0.5) .. " min", "dim", "text")
 				Theme.TipLine(GameTooltip, r.benchAuto and "Bench was ticked automatically." or "Bench wasn't ticked automatically.", "faint")
 			end
-			Theme.TipLine(GameTooltip, "Click to tick or untick Bench", "accent")
+			if not r.noSignup then Theme.TipLine(GameTooltip, "Click to tick or untick Bench", "accent") end
 			GameTooltip:Show()
 		end,
 	})

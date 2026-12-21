@@ -35,7 +35,21 @@
 --                 snaps (checks), ended (window closed), u,
 --                 people = { [guid] = { name, class } }, signed = { [guid] = s },
 --                 o = { [guid] = "s" on time | "l" late }, w = { [guid] = changed at },
---                 pb = { [guid] = true (officers had them on the Bench) }, bench }
+--                 pb = { [guid] = true (officers had them on the Bench) }, bench,
+--                 gs = { [guid] = "s" | "l" } (v0.18.46, optional),
+--                 pn = { [name] = true } (v0.18.46, optional) }
+--
+-- v0.18.46 (owner, 21 Dec: "why does it say 20 ppl for BD last week when
+-- we had to take 2 pugs?"): the online check never looked at the raid
+-- group, so pugs never counted and everyone signed up and online counted
+-- as there. Now a checking officer who is in a raid group also notes who
+-- is in it: guild members in `gs` (an alt counts for the linked character
+-- that signed up; someone in the group without a sign-up is listed too)
+-- and pugs by name in `pn` (names, so two officers in the same group
+-- don't count them twice). "Online" stays the attendance rule (Totals and
+-- % unchanged); "Group" is who was actually in the raid. Only the groups
+-- of officers whose game checks are seen (a second run without one shows
+-- its people as not in the group). Older clients drop gs / pn (Att.Copy).
 --
 -- Pure parts (tested): NewRecord, AddSnapshot, NewCheck, AddCheck, Rows,
 -- Totals, BenchOf, ValidRecord, Merge.
@@ -62,6 +76,8 @@ Att.RESULT_NAME2 = { full = "On time (online at the start)", late = "Late (onlin
 	missed = "No-show (signed up, not online)", maybe = "Tentative, not online", declined = "Said can't come" }
 Att.RESULT_SHORT2 = { full = "On time", late = "Late", missed = "No-show", maybe = "Tentative", declined = "Can't come" }
 local RESULT_ORDER = { full = 1, late = 2, missed = 3, maybe = 4, declined = 5 }
+Att.MAX_PUGS = 40       -- v0.18.46: pug names kept in one record
+Att.GROUP_SHARE = 0.5   -- the group counts for a raid when this share of its guild members signed up for it
 local SIGNED_NAME = { y = "Yes", t = "Tentative", n = "Can't come" }
 
 ---------------------------------------------------------------------------
@@ -143,9 +159,13 @@ end
 -- the start" when it's late too (an officer who logged in after the start
 -- can't tell who was online before them; another officer's record from
 -- the start wins when they merge).
-function Att.AddCheck(rec, t, online, names, signups, places)
+--
+-- v0.18.46: group = { guild = { [guid] = true }, pugs = { [name] = true } }
+-- (Att.ReadGroup) when the checking officer is in this raid's group, else nil.
+function Att.AddCheck(rec, t, online, names, signups, places, group)
 	signups = Att.Counted(signups)
 	local first = rec.snaps == 0
+	local mark = (first or t <= rec.at + Att.ON_TIME) and "s" or "l"
 	rec.began = math.min(rec.began or t, t)
 	for guid, su in pairs(signups or {}) do
 		rec.signed[guid] = su.s
@@ -158,8 +178,22 @@ function Att.AddCheck(rec, t, online, names, signups, places)
 		rec.pb[guid] = (pl and pl.v == "b") or nil
 	end
 	for guid in pairs(online) do
-		if rec.signed[guid] and not rec.o[guid] then
-			rec.o[guid] = (first or t <= rec.at + Att.ON_TIME) and "s" or "l"
+		if rec.signed[guid] and not rec.o[guid] then rec.o[guid] = mark end
+	end
+	if group then
+		rec.gs, rec.pn = rec.gs or {}, rec.pn or {}
+		for guid in pairs(group.guild or {}) do
+			if not rec.gs[guid] then rec.gs[guid] = mark end
+			if rec.signed[guid] and not rec.o[guid] then rec.o[guid] = mark end
+			if not rec.people[guid] then
+				local n = names and names[guid]
+				rec.people[guid] = { name = n and n.name, class = n and n.class }
+			end
+		end
+		local n = 0
+		for _ in pairs(rec.pn) do n = n + 1 end
+		for name in pairs(group.pugs or {}) do
+			if not rec.pn[name] and n < Att.MAX_PUGS then rec.pn[name] = true; n = n + 1 end
 		end
 	end
 	rec.last = math.max(rec.last or t, t)
@@ -167,11 +201,56 @@ function Att.AddCheck(rec, t, online, names, signups, places)
 	rec.u = math.max(rec.u or 0, t)
 end
 
+-- v0.18.46: who is in my raid group, for one raid's record. Pure.
+-- raidMembers = Compat.RaidMembers() rows { name, guid }; members =
+-- guild.members; signups = the raid's counted sign-ups; groupOf =
+-- Absences.Players (linked characters; an alt in the group counts for the
+-- character that signed up); resolve(name) = a guild member's guid or nil.
+-- Returns group or nil, why. Not this raid's group (two raids at once):
+-- fewer than GROUP_SHARE of its guild members signed up for it.
+function Att.ReadGroup(raidMembers, members, signups, groupOf, resolve)
+	if not raidMembers or #raidMembers == 0 then return nil, "not in a raid group" end
+	members, signups, groupOf = members or {}, signups or {}, groupOf or {}
+	local signedByMain = {}
+	for guid, su in pairs(signups) do
+		local g = groupOf[guid]
+		local main = g and g.main or guid
+		if su.s == "y" or su.s == "t" or not signedByMain[main] then signedByMain[main] = guid end
+	end
+	local group = { guild = {}, pugs = {} }
+	local inGuild, forRaid = 0, 0
+	for _, r in ipairs(raidMembers) do
+		local guid = r.guid
+		if (not guid or not members[guid]) and r.name and resolve then guid = resolve(r.name) or guid end
+		local m = guid and members[guid]
+		if m and not m.leftAt then
+			if not signups[guid] then
+				local g = groupOf[guid]
+				guid = signedByMain[g and g.main or guid] or guid
+			end
+			if not group.guild[guid] then
+				group.guild[guid] = true
+				inGuild = inGuild + 1
+				local su = signups[guid]
+				if su and (su.s == "y" or su.s == "t") then forRaid = forRaid + 1 end
+			end
+		elseif type(r.name) == "string" and r.name ~= "" then
+			group.pugs[(r.name:gsub("|", ""))] = true
+		end
+	end
+	if inGuild == 0 or forRaid < inGuild * Att.GROUP_SHARE then return nil, "another raid's group" end
+	return group
+end
+
 local function rows2(rec)
 	local rows = {}
+	local gs = rec.gs or {}
+	local hasGroup = next(gs) ~= nil
 	for guid, signed in pairs(rec.signed) do
 		local p = rec.people[guid] or {}
 		local o = rec.o[guid]
+		local g = gs[guid]
+		if g and (not o or (o == "l" and g == "s")) then o = g end
 		local result = o == "s" and "full" or o == "l" and "late" or (signed == "y" and "missed")
 			or (signed == "t" and "maybe") or "declined"
 		local auto = o ~= nil and rec.pb[guid] == true
@@ -183,6 +262,17 @@ local function rows2(rec)
 			signedName = SIGNED_NAME[signed] or "No", result = result, resultName = Att.RESULT_NAME2[result],
 			bench = bench and true or false, benchAuto = auto, inS = 0, bnS = 0, changed = w,
 			changedLate = w ~= nil and rec.at - w < Att.CHANGED_LATE, v = 2 }
+		if hasGroup then rows[#rows].inGroup = g ~= nil end
+	end
+	-- v0.18.46: in the raid group without a sign-up: they came.
+	for guid, g in pairs(gs) do
+		if not rec.signed[guid] then
+			local p = rec.people[guid] or {}
+			local result = g == "s" and "full" or "late"
+			rows[#rows + 1] = { guid = guid, name = p.name or "?", class = p.class, signedName = "No",
+				result = result, resultName = Att.RESULT_NAME2[result], bench = false, benchAuto = false,
+				inS = 0, bnS = 0, v = 2, inGroup = true, noSignup = true }
+		end
 	end
 	table.sort(rows, function(a, b)
 		if a.result ~= b.result then return RESULT_ORDER[a.result] < RESULT_ORDER[b.result] end
@@ -236,6 +326,27 @@ function Att.Summary(rows)
 		if r.changed then s.changed = s.changed + 1 end
 	end
 	return s
+end
+
+-- v0.18.46: the raid group numbers for one record. Pure.
+-- { has (group data), guild, pugs, total, online (on time + late),
+--   notIn (online, signed up, not in the group), noSignup, pugNames }
+function Att.GroupCounts(rec, rows)
+	rows = rows or Att.Rows(rec)
+	local c = { has = rec.v == 2 and rec.gs ~= nil and next(rec.gs) ~= nil, guild = 0, pugs = 0, online = 0,
+		notIn = 0, noSignup = 0, pugNames = {} }
+	for _, r in ipairs(rows) do
+		if (r.result == "full" or r.result == "late") and not r.noSignup then c.online = c.online + 1 end
+		if r.inGroup then c.guild = c.guild + 1 end
+		if r.noSignup then c.noSignup = c.noSignup + 1 end
+		if r.inGroup == false and (r.result == "full" or r.result == "late") then c.notIn = c.notIn + 1 end
+	end
+	for name in pairs(rec.pn or {}) do c.pugNames[#c.pugNames + 1] = name end
+	table.sort(c.pugNames)
+	c.pugs = #c.pugNames
+	if rec.v ~= 2 then c.has, c.guild = true, c.online end
+	c.total = c.guild + c.pugs
+	return c
 end
 
 -- Records, newest first. `since` (time) leaves older ones out.
@@ -315,6 +426,18 @@ local function validV2(r, now)
 	if not each(r.o, function(v) return v == "s" or v == "l" end) then return false, "bad online" end
 	if not each(r.w, function(v) return finite(v) and v >= 0 end) then return false, "bad change" end
 	if not each(r.pb, function(v) return v == true end) then return false, "bad bench" end
+	-- v0.18.46 (optional)
+	if r.gs ~= nil and (type(r.gs) ~= "table" or not each(r.gs, function(v) return v == "s" or v == "l" end)) then
+		return false, "bad group"
+	end
+	if r.pn ~= nil then
+		if type(r.pn) ~= "table" then return false, "bad pugs" end
+		local n = 0
+		for name, v in pairs(r.pn) do
+			n = n + 1
+			if n > Att.MAX_PUGS or not str(name, 64) or name:find("|", 1, true) or v ~= true then return false, "bad pugs" end
+		end
+	end
 	if not each(r.bench, function(b) return type(b) == "table" and finite(b.u) and (b.v == nil or type(b.v) == "boolean") end) then
 		return false, "bad bench"
 	end
@@ -366,6 +489,14 @@ function Att.Copy(r)
 			for guid, v in pairs(r[k]) do out[k][guid] = v end
 		end
 		for guid, b in pairs(r.bench) do out.bench[guid] = { v = b.v, u = b.u } end
+		if r.gs then
+			out.gs = {}
+			for guid, v in pairs(r.gs) do out.gs[guid] = v end
+		end
+		if r.pn then
+			out.pn = {}
+			for name in pairs(r.pn) do out.pn[name] = true end
+		end
 		return out
 	end
 	local out = { id = r.id, by = r.by, raid = r.raid, at = r.at, began = r.began, last = r.last, ended = r.ended,
@@ -402,6 +533,20 @@ local function merge2(have, inc)
 	end
 	for guid, p in pairs(inc.people) do
 		if not have.people[guid] then have.people[guid] = { name = p.name, class = p.class }; changed = true end
+	end
+	-- v0.18.46: every officer's group sightings add up (on time beats late).
+	for guid, v in pairs(inc.gs or {}) do
+		have.gs = have.gs or {}
+		local mine = have.gs[guid]
+		if not mine or (mine == "l" and v == "s") then have.gs[guid] = v; changed = true end
+	end
+	if inc.pn then
+		have.pn = have.pn or {}
+		local n = 0
+		for _ in pairs(have.pn) do n = n + 1 end
+		for name in pairs(inc.pn) do
+			if not have.pn[name] and n < Att.MAX_PUGS then have.pn[name] = true; n = n + 1; changed = true end
+		end
 	end
 	if inc.began < have.began then have.began = inc.began; changed = true end
 	if inc.ended and not have.ended then have.ended = inc.ended; changed = true end
@@ -499,7 +644,10 @@ function Att:Check(ev, now)
 			names[guid] = { name = m.name, class = m.class }
 		end
 	end
-	Att.AddCheck(rec, now, online, names, signups, board.places and board.places[ev.id])
+	local group, why = Att.ReadGroup(Compat.RaidMembers(), guild.members, Att.Counted(signups),
+		SK.Absences.Players(guild), function(name) return SK.Identity:ResolveSender(name) end)
+	Att.lastGroupWhy = why
+	Att.AddCheck(rec, now, online, names, signups, board.places and board.places[ev.id], group)
 	Att.checking, Att.lastWhy = rec, nil
 	SK:Fire("ATTENDANCE_UPDATED")
 	return true
