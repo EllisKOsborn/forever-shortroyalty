@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.18.46 (not released yet): who was in the raid group
+## v0.18.46 (21 Dec 2026): who was in the raid group
 
 - **Attendance shows who was actually in the raid group, pugs included.**
   Attendance only checks who signed up and was online at the start, so a
