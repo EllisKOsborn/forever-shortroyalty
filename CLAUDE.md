@@ -32,6 +32,14 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **22 Dec, plan only (nothing built, waiting for the owner's yes):**
+  `docs/proposals/attendance-and-invites-plan.md`, from the officers'
+  Google Doc: all-or-nothing attendance credit (signed up + online at the
+  start on that character), promotions/demotions at 80% over two months
+  with a notice for every officer rank, invitation order (composition,
+  rank with a 72-hour rule, sign-up time). It lists 4 questions for the
+  officers and a merge bug (a late officer's record marks latecomers on
+  time).
 - **22 Dec, Loot lists job (tools only, no addon change, no version):**
   the 19 Dec and 22 Dec scheduled runs failed on one bad answer from a
   site (warcraft.wiki.gg 504, wago.tools timeout). `tools/loot.js` `curl`
