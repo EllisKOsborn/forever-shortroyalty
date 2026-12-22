@@ -192,3 +192,17 @@ test("class spell books are left out", () => {
   assert.deepStrictEqual([...out].sort(), [1, 3]);
   assert.deepStrictEqual(got.inForever, { 2: true });
 });
+
+// 22 Dec: one slow or broken answer from a site no longer fails the run.
+test("curl tries again before giving up", () => {
+  const { curl, CURL_TRIES } = require("./loot.js");
+  const waits = [];
+  let calls = 0;
+  const flaky = () => { calls++; if (calls < 3) throw new Error("timed out"); };
+  assert.strictEqual(curl("https://example.invalid/x?y=1", "/dev/null", flaky, (ms) => waits.push(ms)), 3);
+  assert.deepStrictEqual(waits, [20000, 60000]);
+  calls = 0;
+  const broken = () => { calls++; throw new Error("504"); };
+  assert.throws(() => curl("https://example.invalid/x", "/dev/null", broken, () => {}), /504/);
+  assert.strictEqual(calls, CURL_TRIES);
+});

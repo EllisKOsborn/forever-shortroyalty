@@ -32,6 +32,12 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **22 Dec, Loot lists job (tools only, no addon change, no version):**
+  the 19 Dec and 22 Dec scheduled runs failed on one bad answer from a
+  site (warcraft.wiki.gg 504, wago.tools timeout). `tools/loot.js` `curl`
+  now tries `CURL_TRIES` 3 times (waits `CURL_WAIT` 20 s, 60 s); test at
+  the end of `tools/loot.test.js`. GitHub also skips many of the 2-hourly
+  scheduled runs (about 3 a day ran): that's GitHub, not us.
 - **v0.18.49 (released 21 Dec on `main`, owner: "Release v0.18.49"; owner, 21 Dec, raid chat screenshot: "this is a
   cluster fuck to read and also, why doesn't it link the item when it
   'goes to' or 'nobody reserved it' message"):** pure `LN.ScoreParts(row)`

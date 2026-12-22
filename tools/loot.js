@@ -190,8 +190,23 @@ function dropSpellBooks(got, forever) {
 // Links that are never items.
 const NOT_ITEMS = /^(File|Category|Template|Special|Help|User|Image):|^(Priest|Warlock|Mage|Rogue|Druid|Hunter|Shaman|Warrior|Paladin|Tier \d+|Patch .*|World of Warcraft.*)$/;
 
-function curl(url, file) {
-  execFileSync("curl", ["-sSfL", "-m", "120", "-A", AGENT, "-o", file, url], { stdio: ["ignore", "ignore", "inherit"] });
+// 22 Dec: two runs failed on one bad answer from a site (wago.tools timed
+// out, the wiki gave a 504). Try each request up to CURL_TRIES times, with
+// a wait in between, before giving up.
+const CURL_TRIES = 3;
+const CURL_WAIT = [20000, 60000]; // ms before the 2nd and 3rd try
+function curl(url, file, run = execFileSync, wait = (ms) => sleep(ms)) {
+  for (let n = 1; ; n++) {
+    try {
+      run("curl", ["-sSfL", "-m", "120", "-A", AGENT, "-o", file, url], { stdio: ["ignore", "ignore", "inherit"] });
+      return n;
+    } catch (e) {
+      if (n >= CURL_TRIES) throw e;
+      const ms = CURL_WAIT[n - 1] || CURL_WAIT[CURL_WAIT.length - 1];
+      console.log("Couldn't load " + url.replace(/\?.*/, "") + " (try " + n + " of " + CURL_TRIES + "), trying again in " + ms / 1000 + " s");
+      wait(ms);
+    }
+  }
 }
 function getJSON(params) {
   const q = Object.entries(Object.assign({ format: "json", formatversion: "2" }, params))
@@ -728,4 +743,4 @@ function render(result, build, oldLooks) {
 
 if (require.main === module) main();
 
-module.exports = { isSpellBook, dropSpellBooks, parseLooks, goneLooks, render, resolveItem, resolveItems, sameNames, namesIndex, normName, itemTitles, itemTips, pickIDs, softresInstances, softresList, itemTable, sameSlot, typeOf };
+module.exports = { isSpellBook, dropSpellBooks, parseLooks, goneLooks, render, resolveItem, resolveItems, sameNames, namesIndex, normName, itemTitles, itemTips, pickIDs, softresInstances, softresList, itemTable, sameSlot, typeOf, curl, CURL_TRIES };
