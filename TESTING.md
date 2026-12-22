@@ -944,6 +944,26 @@ addon read.
      full, and each button rolls (or passes) as before. `/sr rollbar` shows
      the sample to drag.
 
+## v0.19.0 Attendance credit and the bonus (all officers on this version)
+
+222. [ ] A mandatory raid with an officer online at the start: Attendance →
+     By raid, hover people. Signed up and online at 20:00 says "credit: yes"
+     (also when not invited); a late login, someone not signed up, and
+     someone in the raid on another character say "no" and why.
+223. [ ] Someone **Tentative** who's in the raid group has credit; someone
+     Tentative and online but not invited doesn't.
+224. [ ] An officer who logs in after the start: after a few minutes the
+     late players still read **Late** for every officer.
+225. [ ] Attendance → **Players**: every word and number reads in full;
+     "Last 2 months" and "All time" match what By raid shows for one
+     player; **Doesn't count** on a raid changes them, and other officers
+     see it.
+226. [ ] **Lock reserves before the start**: chat says the bonus comes just
+     after the start; about 2 minutes in, everyone with credit and a
+     reserve has it, once. Locked after the start: at once.
+227. [ ] A **voluntary** raid: locking says it adds no bonus, and nobody's
+     points change.
+
 ## v0.18.45 Attendance totals add up
 
 216. [ ] Raids → Attendance → Totals: the new **Tentative** and **Can't

@@ -33,7 +33,7 @@ local DEFAULTS = {
 		wordsColourBlind = false,                 -- v0.7.1 Short Words orange/blue/grey colours
 		flightWords = true,                       -- v0.7.2 offer Short Words on flight paths
 		raidsView = "upcoming",                   -- v0.8.0 Raids page tab: upcoming, new or attendance
-		attView = "raids",                        -- v0.8.0 Attendance: raids or totals
+		attView = "players",                      -- Attendance: players (v0.19.0), raids or totals
 		attDays = 30,                             -- v0.8.0 Attendance totals period (0 = all)
 		newRaid = {},                             -- v0.14.0 the Calendar's New raid form { minutes, keys }
 		lootView = "reserves",                    -- v0.9.0 Loot page tab: reserves, points, history, night, rules
@@ -92,6 +92,11 @@ local function migrate(db)
 		if s.accent == "pink" then s.accent = "gold" end
 		if s.font == "inter" then s.font = "hanken" end
 		s.look18 = true
+	end
+	-- v0.19.0: Attendance opens on the new Players view once.
+	if type(s) == "table" and not s.attPlayers then
+		s.attView = nil
+		s.attPlayers = true
 	end
 	db.schema = SK.SCHEMA
 end

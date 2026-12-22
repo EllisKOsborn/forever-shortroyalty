@@ -56,6 +56,7 @@ const SHOTS = {
   "raids-groups-multi": ["shot=1&screen=raids&data=full&officer=1&raidsView=groups&multi=1", W, H],
   "raids-groups-runs": ["shot=1&screen=raids&data=full&officer=1&raidsView=groups&runs=1", W, H],
   "raids-attendance": ["shot=1&screen=raids&data=full&officer=1&raidsView=attendance", W, H],
+  "raids-players": ["shot=1&screen=raids&data=full&officer=1&raidsView=attendance&attView=players", W, H],
   "raids-totals": ["shot=1&screen=raids&data=full&officer=1&raidsView=attendance&attView=totals", W, H],
   loot: ["shot=1&screen=loot&data=full", W, H],
   "loot-points": ["shot=1&screen=loot&data=full&lootView=points", W, H],

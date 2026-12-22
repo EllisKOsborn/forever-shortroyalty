@@ -2,7 +2,8 @@
 
 Source: the officers' Google Doc "Guild-Addon(1)", read 22 Dec 2026.
 Checked against v0.18.49. **Status: the owner answered the questions
-on 22 Dec; step 1 is being built, steps 2 and 3 are not.**
+on 22 Dec; step 1 is built on the working branch (v0.19.0, not released),
+steps 2 and 3 are not.**
 
 ## The goal
 

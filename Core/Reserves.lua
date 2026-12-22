@@ -955,23 +955,30 @@ function R:GrantLocked(raidID)
 end
 
 -- v0.19.0: reserves locked before the start: the bonus goes in once the
--- start has been checked. Only on the game that locked them, and only once
--- (SK.DB.bonusWaiting), so a bonus an officer undoes later stays undone.
+-- start has been checked, and again when the check ends (15 minutes in) for
+-- anyone who only then has credit (Tentative, invited late); nobody gets it
+-- twice (R.NewGrants). Only on the game that locked them
+-- (SK.DB.bonusWaiting); undoing the bonus by hand ends it.
 R.WAIT_CHECK = 20 -- seconds after the start check's window
 function R:GrantWaiting(raidID)
-	if not SK.DB.bonusWaiting[raidID] then return end
-	local store, ev = self:Get(), R.Event(raidID)
-	local lock = store and store.locks[raidID]
-	if not ev or ev.x or not lock or lock.x then SK.DB.bonusWaiting[raidID] = nil return end
+	local store = self:Get()
+	if not store or not SK.DB.bonusWaiting[raidID] then return end -- (no guild for a moment: try again later)
+	local ev, lock = R.Event(raidID), store.locks[raidID]
+	-- Unlocked, or locked again by another officer (whose game adds it).
+	if not ev or ev.x or not lock or lock.x or lock.by ~= Compat.PlayerGUID() then SK.DB.bonusWaiting[raidID] = nil return end
 	local e, n, why = self:GrantLocked(raidID)
-	if why == "wait" then return end
-	-- No attendance yet: other checks may still come in until it closes.
-	if why == "none" and Compat.Now() <= ev.at + SK.Attendance.LATE_FOR then return end
-	SK.DB.bonusWaiting[raidID] = nil
-	R.SayGranted(e, n, why)
+	local over = Compat.Now() > ev.at + SK.Attendance.LATE_FOR
+	if over then SK.DB.bonusWaiting[raidID] = nil end
+	if e then
+		SK:Print("Tonight's bonus: +%d added for %d more %s with a reserve.", e.b, n, n == 1 and "player" or "players")
+	elseif over and why then
+		R.SayGranted(nil, 0, why)
+	end
 end
 
 function R:WatchWaiting()
+	if not next(SK.DB.bonusWaiting) then return end
+	if not self:Get() then SK.After(30, function() self:WatchWaiting() end) return end -- guild not known yet
 	local now = Compat.Now()
 	for id in pairs(SK.DB.bonusWaiting) do
 		local ev = R.Event(id)
@@ -986,10 +993,12 @@ function R:WatchWaiting()
 end
 
 -- The chat line after a lock or a waiting bonus.
-function R.SayGranted(e, n, why)
+function R.SayGranted(e, n, why, started)
 	if e then
 		SK:Print("Reserves locked: +%d added for %d %s with a reserve (signed up and online at the start).",
 			e.b, n, n == 1 and "player" or "players")
+	elseif why == "wait" and started then
+		SK:Print("Reserves locked. Your game missed the raid's start, so the bonus is added when attendance closes, 15 minutes in.")
 	elseif why == "wait" then
 		SK:Print("Reserves locked. Tonight's bonus is added just after the start, for everyone who signed up and is online then.")
 	elseif why == "voluntary" then
@@ -1047,6 +1056,8 @@ function R:Undo(id, why)
 	if t.k == "x" then return nil, "an undo can't be undone" end
 	local st = self:State()
 	if st and st.undone[id] then return nil, "already undone" end
+	-- v0.19.0: a bonus undone by hand isn't added again by the start check.
+	if t.k == "n" and t.e then SK.DB.bonusWaiting[t.e] = nil end
 	return self:Add({ k = "x", x = id, r = why })
 end
 function R:AddLoot(raidKey, itemID) return self:Add({ k = "l", raid = raidKey, i = itemID }) end
@@ -1355,8 +1366,9 @@ function R:Lock(raidID, unlock, inRaid, online)
 		end
 	else
 		local e, n, kind = self:GrantLocked(raidID)
-		R.SayGranted(e, n, kind)
-		if kind == "wait" then
+		local ev = R.Event(raidID)
+		R.SayGranted(e, n, kind, ev and Compat.Now() > ev.at + SK.Attendance.ON_TIME)
+		if kind ~= "voluntary" and ev and Compat.Now() <= ev.at + SK.Attendance.LATE_FOR then
 			SK.DB.bonusWaiting[raidID] = true
 			self:WatchWaiting()
 		end

@@ -32,14 +32,37 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
-- **22 Dec, plan only (nothing built, waiting for the owner's yes):**
-  `docs/proposals/attendance-and-invites-plan.md`, from the officers'
-  Google Doc: all-or-nothing attendance credit (signed up + online at the
-  start on that character), promotions/demotions at 80% over two months
-  with a notice for every officer rank, invitation order (composition,
-  rank with a 72-hour rule, sign-up time). It lists 4 questions for the
-  officers and a merge bug (a late officer's record marks latecomers on
-  time).
+- **v0.19.0 (not released yet, on the working branch; step 1 of 3 of
+  `docs/proposals/attendance-and-invites-plan.md`, from the officers' Google
+  Doc; owner's answers 22 Dec: Tentative + online "no unless they're in the
+  raid"; Guild Bank = full officer powers; voluntary raids "should not give
+  bonus points or attendance credit"; rank changes wait two full months):**
+  attendance credit = pure `Att.Credit(rec)` (signed y + online at the start
+  on that character; signed t also needs `gs`; never gs/Bench/late alone).
+  Everything uses it: `Att.Rates(records, players)` (out of all counted
+  raids), `Totals.pct`, `Promotion.Check`, the reserve bonus. `AddCheck`
+  freezes the sign-up at `at + ON_TIME`; group members no longer count as
+  online (`row.otherChar`). `Att.StartSeen(rec)` (`began` ≤ at + ON_TIME):
+  in `merge2` a copy that missed the start can only say "late" next to one
+  that saw it, and its sign-ups don't win (was: late players marked on time).
+  Record field `nc = {v, u, by}` = "Doesn't count" (`Att.NotCounted`,
+  `Att:SetCounts`, newest u wins; v0.18 games drop it). AttendanceSync offers
+  every stored record (no 90-day cut). **Bonus:** pure `LN.WhoGets(ev, night,
+  lock, rec, now)` → where, kind (voluntary / wait / credit / none),
+  `LN:NightRows(id)` for End of night, UnsavedNights, SaveNight;
+  `R:GrantLocked` grants only on "credit"; locked before the check is over →
+  `SK.DB.bonusWaiting[id]`, `R:GrantWaiting` (2 min and 15 min after the
+  start, only the lock's own officer, cleared by unlock/undo);
+  `R.LockWhere` removed; "none" = no record here: the old rule, by hand at
+  End of night only. UI: Attendance opens on **Players** (`Att.PlayerRows`,
+  `RT.PLAYER_COLUMNS`, `RT.RateText`; `settings.attPlayers` moves everyone
+  there once), `RT.countChip`, `Att.CreditText` on hover. Test helper
+  `H.startRaid(SK, W, id, guids)`. Tests
+  `tests/v0190_attendance_credit_spec.lua`; pictures raids-players (new),
+  raids-attendance, raids-totals, loot-night*, loot-rules. TESTING 222–227.
+  All officers should update the same day; the officer guide needs the new
+  rules on release. **Next:** step 2 (Guild Bank rank, demotions, notice
+  box), step 3 (invitation order).
 - **22 Dec, Loot lists job (tools only, no addon change, no version):**
   the 19 Dec and 22 Dec scheduled runs failed on one bad answer from a
   site (warcraft.wiki.gg 504, wago.tools timeout). `tools/loot.js` `curl`
@@ -2348,7 +2371,7 @@ players. **Don't go back to AceComm multi-part messages.**
 | `SO` | GUILD | Backfill offer, random 2–8 s delay, suppressed if someone else offers first |
 | `RB` | GUILD | v0.8.0 raids and sign-ups (`Sync/RaidSync.lua`): after a change, and answering RD; v0.10.0 adds `pk` (In/Bench) and sign-up `b`; v0.11.0 adds `gs` (groups) and `as` (assignments); v0.14.0 adds event `rs`, sign-up `w`, and `gs` ids "id@key" |
 | `RD` | GUILD | v0.8.0 once per session: fingerprint per raid held; answered after 2–8 s, duplicates suppressed |
-| `AR` | WHISPER | v0.8.1 one attendance record, officer/raid leader ranks only (`Sync/AttendanceSync.lua`); v0.14.0 records have `v = 2` (online at the start) |
+| `AR` | WHISPER | v0.8.1 one attendance record, officer/raid leader ranks only (`Sync/AttendanceSync.lua`); v0.14.0 records have `v = 2` (online at the start); v0.19.0 adds `nc` (doesn't count) |
 | `AQ` | WHISPER | v0.8.1 officer to officer after login: attendance records held, answered with what's missing |
 | `OR` | WHISPER | v0.10.1 officer roster entries (roles, notes, alt links), officers only (`Sync/OfficerSync.lua`) |
 | `OQ` | WHISPER | v0.10.1 officer to officer after login: officer roster entries held |

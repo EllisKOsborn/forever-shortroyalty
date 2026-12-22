@@ -95,6 +95,26 @@ RT.TOTAL_COLUMNS = {
 RT.TOTAL_COLUMNS[#RT.TOTAL_COLUMNS].width = Theme.BASE_CONTENT_W - SP.m
 	- 100 - 52 - 66 - 46 - 66 - 80 - 86 - 52 - 66 - 46
 
+-- v0.19.0 (the officers' document: "a table of all players' attendance …
+-- both in the last two months and of all time"): one row per player, their
+-- alts folded in, out of every counted raid.
+local function rateSort(k)
+	return function(a, b)
+		local x, y = a[k], b[k]
+		if (x.pct or -1) ~= (y.pct or -1) then return (x.pct or -1) < (y.pct or -1) end
+		return x.attended < y.attended
+	end
+end
+RT.PLAYER_COLUMNS = {
+	{ key = "name", title = "Name", width = 170, sort = function(a, b) return a.name:lower() < b.name:lower() end },
+	{ key = "rank", title = "Rank", width = 130, sort = by("rankIndex") },
+	{ key = "recent", title = "Last 2 months", width = 140, align = "RIGHT", sort = rateSort("recent") },
+	{ key = "all", title = "All time", width = 140, align = "RIGHT", sort = rateSort("all") },
+	{ key = "late", title = "Late", width = 66, align = "RIGHT", sort = by("late") },
+	{ key = "missed", title = "No-show", width = Theme.BASE_CONTENT_W - SP.m - 170 - 130 - 140 - 140 - 66,
+		align = "RIGHT", sort = by("missed") },
+}
+
 local STATUS_TONE = { y = "good", t = "text", n = "faint", a = "bad", q = "spark" }
 -- Short names in the list; the full ones are in the tooltip and the spreadsheet.
 RT.RESULT_SHORT = { full = "On time", late = "Late / part", missed = "Didn't attend", declined = "Can't come" }
@@ -225,8 +245,8 @@ end
 -- v0.14.0: signed up and online at the start = attended; no raid group.
 function RT.RecordingText(rec, now, shown)
 	if rec and not rec.ended and now <= rec.at + Att.LATE_FOR then
-		return string.format("%s %s (%s)  ·  online at the start = on time, by %s = late  ·  being in the raid group " ..
-			"lets it count the group too", Theme.Paint("good", "Checking"),
+		return string.format("%s %s (%s)  ·  online at the start = credit, by %s = late  ·  be in the raid group so " ..
+			"Tentative counts", Theme.Paint("good", "Checking"),
 			Board.EventName(rec), Board.ShortWhen(rec.at, now), date("%H:%M", rec.at + Att.LATE_FOR))
 	end
 	if shown then
@@ -235,11 +255,14 @@ function RT.RecordingText(rec, now, shown)
 		local c = Att.GroupCounts(shown)
 		local group = shown.v ~= 2 and "" or c.has and string.format("  ·  in the group: %d%s", c.total,
 			c.pugs > 0 and (" (" .. Theme.Count(c.pugs, "pug") .. ")") or "") or "  ·  no raid group seen"
+		-- v0.19.0: a raid officers took out, or one nobody checked at the start.
+		group = group .. (Att.NotCounted(shown) and ("  ·  " .. Theme.Paint("spark", "doesn't count")) or "")
+			.. (shown.v == 2 and not Att.StartSeen(shown) and ("  ·  " .. Theme.Paint("spark", "start not seen")) or "")
 		return string.format("%s, %s  ·  recorded by %s  ·  %s%s", Board.EventName(shown), Board.When(shown.at),
 			who and Theme.ClassText(who.name, who.class) or "an officer", how, group)
 	end
-	return "Attendance is taken by itself at each raid's start time: signed up and online = there. Any officer's " ..
-		"or raid leader's game that's online then does it; one in the raid group also counts who's in it."
+	return "Credit = signed up and online at the start, on that character (Tentative: also in the raid group), " ..
+		"out of all mandatory raids."
 end
 
 -- v0.18.46: a person's Group cell: yes (in the raid group), Bench, no
@@ -337,7 +360,9 @@ local function setRecordCell(fs, r, col)
 	if col.key == "date" then
 		fs:SetText(tonumber(date("%d", r.at)) .. date(" %b", r.at))
 	elseif col.key == "raid" then
-		fs:SetText(Board.EventName(r, true) .. ((Att.checking == r and not r.ended) and (" " .. Theme.Paint("good", "•")) or ""))
+		local name = Board.EventName(r, true)
+		if Att.NotCounted(r) then name = Theme.Paint("faint", name) end
+		fs:SetText(name .. ((Att.checking == r and not r.ended) and (" " .. Theme.Paint("good", "•")) or ""))
 	elseif col.key == "online" then
 		fs:SetText(tostring(Att.GroupCounts(r).online))
 	elseif col.key == "group" then
@@ -365,6 +390,28 @@ local function setPersonCell(fs, r, col)
 		else
 			fs:SetText(Theme.DASH)
 		end
+	end
+end
+
+-- v0.19.0: "14 of 17  82%" on the Players view.
+function RT.RateText(c)
+	if not c or not c.pct then return Theme.DASH end
+	return string.format("%s  %s", Theme.Paint("faint", c.attended .. " of " .. c.raids),
+		c.pct >= SK.Promotion.PCT and Theme.Paint("good", c.pct .. "%") or c.pct .. "%")
+end
+
+local function setPlayerCell(fs, r, col)
+	local k = col.key
+	if k == "name" then
+		fs:SetText(Theme.ClassText(r.name, r.class))
+	elseif k == "rank" then
+		fs:SetText(Theme.Paint("dim", r.rank))
+	elseif k == "recent" or k == "all" then
+		fs:SetText(RT.RateText(r[k]))
+	elseif k == "missed" then
+		fs:SetText(r.missed > 0 and Theme.Paint("bad", tostring(r.missed)) or "0")
+	else
+		fs:SetText(tostring(r[k]))
 	end
 end
 
@@ -595,7 +642,7 @@ function RT:Build(page)
 	local chipsY = -(S.control + SP.m)
 	self.modeChips = {}
 	prev = nil
-	for _, m in ipairs({ { "raids", "By raid" }, { "totals", "Totals" } }) do
+	for _, m in ipairs({ { "players", "Players" }, { "raids", "By raid" }, { "totals", "Totals" } }) do
 		local c = W.Chip(at, m[2], function() s.attView = m[1]; RT:Refresh() end)
 		c.value = m[1]
 		if prev then c:SetPoint("LEFT", prev, "RIGHT", SP.xs, 0) else c:SetPoint("TOPLEFT", 0, chipsY) end
@@ -611,6 +658,15 @@ function RT:Build(page)
 		self.dayChips[#self.dayChips + 1] = c
 		dprev = c
 	end
+	-- v0.19.0: a raid that was called off or a test doesn't count.
+	self.countChip = W.Chip(at, "Doesn't count", function()
+		local rec = RT.record and (Att:Store() or {})[RT.record]
+		if not rec then return end
+		local ok, why = Att:SetCounts(rec.id, Att.NotCounted(rec))
+		if not ok then SK:Print("Not changed: %s.", tostring(why)) end
+	end)
+	self.countChip.tooltip = "Leaves this raid out of everyone's attendance (called off, a test…). Officers share it. Click again to count it."
+	self.countChip:SetPoint("LEFT", prev, "RIGHT", SP.l, 0)
 	local listTop = chipsY - (S.controlSmall + 2) - SP.m
 	self.records = W.List(at, {
 		columns = RT.RECORD_COLUMNS, setCell = setRecordCell,
@@ -634,9 +690,10 @@ function RT:Build(page)
 		onEnter = function(row, r)
 			GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
 			Theme.TipLine(GameTooltip, Theme.ClassText(r.name, r.class))
-			Theme.TipLine(GameTooltip, r.resultName, RESULT_TONE[r.result])
+			Theme.TipLine(GameTooltip, r.otherChar and Att.OTHER_CHAR or r.resultName, RESULT_TONE[r.result])
+			Theme.TipLine(GameTooltip, Att.CreditText(r), r.credit and "good" or "dim", true)
 			if r.noSignup then Theme.TipLine(GameTooltip, "In the raid group without signing up.", "dim", true) end
-			if r.inGroup == false and (r.result == "full" or r.result == "late") then
+			if r.inGroup == false and r.online and r.signed ~= "n" then
 				Theme.TipLine(GameTooltip, "Online, but not in the raid group.", "spark", true)
 			end
 			if r.v == 2 then
@@ -659,6 +716,12 @@ function RT:Build(page)
 	self.people:SetPoint("TOPLEFT", RT.ATT_LEFT_W + SP.xl, listTop)
 	self.people:SetPoint("BOTTOMRIGHT")
 	self.people:SetEmptyText("Pick a raid on the left.")
+	self.players = W.List(at, { columns = RT.PLAYER_COLUMNS, setCell = setPlayerCell,
+		onClick = function(r) SK.CharacterTab:ShowCharacter(r.guid) end })
+	self.players:SetPoint("TOPLEFT", 0, listTop)
+	self.players:SetPoint("BOTTOMRIGHT")
+	self.players:SetEmptyText("No raids recorded yet.")
+	self.players.sortCol = 1
 	self.totals = W.List(at, { columns = RT.TOTAL_COLUMNS, setCell = setTotalCell })
 	self.totals:SetPoint("TOPLEFT", 0, listTop)
 	self.totals:SetPoint("BOTTOMRIGHT")
@@ -1203,7 +1266,7 @@ end
 
 function RT:RefreshAttendance(now)
 	local s = SK.DB.settings
-	local mode = s.attView == "totals" and "totals" or "raids"
+	local mode = (s.attView == "totals" or s.attView == "raids") and s.attView or "players"
 	local days = s.attDays or 30
 	local store = Att:Store() or {}
 	local list = Att.Sorted(store)
@@ -1215,6 +1278,9 @@ function RT:RefreshAttendance(now)
 		c:SetShown(mode == "totals")
 		c:SetActive(c.value == days)
 	end
+	self.countChip:SetShown(mode == "raids" and rec ~= nil)
+	self.countChip:SetActive(rec ~= nil and Att.NotCounted(rec))
+	self.players:SetShown(mode == "players")
 	self.records:SetShown(mode == "raids")
 	self.people:SetShown(mode == "raids")
 	self.totals:SetShown(mode == "totals")
@@ -1224,6 +1290,8 @@ function RT:RefreshAttendance(now)
 		local rows = rec and Att.Rows(rec) or {}
 		for _, r in ipairs(rows) do r.recAt = rec.at end
 		self.people:SetItems(rows)
+	elseif mode == "players" then
+		self.players:SetItems(#list > 0 and Att.PlayerRows(list, (SK.RosterTab:PlanRows()), now) or {})
 	else
 		self.totals:SetItems(Att.Totals(Att.Sorted(store, days > 0 and (now - days * 86400) or nil)))
 	end
@@ -2497,6 +2565,7 @@ Theme.OnWidth(function()
 	Theme.Grow(RT.RECORD_COLUMNS, "raid", left)
 	Theme.Grow(RT.PEOPLE_COLUMNS, "name", extra - left)
 	Theme.Grow(RT.TOTAL_COLUMNS, "name", extra)
+	Theme.Grow(RT.PLAYER_COLUMNS, "name", extra)
 	RT.GRP_SIDE_W = 200 + math.floor(extra / 4)
 	RT.GRP_W = S.contentW - RT.GRP_SIDE_W - SP.l
 	RT.ASG_BOSS_W = 190 + math.floor(extra / 4)

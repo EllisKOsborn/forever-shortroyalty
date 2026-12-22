@@ -856,8 +856,9 @@ function LT:Build(page)
 			LT:Result(R:SetBonus(n))
 		end, 5)
 	end)
-	self.pointsCard:AddControl("Bench", "Gets the bonus if online when reserves are locked.", function(row)
-		local t = Theme.Text(row, "body", "dim"); t:SetText("Yes"); return t
+	-- v0.19.0: who gets it = attendance credit (was: in the raid, or online on the bench).
+	self.pointsCard:AddControl("Who gets it", "Signed up and online at a mandatory raid's start.", function(row)
+		local t = Theme.Text(row, "body", "dim"); t:SetText("Invited or not"); return t
 	end)
 	self.pointsCard:AddControl("Cap", "None: points keep growing until you win.", function(row)
 		local t = Theme.Text(row, "body", "dim"); t:SetText("None"); return t
@@ -1996,19 +1997,23 @@ function LT:RefreshNight(st, now)
 			Theme.Paint("spark", "Not saved"), Board.EventName(ev), date("%a %d %b, %H:%M", ev.at)))
 	end
 	local locked = lock and not lock.x
-	local benchOn, benchOff = 0, 0
-	for _, v in pairs(locked and lock.b or {}) do if v == "bench" then benchOn = benchOn + 1 else benchOff = benchOff + 1 end end
+	-- v0.19.0: what happened to tonight's bonus (was: bench online/offline).
+	local voluntary = Board.IsVoluntary(ev)
+	local bonus = voluntary and "no bonus (voluntary)" or (night.saved or R.NightSaved(store, st, ev.id)) and "bonus added"
+		or (SK.DB.bonusWaiting[ev.id] and now <= ev.at + SK.Attendance.ON_TIME) and "bonus due at the start"
+		or Theme.Paint("spark", "no bonus yet")
 	if not past then self.nightLine:SetText(string.format("%s %s (%s)  ·  %s%s", Theme.Paint("good", "Tonight"), Board.EventName(ev),
-		Board.ShortWhen(ev.at, now), locked and ("reserves locked " .. date("%H:%M", lock.u) .. "  ·  bench: " .. benchOn .. " online, " ..
-		(benchOff > 0 and Theme.Paint("spark", benchOff .. " offline") or "0 offline")) or Theme.Paint("spark", "reserves open"),
+		Board.ShortWhen(ev.at, now), locked and ("locked " .. date("%H:%M", lock.u) .. "  ·  " .. bonus)
+			or Theme.Paint("spark", "reserves open"),
 		#night.kills > 0 and ("  ·  " .. Theme.Count(#night.kills, "kill")) or "")) end
 	self.lockBtn:SetText(locked and "Unlock reserves" or "Lock reserves")
 	-- v0.18.32: the bonus goes in at the lock.
 	self.lockBtn.tooltip = locked
 		and ("Unlocking lets raiders change their reserves again and takes tonight's +" .. st.bonus
 			.. " back off. Locking again adds it for the reserves as they are then.")
-		or ("Locking adds tonight's +" .. st.bonus .. " at once to everyone with a reserve who's in the raid group or online on the bench, "
-			.. "so tonight's rolls count it.")
+		or voluntary and "Voluntary raids add no bonus. Points people already have still count tonight."
+		or ("Locking adds tonight's +" .. st.bonus .. " to everyone with a reserve who signed up and was online at the start, "
+			.. "invited or not. Locked before the start, it's added just after it. Tonight's rolls count it.")
 	-- v0.18.7: while Hand out or End of night is open, its button says how
 	-- to get back to Start (it read like a tab that stays on).
 	self.endBtn:SetText(endMode and "Back to rolls" or "End of night")
@@ -2021,24 +2026,25 @@ function LT:RefreshNight(st, now)
 	if giveMode then return self:RefreshGive(night) end
 	local picks = R.PicksOf(store, ev.id, R.EventLimits(st, ev), R.EventLootSet(st, ev))
 	if endMode then
-		local rows, grants = LN.EndRows(night, picks, lock)
+		local rows, grants, kind = LN:NightRows(ev.id)
 		table.sort(rows, function(a, b) return (nameOf(a.guid)) < (nameOf(b.guid)) end)
 		self.endList:SetItems(rows)
-		local n, bench, won, off, gone = 0, 0, 0, 0, 0
+		local n, won, none = 0, 0, 0
 		for _, r in ipairs(rows) do
-			if r.result == "won" then won = won + 1 elseif r.result == "nothing" then
-				if r.why == "Not there" then gone = gone + 1 else off = off + 1 end
-			end
+			if r.result == "won" then won = won + 1 elseif r.result == "nothing" then none = none + 1 end
 		end
-		for g in pairs(grants) do n = n + 1; if not night.seen[g] then bench = bench + 1 end end
+		for _ in pairs(grants) do n = n + 1 end
 		-- v0.18.17: saved by another officer counts too.
 		local saved = night.saved or R.NightSaved(store, st, ev.id)
 		self.endSum:SetText(saved and Theme.Paint("good", locked and "Added at the lock. " or "Saved. ") .. "The bonus is in the History."
-			or string.format("Check the bonus before saving: %s (%d from the bench)  ·  %d won their reserve  ·  %s  ·  %d not there",
-				Theme.Paint("good", n .. " get +" .. st.bonus), bench, won,
-				off > 0 and Theme.Paint("spark", off .. " bench offline") or "0 bench offline", gone))
+			or kind == "voluntary" and "Voluntary raids add no bonus."
+			or kind == "wait" and "The start hasn't been checked yet: nobody gets the bonus until then."
+			or string.format("Check the bonus before saving: %s  ·  %d won their reserve  ·  %d get nothing",
+				Theme.Paint("good", n .. " get +" .. st.bonus), won, none))
 		self.saveBtn:SetDisabled(saved ~= nil or n == 0)
 		self.endNote:SetText(saved and "To take someone's bonus off: Points → Everyone → Change points."
+			or kind == "none" and Theme.Paint("spark",
+				"No attendance for this raid on your game: this is who was in the raid, or online on the bench.")
 			or "Click someone to leave them out. Penalties: Points → Everyone → Change points.")
 		return
 	end

@@ -1122,7 +1122,7 @@ function raids() {
       ${cells}`;
   }
   if (view === "attendance") {
-    const totals = S.attView === "totals";
+    const totals = S.attView === "totals", players = S.attView === "players";
     // v0.14.0: signed up and online at the start = on time; within 15 min = late; else no-show.
     const RES = [["full", "On time", "good"], ["late", "Late", "spark"], ["missed", "No-show", "bad"], ["maybe", "Tentative", "dim"], ["declined", "Can't come", "faint"]];
     const people = M.slice(0, 19).map((m, i) => {
@@ -1132,17 +1132,29 @@ function raids() {
       const grp = i === 9 || i === 10 ? '<span class="acc">Bench</span>' : i === 8 ? '<span class="spark">no</span>' : r > 1 ? DASH : '<span class="good">yes</span>';
       return { m, signed: r === 4 ? "Can't come" : r === 3 ? "Tentative" : "Yes", res: RES[r], bench: i === 9 || i === 10, ch, grp };
     });
-    const top = `<div class="abs small" style="left:0;top:${t0 + 4}px;right:0">${totals ? `<span class="dim">Attendance is taken by itself at each raid's start time: signed up and online = there.</span>` : `<span class="dim">Onyxia's Lair, Fri 11 Dec, 20:00  ·  recorded by ${nm(M[0])}  ·  checked from 20:00  ·  in the group: 12 (2 pugs)</span>`}</div>
-      <div class="abs" style="left:0;top:${t0 + 36}px;display:flex;gap:4px"><span class="chip ${totals ? "" : "on"}" data-av="raids">By raid</span><span class="chip ${totals ? "on" : ""}" data-av="totals">Totals</span>
-      ${totals ? `<span style="width:12px"></span><span class="chip on">30 days</span><span class="chip">60 days</span><span class="chip">90 days</span><span class="chip">All</span>` : ""}</div>`;
+    const top = `<div class="abs small" style="left:0;top:${t0 + 4}px;right:0;line-height:1.35">${totals || players ? `<span class="dim">Credit = signed up and online at the start, on that character (Tentative: also in the raid group), out of all mandatory raids.</span>` : `<span class="dim">Onyxia's Lair, Fri 11 Dec, 20:00  ·  recorded by ${nm(M[0])}  ·  checked from 20:00  ·  in the group: 12 (2 pugs)</span>`}</div>
+      <div class="abs" style="left:0;top:${t0 + 36}px;display:flex;gap:4px"><span class="chip ${players ? "on" : ""}" data-av="players">Players</span><span class="chip ${totals || players ? "" : "on"}" data-av="raids">By raid</span><span class="chip ${totals ? "on" : ""}" data-av="totals">Totals</span>
+      ${totals ? `<span style="width:12px"></span><span class="chip on">30 days</span><span class="chip">60 days</span><span class="chip">90 days</span><span class="chip">All</span>` : players ? "" : `<span style="width:12px"></span><span class="chip">Doesn't count</span>`}</div>`;
     const lt = t0 + 36 + 22 + 12;
+    if (players) {
+      // v0.19.0: one row per player (alts folded in), out of every counted raid.
+      const RANKS = ["Guild Master", "Officer", "Raid Leader", "Raider", "Raider", "Trial Raider", "Raider", "Member"];
+      const rows = M.slice(0, 22).map((m, i) => ({ m, rank: i < 3 ? RANKS[i] : RANKS[3 + (i % 5)], a: 17 - (i * 3) % 8, late: i % 4 === 1 ? 1 : 0, missed: i % 6 === 4 ? 2 : i % 5 === 3 ? 1 : 0 }))
+        .map((r) => Object.assign(r, { all: r.a + 4 - (r.a % 3) }));
+      const rate = (n, of) => { const p = Math.round(n / of * 100); return `<span class="faint">${n} of ${of}</span>&nbsp; <span class="${p >= 80 ? "good" : ""}">${p}%</span>`; };
+      return head + top + list([{ key: "n", t: "Name", w: 170 }, { key: "rank", t: "Rank", w: 130 }, { key: "a", t: "Last 2 months", w: 140, r: 1 }, { key: "all", t: "All time", w: 140, r: 1 },
+        { key: "late", t: "Late", w: 66, r: 1 }, { key: "missed", t: "No-show", w: 86, r: 1 }], rows,
+        (r, c) => c.key === "n" ? nm(r.m) : c.key === "rank" ? `<span class="dim">${r.rank}</span>` : c.key === "a" ? rate(r.a, 17) : c.key === "all" ? rate(r.all, 21)
+          : c.key === "missed" ? (r.missed ? `<span class="bad">${r.missed}</span>` : "0") : r[c.key],
+        { click: true, sort: { key: "n" }, style: `left:0;right:0;top:${lt}px;bottom:0` });
+    }
     if (totals) {
       // v0.18.45: Tentative and Can't come columns, so each row adds up to Raids.
       const rows = M.slice(0, 22).map((m, i) => ({ m, full: 5 - (i % 4), late: i % 3 === 1 ? 1 : 0, missed: i % 5 === 4 ? 1 : 0,
         maybe: i % 4 === 2 ? 1 : 0, declined: i % 3 === 2 ? 1 : 0, bench: i % 6 === 2 ? 2 : 0,
         changed: i % 7 === 3 ? 2 : i % 7 === 5 ? 1 : 0, cl: i % 7 === 3 ? 1 : 0 }))
         .map((r) => Object.assign(r, { raids: r.full + r.late + r.missed + r.maybe + r.declined,
-          pct: Math.round((r.full + r.late) / Math.max(1, r.full + r.late + r.missed) * 100), su: r.full + r.late + r.missed + (r.changed ? 1 : 0) }));
+          pct: Math.round(r.full / 7 * 100), su: r.full + r.late + r.missed + (r.changed ? 1 : 0) }));
       const PCT = 744 - 12 - 100 - 52 - 66 - 46 - 66 - 80 - 86 - 52 - 66 - 46;
       return head + top + list([{ key: "n", t: "Name", w: 100 }, { key: "raids", t: "Raids", w: 52, r: 1 }, { key: "full", t: "On time", w: 66, r: 1 }, { key: "late", t: "Late", w: 46, r: 1 },
         { key: "missed", t: "No-show", w: 66, r: 1 }, { key: "maybe", t: "Tentative", w: 80, r: 1 }, { key: "declined", t: "Can't come", w: 86, r: 1 },
@@ -1326,7 +1338,7 @@ function loot() {
         { name: "Onyxia's Lair (40)", ctl: step(1) }, { name: "Upper Blackrock Spire (10)", ctl: step(1) }], `left:0;top:${r0}px;width:${Wd}px`,
         "Set it before people reserve. Two reserves may go on the same item: double points, one roll.")
       + setCard("Points", [{ name: "Bonus per night", desc: "For each reserve someone didn't get.", ctl: step(10) },
-        { name: "Bench", desc: "Gets the bonus if online when reserves are locked.", ctl: '<span class="dim">Yes</span>' },
+        { name: "Who gets it", desc: "Signed up and online at a mandatory raid's start.", ctl: '<span class="dim">Invited or not</span>' },
         { name: "Cap", desc: "None: points keep growing until you win.", ctl: '<span class="dim">None</span>' }], `left:${x2}px;top:${r0}px;width:${Wd}px`,
         "Changes count from now on, never backwards.")
       + setCard("Rolling", [{ name: "Roll timer", desc: "Seconds to roll after Start.", ctl: step(10) },
@@ -1342,7 +1354,7 @@ function loot() {
 
   // Loot night (officer)
   const end = S.lootMode === "end", give = S.lootMode === "give";
-  const top = `<div class="abs small" style="left:0;top:${t0 + 4}px;right:370px"><span class="good">Tonight</span> <span class="dim">Onyxia's Lair (Today 20:00)  ·  reserves locked 19:55  ·  bench: 2 online, <span class="spark">1 offline</span></span></div>
+  const top = `<div class="abs small" style="left:0;top:${t0 + 4}px;right:370px"><span class="good">Tonight</span> <span class="dim">Onyxia's Lair (Today 20:00)  ·  locked 19:55  ·  ${end ? '<span class="spark">no bonus yet</span>' : "bonus added"}</span></div>
     <div class="abs" style="right:0;top:${t0}px;display:flex;gap:8px">${btn("Hand out (2)", give ? "on" : "", 'data-lm="give"')}${btn("Unlock reserves")}${btn("End of night", end ? "on" : "", 'data-lm="end"')}</div>`;
   if (give) {
     // v0.17.0 Hand out: the disenchanter, loot rules (master loot), still to hand out.
@@ -1370,11 +1382,11 @@ function loot() {
       `<div class="abs dim small" style="left:${RX}px;right:0;bottom:0;line-height:1.5">${esc(M[1].name)} isn't in trade range: whispered them. A trade with someone on this list puts their items in. Loot rules only work with master loot.</div>`;
   }
   if (end) {
-    const rows = [[1, 0, "Won it", "acc", "Points go to 0"], [5, 0, "+10", "good", "In the raid"], [0, 2, "+10", "good", "In the raid"], [4, 1, "+10", "good", "In the raid"],
-      [7, 2, "+10", "good", "In the raid"], [10, 1, "+10", "good", "In the raid"], [9, 0, "+10", "good", "In the raid"],
-      [14, 1, "+10", "good", "On the bench, online at the lock"], [6, 5, "Nothing", "spark", "On the bench, offline at the lock"], [8, 9, "Nothing", "faint", "Not there"]].map(([m, i, r, t, w]) => ({ m: M[m], i, r, t, w }));
+    const rows = [[1, 0, "Won it", "acc", "Points go to 0"], [5, 0, "+10", "good", "Signed up and online at the start"], [0, 2, "+10", "good", "Signed up and online at the start"], [4, 1, "+10", "good", "Signed up and online at the start"],
+      [7, 2, "+10", "good", "Signed up and online at the start"], [10, 1, "+10", "good", "Signed up and online at the start"], [9, 0, "+10", "good", "Signed up and online at the start"],
+      [14, 1, "+10", "good", "Signed up and online at the start"], [6, 5, "Nothing", "faint", "No attendance credit"], [8, 9, "Nothing", "faint", "No attendance credit"]].map(([m, i, r, t, w]) => ({ m: M[m], i, r, t, w }));
     return head + top +
-      `<div class="abs" style="left:0;top:${t0 + 36}px">Check the bonus before saving: <span class="good">17 get +10</span> (2 from the bench)  ·  1 won their reserve  ·  <span class="spark">1 bench offline</span>  ·  1 not there</div>` +
+      `<div class="abs" style="left:0;top:${t0 + 36}px">Check the bonus before saving: <span class="good">17 get +10</span>  ·  1 won their reserve  ·  2 get nothing</div>` +
       list([{ key: "n", t: "Name", w: 130 }, { key: "i", t: "Reserve", w: 210 }, { key: "r", t: "Result", w: 80 }, { key: "w", t: "Why", w: 260 }], rows,
         (r, c) => c.key === "n" ? nm(r.m) : c.key === "i" ? itm(r.i) : c.key === "r" ? `<span class="${r.t}">${r.r}</span>` : `<span class="dim">${r.w}</span>`,
         { style: `left:0;right:0;top:${t0 + 66}px;bottom:44px` }) +

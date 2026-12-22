@@ -178,7 +178,7 @@ function RP.Build(ctx)
 			local notes = OD.NotesOf(dir, guid, ctx.me)
 			local r = {
 				guid = guid, name = m.name or (p and p.name) or "?", class = m.class or (p and p.class),
-				level = level, rank = m.rank or "", online = m.online and true or false,
+				level = level, rank = m.rank or "", rankIndex = m.rankIndex or 99, online = m.online and true or false,
 				hasData = p ~= nil, spec = spec, ilvl = ilvl, att = att, ench = ench, age = age,
 				guess = p and SK.Data.GuessRole(m.class or p.class, p.talents) or nil,
 				status = OD.StatusOf(dir, guid), tiers = tiers,

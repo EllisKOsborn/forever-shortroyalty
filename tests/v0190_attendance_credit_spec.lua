@@ -150,6 +150,8 @@ describe("v0.19.0 attendance credit", function()
 		assert.is_true(A:SetCounts("R:1", true))
 		out = A.Merge(out, A.Copy(store["R:1"]))
 		assert.is_false(A.NotCounted(out))
+		copy.nc = { v = true, u = W.now + 86400 } -- would win for ever
+		assert.is_false((A.ValidRecord(copy, W.now)))
 		copy.nc = { v = "yes", u = 1 }
 		assert.is_false((A.ValidRecord(copy, W.now)))
 	end)
@@ -238,6 +240,61 @@ describe("v0.19.0 the reserve bonus follows attendance credit", function()
 		assert.equal(0, points(DAN, DEATHBRINGER))
 	end)
 
+	it("someone Tentative who's invited after the lock is topped up when the check ends", function()
+		sign(DAN, "t")
+		online(SK, W, DAN, true)
+		W.advance(1800)
+		W.raid = { { name = "Pip", guid = W.player.guid }, { name = "Cat", guid = CAT } }
+		SK.Attendance:Tick(W.now)
+		W.advance(180)
+		assert.is_truthy(lock())
+		assert.equal(0, points(DAN, DEATHBRINGER))
+		table.insert(W.raid, { name = "Dan", guid = DAN })
+		SK.Attendance:Tick(W.now + 60)
+		W.advance(900)
+		assert.equal(10, points(CAT, DEATHBRINGER)) -- once
+		assert.equal(10, points(DAN, DEATHBRINGER))
+		assert.is_nil(SK.DB.bonusWaiting[id])
+	end)
+
+	it("a game that logged in after the start waits for the check to end, so others' records count", function()
+		online(SK, W, DAN, false)
+		W.advance(1800 + 300)
+		online(SK, W, DAN, true)
+		SK.Attendance:Tick(W.now) -- sees Dan online, 5 minutes late
+		assert.is_truthy(lock())
+		assert.is_true(printed(W, "missed the raid's start"))
+		assert.equal(0, points(CAT, DEATHBRINGER))
+		local seen = record(SK.Attendance, id, at, { [CAT] = "y", [DAN] = "y" }, { [CAT] = true })
+		SK.Attendance.Merge(SK.Attendance:Store()[id], seen)
+		W.advance(900)
+		assert.equal(10, points(CAT, DEATHBRINGER))
+		assert.equal(0, points(DAN, DEATHBRINGER))
+	end)
+
+	it("only the officer who holds the lock adds a waiting bonus", function()
+		assert.is_truthy(lock())
+		local l = R:Get().locks[id]
+		l.by = BOB -- Bob unlocked and locked again
+		SK.Attendance:OnLogin()
+		W.advance(1800 + 1200)
+		assert.equal(0, points(CAT, DEATHBRINGER))
+		assert.is_nil(SK.DB.bonusWaiting[id])
+	end)
+
+	it("a waiting bonus survives a login where the guild isn't known yet", function()
+		assert.is_truthy(lock())
+		local key = SK.guildKey
+		SK.guildKey = nil
+		R:WatchWaiting()
+		R:GrantWaiting(id)
+		assert.is_true(SK.DB.bonusWaiting[id])
+		SK.guildKey = key
+		SK.Attendance:OnLogin()
+		W.advance(1800 + 200)
+		assert.equal(10, points(CAT, DEATHBRINGER))
+	end)
+
 	it("unlocking before the start calls it off; an undone bonus doesn't come back by itself", function()
 		assert.is_truthy(lock())
 		assert.is_truthy(R:Lock(id, true))
@@ -259,6 +316,8 @@ describe("v0.19.0 the reserve bonus follows attendance credit", function()
 		R:OnLogin()
 		SK.Attendance:OnLogin()
 		W.advance(1800 + 200)
+		assert.equal(10, points(CAT, DEATHBRINGER))
+		W.advance(900)
 		assert.equal(10, points(CAT, DEATHBRINGER))
 		assert.is_nil(SK.DB.bonusWaiting[id])
 	end)
@@ -299,5 +358,67 @@ describe("v0.19.0 the reserve bonus follows attendance credit", function()
 		local ok, why = LN:SaveNight(id)
 		assert.is_nil(ok)
 		assert.equal("voluntary raids add no bonus", why)
+	end)
+end)
+
+describe("v0.19.0 the Attendance page", function()
+	local SK, W, A, RT
+	before_each(function()
+		SK, W = setup()
+		A = SK.Attendance
+		SK.DB.officer[W.player.guid] = true
+		SK.OfficerDir:Set("a", FAY, EVE) -- Fay is Eve's alt
+		local s = A:Store()
+		s["R:1"] = record(A, "R:1", W.now - DAY, { [EVE] = "y", [CAT] = "y", [DAN] = "t" }, { [CAT] = true, [DAN] = true })
+		s["R:2"] = record(A, "R:2", W.now - 2 * DAY, { [FAY] = "y", [CAT] = "y" }, { [FAY] = true })
+		A.AddCheck(s["R:2"], s["R:2"].at + 300, { [CAT] = true }, {}, { [CAT] = { s = "y" } })
+		s["R:3"] = record(A, "R:3", W.now - 100 * DAY, { [CAT] = "y" }, { [CAT] = true })
+		H.loadUI(SK)
+		RT = SK.RaidsTab
+		SK.DB.settings.raidsView = "attendance"
+		SK.MainFrame:Open("raids")
+	end)
+
+	it("opens on one row per player: two months and all time, late and no-shows", function()
+		assert.is_true(RT.players:IsShown())
+		assert.is_false(RT.records:IsShown())
+		local by = {}
+		for _, r in ipairs(A.PlayerRows(A.Sorted(A:Store()), (SK.RosterTab:PlanRows()), W.now)) do by[r.guid] = r end
+		assert.is_nil(by[FAY]) -- under Eve
+		assert.same({ attended = 1, raids = 2, pct = 50 }, by[EVE].recent)
+		assert.same({ attended = 1, raids = 3, pct = 33 }, by[EVE].all)
+		assert.same({ 0, 1 }, { by[EVE].late, by[EVE].missed })
+		assert.same({ attended = 1, raids = 2, pct = 50 }, by[CAT].recent)
+		assert.same({ attended = 2, raids = 3, pct = 67 }, by[CAT].all)
+		assert.same({ 1, 0 }, { by[CAT].late, by[CAT].missed })
+		assert.equal(0, by[DAN].recent.pct) -- tentative, not in the raid
+		assert.truthy(RT.RateText(by[CAT].all):find("2 of 3", 1, true))
+		assert.equal(SK.Theme.DASH, RT.RateText({ attended = 0, raids = 0 }))
+	end)
+
+	it("Doesn't count takes the raid out for everyone, and puts it back", function()
+		SK.DB.settings.attView = "raids"
+		RT.record = "R:1"
+		RT:Refresh()
+		assert.is_true(RT.countChip:IsShown())
+		RT.countChip:GetScript("OnClick")(RT.countChip)
+		assert.is_true(A.NotCounted(A:Store()["R:1"]))
+		assert.truthy(RT.RecordingText(nil, W.now, A:Store()["R:1"]):find("doesn't count", 1, true))
+		RT.countChip:GetScript("OnClick")(RT.countChip)
+		assert.is_false(A.NotCounted(A:Store()["R:1"]))
+		assert.equal(0, #SK.errors)
+	end)
+
+	it("says why someone has no credit", function()
+		local rows = A.Rows(A:Store()["R:1"])
+		assert.equal("Attendance credit: yes", A.CreditText(rowOf(rows, CAT)))
+		assert.equal("Attendance credit: no (tentative and not in the raid group)", A.CreditText(rowOf(rows, DAN)))
+		assert.equal("Attendance credit: no (wasn't online)", A.CreditText(rowOf(rows, EVE)))
+	end)
+
+	it("columns fill the page exactly", function()
+		local w = 0
+		for _, c in ipairs(RT.PLAYER_COLUMNS) do w = w + c.width end
+		assert.equal(SK.Theme.SIZES.contentW - SK.Theme.SPACE.m, w)
 	end)
 end)

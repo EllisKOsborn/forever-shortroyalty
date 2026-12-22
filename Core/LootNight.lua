@@ -123,13 +123,19 @@ end
 -- rec = this game's attendance record of the raid (or nil). Returns
 -- where(guid) for R.NightGrants and why (kind):
 --   "voluntary"  nobody
---   "wait"       the start hasn't been checked yet: nobody so far
+--   "wait"       the start hasn't been checked yet, or our game missed it
+--                and the check still runs: nobody so far
 --   "credit"     everyone with attendance credit
 --   "none"       no attendance on this game: the old rule (in the raid, or
 --                online on the bench), only used by End of night. Pure.
 function LN.WhoGets(ev, night, lock, rec, now)
 	if ev and Board.IsVoluntary(ev) then return function() return "voluntary" end, "voluntary" end
 	if ev and now < ev.at + SK.Attendance.ON_TIME then return function() return "wait" end, "wait" end
+	-- Our game came online after the start: it can't tell late from on time,
+	-- so it waits for the check to end (another officer's copy may arrive).
+	if rec and not SK.Attendance.StartSeen(rec) and now <= ev.at + SK.Attendance.LATE_FOR then
+		return function() return "wait" end, "wait"
+	end
 	if rec and rec.snaps > 0 then
 		local credit = SK.Attendance.Credit(rec)
 		return function(g) return credit[g] and "raid" or "nocredit" end, "credit"

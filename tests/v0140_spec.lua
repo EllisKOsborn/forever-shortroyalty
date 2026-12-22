@@ -372,7 +372,7 @@ describe("v0.14.0 attendance: online at the start", function()
 		local e = B:Create("ony", W.now + 60)
 		B:Get().signups[e.id] = { [BOB] = { s = "y", u = W.now }, [CAT] = { s = "t", u = W.now, w = W.now - 7200 } }
 		A:Tick(e.at + 10)
-		SK.DB.settings.raidsView = "attendance"
+		SK.DB.settings.raidsView, SK.DB.settings.attView = "attendance", "raids"
 		SK.MainFrame:Open("raids")
 		assert.truthy(RT.recording:GetText():find("Checking", 1, true))
 		assert.equal(2, #RT.people.items)

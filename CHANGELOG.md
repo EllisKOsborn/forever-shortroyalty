@@ -1,5 +1,31 @@
 # Changelog
 
+## v0.19.0 (not released yet): attendance the officers' way
+
+From the officers' document. **Officers: please all update the same day**, so
+everyone's game counts the same way.
+
+- **Attendance is all or nothing.** You get credit when you signed up and
+  were online at the start of a mandatory raid, on the character you signed
+  up with, whether you were invited or not. Late, not signed up, or on
+  another character is no credit. Tentative counts only if you were also in
+  the raid group. A Bench tick is just a note now.
+- **Percentages are out of every raid held**, not only the ones you signed up
+  for.
+- **New: Attendance → Players.** One row per player, alts folded in: the last
+  two months, all time, lates and no-shows.
+- **New: Doesn't count.** Officers can take a raid that was called off, or a
+  test, out of everyone's attendance.
+- **The reserve bonus follows attendance.** Everyone with a reserve who has
+  credit for the raid gets it, even if they weren't invited. Lock reserves
+  before the start and it's added just after it. Voluntary raids and groups
+  add no bonus; points you already have still count there.
+- **Fixed: late players marked on time.** When an officer logged in after the
+  start, their game counted everyone online by then as on time and overruled
+  the officers who had seen the start.
+- Officers now share all saved attendance with each other, not just the last
+  90 days.
+
 ## v0.18.49 (21 Dec 2026): clearer roll results, item links, big roll buttons
 
 - **Roll results in raid chat are much easier to read.** Each roll is now

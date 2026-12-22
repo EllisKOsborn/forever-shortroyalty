@@ -441,6 +441,59 @@ function Att.Rates(records, players)
 	return out
 end
 
+-- v0.19.0: the Players view. players = RosterPlan rows (guid, name, class,
+-- rank, rankIndex, chars). Adds nothing to them; returns new rows with
+-- `recent` and `all` (Att.Rates over RECENT_DAYS and everything saved) and
+-- late / missed: raids in RECENT_DAYS they got no credit for because they
+-- came late, or signed up and weren't there. Pure.
+Att.RECENT_DAYS = 60 -- the same two months as the Raider check
+function Att.PlayerRows(records, players, now)
+	local chars, recent = {}, {}
+	for _, p in ipairs(players) do chars[p.guid] = p.chars or { p.guid } end
+	for _, rec in ipairs(records) do
+		if rec.at >= now - Att.RECENT_DAYS * 86400 then recent[#recent + 1] = rec end
+	end
+	local r60, all = Att.Rates(recent, chars), Att.Rates(records, chars)
+	local results = {}
+	for i, rec in ipairs(recent) do
+		results[i] = {}
+		if not Att.NotCounted(rec) then
+			for _, r in ipairs(Att.Rows(rec)) do results[i][r.guid] = r.credit and "credit" or not r.noSignup and r.result or nil end
+		end
+	end
+	local out = {}
+	for _, p in ipairs(players) do
+		local row = { guid = p.guid, name = p.name, class = p.class, rank = p.rank or "", rankIndex = p.rankIndex or 99,
+			recent = r60[p.guid], all = all[p.guid], late = 0, missed = 0 }
+		for _, by in ipairs(results) do
+			local got, late, missed
+			for _, g in ipairs(chars[p.guid]) do
+				got = got or by[g] == "credit"
+				late = late or by[g] == "late" or by[g] == "full"
+				missed = missed or by[g] == "missed"
+			end
+			if not got then
+				if late then row.late = row.late + 1 elseif missed then row.missed = row.missed + 1 end
+			end
+		end
+		out[#out + 1] = row
+	end
+	return out
+end
+
+-- v0.19.0: why this row of Att.Rows has credit or not, for the tooltip.
+function Att.CreditText(r)
+	if r.credit then return "Attendance credit: yes" end
+	local why = r.noSignup and "didn't sign up"
+		or r.signed == "n" and "said can't come"
+		or r.otherChar and "wasn't on the character that signed up"
+		or r.result == "late" and "wasn't online at the start"
+		or r.result == "maybe" and (r.online and "tentative and not in the raid group" or "tentative, not online")
+		or r.result == "missed" and "wasn't online"
+		or "this raid doesn't count"
+	return "Attendance credit: no (" .. why .. ")"
+end
+
 -- Per person over the given records: { guid, name, class, raids, full, late,
 -- missed, bench, declined }. "raids" counts every raid they're listed in.
 -- v0.19.0: pct = credit out of all `counted` raids in the list (it left out
@@ -488,8 +541,8 @@ local function optFinite(v) return v == nil or (finite(v) and v >= 0) end
 local SIGNED = { y = true, t = true, n = true }
 
 -- v0.19.0: the "doesn't count" mark (optional).
-local function validNC(nc)
-	return nc == nil or (type(nc) == "table" and type(nc.v) == "boolean" and finite(nc.u) and nc.u >= 0
+local function validNC(nc, now)
+	return nc == nil or (type(nc) == "table" and type(nc.v) == "boolean" and finite(nc.u) and nc.u >= 0 and nc.u <= now + 300
 		and (nc.by == nil or str(nc.by, 64)))
 end
 local function copyNC(nc) return nc and { v = nc.v, u = nc.u, by = nc.by } or nil end
@@ -541,7 +594,7 @@ end
 
 function Att.ValidRecord(r, now)
 	if type(r) ~= "table" then return false, "not a table" end
-	if not validNC(r.nc) then return false, "bad count mark" end
+	if not validNC(r.nc, now) then return false, "bad count mark" end
 	if r.v == 2 then return validV2(r, now) end
 	if r.v ~= nil then return false, "unknown kind" end
 	if not str(r.id, 80) or not str(r.by, 64) or not SK.RaidBoard.Raid(r.raid) then return false, "bad id" end
