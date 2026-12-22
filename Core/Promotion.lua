@@ -8,8 +8,9 @@
 -- Counted from the officers' attendance records (Core/Attendance.lua):
 --   a raid   = one attendance record (one raid night) that started in the
 --              last DAYS days and whose start check is over;
---   attended = signed up and online at the start (On time or Late), or
---              ticked Bench, on any of the player's characters;
+--   attended = attendance credit (Att.Credit, v0.19.0: signed up and online
+--              at the start) on any of the player's characters; raids that
+--              officers marked as not counting are left out;
 --   ready    = attended at least PCT % of ALL those raids (not just the
 --              ones they signed up for), at least MIN_RAIDS raids in the
 --              window, and records going back FULL_DAYS days (so nobody
@@ -28,7 +29,6 @@ Pr.MIN_RAIDS = 8     -- at least this many raids in the window
 Pr.FULL_DAYS = 56    -- records must reach back this far (8 weeks)
 Pr.NOTICE_AFTER = 200 -- seconds after login (after officers' records arrive)
 Pr.PROMOTE_WAIT = 15 -- seconds before another promotion of the same person
-Pr.ATTENDED = { full = true, late = true }
 
 ---------------------------------------------------------------------------
 -- Counting (pure)
@@ -39,7 +39,7 @@ function Pr.Raids(records, now)
 	local out = {}
 	for _, rec in pairs(records or {}) do
 		if type(rec) == "table" and type(rec.at) == "number" and rec.at >= from
-			and rec.at + Att.LATE_FOR <= now then
+			and rec.at + Att.LATE_FOR <= now and not Att.NotCounted(rec) then
 			out[#out + 1] = rec
 		end
 	end
@@ -51,18 +51,10 @@ end
 function Pr.Covered(records, now)
 	local oldest
 	for _, rec in pairs(records or {}) do
-		if type(rec) == "table" and type(rec.at) == "number" and (not oldest or rec.at < oldest) then oldest = rec.at end
+		if type(rec) == "table" and type(rec.at) == "number" and not SK.Attendance.NotCounted(rec)
+			and (not oldest or rec.at < oldest) then oldest = rec.at end
 	end
 	return oldest ~= nil and oldest <= now - Pr.FULL_DAYS * 86400
-end
-
--- Who attended one record: { [guid] = true }.
-function Pr.AttendedIn(rec)
-	local out = {}
-	for _, r in ipairs(SK.Attendance.Rows(rec)) do
-		if Pr.ATTENDED[r.result] or r.bench then out[r.guid] = true end
-	end
-	return out
 end
 
 -- players = { [mainGuid] = { guid, guid, … } } (their characters).
@@ -70,20 +62,10 @@ end
 function Pr.Check(records, now, players)
 	local raids = Pr.Raids(records, now)
 	local covered = Pr.Covered(records, now)
-	local sets = {}
-	for i, rec in ipairs(raids) do sets[i] = Pr.AttendedIn(rec) end
-	local out = {}
-	for main, chars in pairs(players or {}) do
-		local n = 0
-		for _, set in ipairs(sets) do
-			for _, g in ipairs(chars) do
-				if set[g] then n = n + 1; break end
-			end
-		end
-		local total = #raids
-		local pct = total > 0 and math.floor(n / total * 100 + 0.5) or nil
-		out[main] = { attended = n, raids = total, pct = pct, covered = covered,
-			ready = covered and total >= Pr.MIN_RAIDS and n / total * 100 >= Pr.PCT }
+	local out = SK.Attendance.Rates(raids, players)
+	for _, c in pairs(out) do
+		c.covered = covered
+		c.ready = covered and c.raids >= Pr.MIN_RAIDS and c.attended / c.raids * 100 >= Pr.PCT
 	end
 	return out
 end

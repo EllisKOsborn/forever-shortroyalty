@@ -12,7 +12,8 @@ describe("v0.18.45 attendance totals add up", function()
 		local A = SK.Attendance
 		local recs = {}
 		-- Cat: Yes and there, then Can't come, then Tentative and not online.
-		-- Dan: Yes and not online, then Yes and late. Eve: Tentative, online.
+		-- Dan: Yes and not online, then Yes and late. Eve: Tentative, online,
+		-- but nobody saw her in the raid group. pct (v0.19.0) = out of all 3.
 		local answers = {
 			{ [CAT] = "y", [DAN] = "y", [EVE] = "t" },
 			{ [CAT] = "n", [DAN] = "y" },
@@ -34,12 +35,11 @@ describe("v0.18.45 attendance totals add up", function()
 		for _, t in pairs(by) do
 			assert.equal(t.raids, t.full + t.late + t.missed + t.maybe + t.declined)
 		end
-		assert.same({ 3, 1, 0, 0, 1, 1, 100 },
+		assert.same({ 3, 1, 0, 0, 1, 1, 33 },
 			{ by[CAT].raids, by[CAT].full, by[CAT].late, by[CAT].missed, by[CAT].maybe, by[CAT].declined, by[CAT].pct })
-		assert.same({ 2, 0, 1, 1, 0, 0, 50 },
+		assert.same({ 2, 0, 1, 1, 0, 0, 0 },
 			{ by[DAN].raids, by[DAN].full, by[DAN].late, by[DAN].missed, by[DAN].maybe, by[DAN].declined, by[DAN].pct })
-		-- Tentative and online counts as there.
-		assert.equal(1, by[EVE].full)
+		assert.same({ 0, 1 }, { by[EVE].full, by[EVE].maybe })
 	end)
 
 	it("shows both columns, with every header fitting at every window width", function()

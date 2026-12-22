@@ -221,7 +221,7 @@ function OD.Rows(guild, dir, filter, att)
 				guid = guid, name = m.name or "?", class = m.class, level = m.level or 0, rank = m.rank or "",
 				rankIndex = m.rankIndex or 99, online = m.online, roles = OD.RolesText(dir, guid, true) or "",
 				note = note, main = main, mainName = mainM and mainM.name or nil, altHow = main and how or nil,
-				raids = t and (t.full + t.late + t.missed) or 0, pct = t and t.pct or nil, bench = t and t.bench or 0,
+				raids = t and t.counted or 0, pct = t and t.pct or nil, bench = t and t.bench or 0,
 			}
 			row.sortKey = ((row.mainName or row.name) .. (main and " 1 " or " 0 ") .. row.name):lower()
 			local hay = (row.name .. " " .. row.rank .. " " .. row.roles .. " " .. (note or "") .. " " .. (row.mainName or "")):lower()

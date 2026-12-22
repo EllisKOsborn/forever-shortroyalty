@@ -51,6 +51,7 @@ local DEFAULTS = {
 	officer = {},   -- [guid] = true: /sr officer turned the officer tools on for this character (v0.8.0)
 	raidRole = {},  -- [guid] = "TANK" | "HEALER" | "DPS", the role picked for raid sign-ups (v0.8.0)
 	lootNight = {}, -- [raid id] = the loot officer's night: kills, drops, rolls, wins (v0.9.0, local)
+	bonusWaiting = {}, -- [raid id] = true: reserves locked here before the start, bonus still to add (v0.19.0, local)
 	tradeSeen = {},   -- [itemID] = when the trade timers last saw it while you were master looter in a raid (v0.18.10, local)
 	tradeHidden = {}, -- [row key] = when its x was pressed on the trade timers (v0.18.10, local)
 	own = {},             -- [guid] = full profile of our own characters (never sent)
@@ -241,7 +242,7 @@ function DBM:Forget(me, where, roster)
 		SK:Print(("You're no longer in %s, so its guild data was removed from this computer."):format(DBM.GuildLabel(key)))
 	end
 	if #gone > 0 and where == false and not next(db.guilds) then
-		db.feed, db.lootNight, db.lootRules = {}, {}, nil
+		db.feed, db.lootNight, db.lootRules, db.bonusWaiting = {}, {}, nil, {}
 		db.tradeSeen, db.tradeHidden = {}, {}
 		if type(db.words) == "table" then db.words.witness, db.words.guildDays = nil, nil end
 	end

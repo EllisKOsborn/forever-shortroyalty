@@ -287,7 +287,7 @@ function Char:OfficerSection(guild, guid, now)
 	local t = SK.Attendance.Totals(SK.Attendance.Sorted(SK.Attendance:Store(guild) or {}, now - 30 * 86400))
 	for _, row in ipairs(t or {}) do
 		if row.guid == guid then
-			attText = SK.RosterTab.AttendanceText({ raids = row.full + row.late + row.missed, pct = row.pct, bench = row.bench }, 30)
+			attText = SK.RosterTab.AttendanceText({ raids = row.counted, pct = row.pct, bench = row.bench }, 30)
 		end
 	end
 	-- v0.16.7: the Raider check for their player (alts included).

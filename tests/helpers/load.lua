@@ -87,5 +87,19 @@ local function peerMessage(SK, t, fields, fromGUID, version)
 	return SK.Frames.WHOLE .. SK.Codec.Encode(msg)
 end
 
+-- v0.19.0: a raid's start is checked with these players signed up (whoever
+-- is online then gets attendance credit, so the reserve bonus). Moves the
+-- clock to just after the start.
+local function startRaid(SK, world, id, guids)
+	local board = SK.RaidBoard:Get()
+	board.signups[id] = board.signups[id] or {}
+	for _, g in ipairs(guids) do board.signups[id][g] = { s = "y", u = world.now, f = world.now } end
+	local at = board.events[id].at
+	if at > world.now then world.advance(at - world.now) end
+	SK.Attendance:Tick(at)
+	world.advance(SK.Attendance.ON_TIME + 10)
+end
+
 return {
+	startRaid = startRaid,
 	load = load, loadUI = loadUI, UI_FILES = UI_FILES, addMember = addMember, captureSends = captureSends, peerMessage = peerMessage, W = W }

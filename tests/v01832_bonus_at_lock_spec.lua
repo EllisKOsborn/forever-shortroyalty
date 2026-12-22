@@ -25,6 +25,14 @@ local function setup()
 	return SK, W, e.id
 end
 
+-- v0.19.0: the bonus follows attendance credit. Everyone signs up; Eve is
+-- offline at the start.
+local function started()
+	local SK, W, id = setup()
+	H.startRaid(SK, W, id, { ME, BOB, CAT, DAN, EVE })
+	return SK, W, id
+end
+
 local function pick(SK, W, id, g, items)
 	local R = SK.Reserves
 	assert(R.MergePick(R:Get(), { e = id, g = g, i = items, u = W.now },
@@ -38,22 +46,16 @@ local function lock(SK, id)
 end
 
 describe("v0.18.32 the bonus at the lock", function()
-	it("pure: where people were, what was given, what's still owed", function()
+	it("pure: what was given, what's still owed", function()
 		local SK = setup()
 		local R = SK.Reserves
-		local where = R.LockWhere({ b = { [DAN] = "bench", [EVE] = "offline" }, s = { [CAT] = { 1 } } }, { [BOB] = true })
-		assert.equal("bench", where(DAN))
-		assert.equal("offline", where(EVE))
-		assert.equal("raid", where(CAT))
-		assert.equal("raid", where(BOB))
-		assert.is_nil(where("Player-1-Z"))
 		assert.is_nil(R.NewGrants({ [CAT] = { 1, 1 } }, { [CAT] = { [1] = 2 } }))
 		assert.same({ [CAT] = { 1 } }, R.NewGrants({ [CAT] = { 1, 1 } }, { [CAT] = { [1] = 1 } }))
 		assert.same({ [CAT] = { 2 }, [DAN] = { 3 } }, R.NewGrants({ [CAT] = { 1, 2 }, [DAN] = { 3 } }, { [CAT] = { [1] = 1 } }))
 	end)
 
 	it("locking adds +10 at once, and tonight's rolls count it", function()
-		local SK, W, id = setup()
+		local SK, W, id = started()
 		local R = SK.Reserves
 		pick(SK, W, id, CAT, { DEATHBRINGER })
 		pick(SK, W, id, BOB, { DEATHBRINGER })
@@ -64,8 +66,8 @@ describe("v0.18.32 the bonus at the lock", function()
 		local st = R:State()
 		assert.equal(10, R.PointsOf(st, CAT, DEATHBRINGER))
 		assert.equal(10, R.PointsOf(st, BOB, DEATHBRINGER))
-		assert.equal(10, R.PointsOf(st, DAN, SHARD)) -- bench, online
-		assert.equal(0, R.PointsOf(st, EVE, SHARD))  -- bench, offline
+		assert.equal(10, R.PointsOf(st, DAN, SHARD)) -- not invited, online
+		assert.equal(0, R.PointsOf(st, EVE, SHARD))  -- offline
 		local printed = false
 		for _, p in ipairs(W.prints) do if p:find("Reserves locked: +10 added for 3 players", 1, true) then printed = true end end
 		assert.is_true(printed)
@@ -91,7 +93,7 @@ describe("v0.18.32 the bonus at the lock", function()
 	end)
 
 	it("a win resets the item, including tonight's bonus", function()
-		local SK, W, id = setup()
+		local SK, W, id = started()
 		local R = SK.Reserves
 		pick(SK, W, id, CAT, { DEATHBRINGER })
 		assert.is_truthy(lock(SK, id))
@@ -101,7 +103,7 @@ describe("v0.18.32 the bonus at the lock", function()
 	end)
 
 	it("an officer's change after the lock gets tonight's bonus too", function()
-		local SK, W, id = setup()
+		local SK, W, id = started()
 		local R = SK.Reserves
 		pick(SK, W, id, CAT, { DEATHBRINGER })
 		assert.is_truthy(lock(SK, id))
@@ -117,7 +119,7 @@ describe("v0.18.32 the bonus at the lock", function()
 	end)
 
 	it("a night that was never locked still saves at End of night", function()
-		local SK, W, id = setup()
+		local SK, W, id = started()
 		local R, LN = SK.Reserves, SK.LootNight
 		pick(SK, W, id, CAT, { DEATHBRINGER })
 		local night = LN:Night(id, true)
@@ -132,7 +134,7 @@ describe("v0.18.32 the bonus at the lock", function()
 	end)
 
 	it("reserve, lock, unlock, change, lock: only the new reserve has tonight's bonus", function()
-		local SK, W, id = setup()
+		local SK, W, id = started()
 		local R = SK.Reserves
 		pick(SK, W, id, CAT, { DEATHBRINGER })
 		assert.is_truthy(lock(SK, id))
@@ -154,7 +156,7 @@ describe("v0.18.32 the bonus at the lock", function()
 	end)
 
 	it("an unlock that's never relocked leaves End of night to save it", function()
-		local SK, W, id = setup()
+		local SK, W, id = started()
 		local R, LN = SK.Reserves, SK.LootNight
 		pick(SK, W, id, CAT, { DEATHBRINGER })
 		local night = LN:Night(id, true)

@@ -1,8 +1,8 @@
 # Attendance, rank changes and invitation order: plan (22 Dec 2026)
 
 Source: the officers' Google Doc "Guild-Addon(1)", read 22 Dec 2026.
-Checked against v0.18.49. **Status: waiting for the owner's approval.
-Nothing here is built.**
+Checked against v0.18.49. **Status: the owner answered the questions
+on 22 Dec; step 1 is being built, steps 2 and 3 are not.**
 
 ## The goal
 
@@ -17,16 +17,14 @@ showing members the attendance table, and dragging names up and down in the
 sign-up list. The document doesn't ask for any of the first four; the last
 is explained in step 3.
 
-## Questions for the officers
+## Decided (owner, 22 Dec)
 
-Each has a suggested answer. Without another answer, that's what gets built.
-
-| # | Question | Suggested |
-|---|---|---|
-| 1 | Does **Tentative** and online at the start earn credit? | No. The document says "signed up". |
-| 2 | Does **Guild Bank** get full officer powers in the addon (make raids, change points), or only notifications? | Full powers. The document lists it as an officer rank. It does mean anyone who can log in to a Guild Bank character has them. |
-| 3 | Do **voluntary raids** still add a soft reserve bonus? | No. They never give attendance credit. Points already built up still count there, and winning still resets them. |
-| 4 | Before there are two full months of raids, does anyone get promoted or demoted? | No. Raids opened on 9 Dec, so the first recommendations would come in early February. |
+1. **Tentative** and online earns credit **only if they're in the raid**
+   (in the raid group). Otherwise no.
+2. **Guild Bank** gets full officer powers in the addon.
+3. **Voluntary raids** give no bonus points and no attendance credit.
+4. Promotions and demotions **wait for two full months** of raids. Raids
+   opened on 9 Dec, so the first ones would come in early February.
 
 New Trial Raiders need no special rule. The percentage is out of **all**
 mandatory raids in the two months, so someone new reaches 80% after about
@@ -37,14 +35,18 @@ seven weeks of full attendance.
 ### The rule
 Credit for a raid = the raid is mandatory, **and** you were Signed up at
 the start, **and** you were online at the start on the character you signed
-up with. Anything else is no credit.
+up with. Tentative and online also counts when you're in the raid group.
+Anything else is no credit.
 
 - "At the start" means within the first 2 minutes, as now. The game's guild
   list can lag, so an exact second isn't possible.
 - *Late*, *No-show*, *Tentative* and *Can't come* stay visible as the reason
   someone got no credit.
-- Being in the raid group, or being ticked Bench, no longer gives credit.
-  A benched player who signed up and was online gets it anyway.
+- Being in the raid group without signing up, or being ticked Bench, no
+  longer gives credit. A benched player who signed up and was online gets
+  it anyway.
+- For Tentative, someone's game in that raid group has to see them there: an
+  officer's or raid leader's, in the first 15 minutes.
 - Your sign-up is frozen at the start. Changing it at 20:05 changes nothing.
 - The percentage is per **player**: a raid counts once, whichever of your
   linked characters you signed up with.
@@ -91,8 +93,11 @@ haven't won, invited or not.
   start, it's added just after the start, once the check is done.
 - **What changes for players:** someone who joins late or fills a spot
   without signing up gets no new bonus that night. Today they do.
-- If the officer's game has no attendance for the raid, nothing is added
-  silently: it says so and offers today's rule (in the raid, or online).
+- If the officer's game has no attendance for the raid, the lock adds
+  nothing and says so. End of night can then add it by the old rule (in the
+  raid, or online on the bench), after the officer checks the list.
+- Voluntary raids, dungeon groups included, add no bonus. Points already
+  built up still count there, and winning still resets them.
 
 ## Step 2: promotions and demotions
 
@@ -100,7 +105,7 @@ haven't won, invited or not.
   show as ready, which they do today.
 - **Raider below 80%:** demote to Member.
 - Officer ranks are never judged. A player is judged by their main's rank.
-- Both wait for 8 weeks of records and 8 raids (question 4).
+- Both wait for 8 weeks of records and 8 raids.
 
 **Notification.** A small box for every officer rank, without needing
 `/sr officer`:
@@ -122,7 +127,7 @@ presses if Trial Raider sits in between. The game's demote function has no
 restriction listed in Forever's files, but like promote it's **untested in
 game**. If it refuses, officers use the guild window.
 
-**Guild Bank** joins the officer ranks (question 2).
+**Guild Bank** joins the officer ranks.
 
 ## Step 3: invitation order
 
@@ -215,7 +220,7 @@ can still send the wrong "on time" marks.
 ## Notes for the builder
 
 - `Core/Attendance.lua`: a pure `Att.Credit(rec)` → `{ [guid] = true }`
-  (`signed == "y"` and `o == "s"`; not `gs`, not `noSignup` rows, not
+  (`o == "s"` and signed "y", or signed "t" with `gs`; never `gs` alone, not `noSignup` rows, not
   `bench`), used by Totals, Promotion and Reserves. In `rows2` stop raising
   `o` from `gs`; in `AddCheck` stop setting `o` from the group. v0.8.0 group
   records (no `v`): credit = signed "y" and `first <= at`.

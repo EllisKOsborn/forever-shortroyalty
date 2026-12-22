@@ -19,8 +19,7 @@ local Board, Att = SK.RaidBoard, SK.Attendance
 
 AS.SHARE_DELAY = 5         -- seconds after a change before sending
 AS.QUERY_DELAY = 90        -- AQ this long after login
-AS.KEEP_DAYS = 90          -- records older than this aren't offered
-AS.MAX_ANSWER = 30         -- records sent in answer to one AQ
+AS.MAX_ANSWER = 30         -- records sent in answer to one AQ (newest first; the rest next login)
 AS.pending = {}            -- record ids waiting to be sent
 AS.stats = { sentAR = 0, sentAQ = 0, gotAR = 0, gotAQ = 0, accepted = 0, rejected = 0 }
 AS.lastReject = nil
@@ -74,12 +73,11 @@ function AS:Share(id)
 	SK:Debounce("attshare", AS.SHARE_DELAY, function() self:SendPending() end)
 end
 
--- What we hold, for an AQ.
-function AS.Summary(store, now)
+-- What we hold, for an AQ. v0.19.0: everything saved (Att.MAX_RECORDS),
+-- not just 90 days, so all-time attendance is the same for every officer.
+function AS.Summary(store)
 	local k = {}
-	for id, rec in pairs(store or {}) do
-		if rec.at >= now - AS.KEEP_DAYS * 86400 then k[id] = { s = rec.snaps, u = rec.u or 0 } end
-	end
+	for id, rec in pairs(store or {}) do k[id] = { s = rec.snaps, u = rec.u or 0 } end
 	return k
 end
 
@@ -87,7 +85,7 @@ function AS:SendQuery()
 	if not Board.IsLeadSelf() then return 0 end
 	local guild = SK.DBM:Guild()
 	local now = Compat.Now()
-	local k = AS.Summary(Att:Store(guild), now)
+	local k = AS.Summary(Att:Store(guild))
 	local n = 0
 	for _, target in ipairs(AS.Targets(guild, now)) do
 		local name = SK.Identity:WhisperTarget(target)
@@ -135,8 +133,7 @@ end
 function AS:HandleAQ(msg, from, dist)
 	if not allowed(from, dist) or type(msg.k) ~= "table" then return end
 	self.stats.gotAQ = self.stats.gotAQ + 1
-	local now = Compat.Now()
-	local list = Att.Sorted(Att:Store() or {}, now - AS.KEEP_DAYS * 86400)
+	local list = Att.Sorted(Att:Store() or {})
 	local n = 0
 	for _, rec in ipairs(list) do
 		local theirs = msg.k[rec.id]

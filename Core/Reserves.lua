@@ -610,7 +610,8 @@ function R.NightGrants(picks, where, won)
 	for g, set in pairs(picks) do
 		local w = where(g)
 		if w ~= "raid" and w ~= "bench" then
-			skipped[g] = w == "offline" and "on the bench but offline at the lock" or "not there"
+			skipped[g] = w == "offline" and "on the bench but offline at the lock"
+				or (w == "nocredit" or w == "voluntary" or w == "wait") and w or "not there" -- v0.19.0 LN.WhoGets
 		else
 			local items, got = {}, {}
 			for i, n in pairs(set) do
@@ -890,19 +891,7 @@ end
 -- locked"): the night bonus goes into the History when an officer locks
 -- reserves, so tonight's rolls already count it.
 --
--- Who was where at the lock (pure): the lock's bench record ("bench" /
--- "offline"), else "raid" for anyone whose reserves the lock copied (the
--- bench record holds everyone with a reserve who wasn't in the raid
--- group), else "raid" if seen (the officer's Loot night saw them in the
--- raid group), else nil.
-function R.LockWhere(lock, seen)
-	return function(g)
-		if lock.b and lock.b[g] then return lock.b[g] end
-		if lock.s and lock.s[g] then return "raid" end
-		if seen and seen[g] then return "raid" end
-		return nil
-	end
-end
+-- v0.19.0: who gets it is attendance credit (LootNight's LN.WhoGets).
 
 -- What a raid's Night bonus entries already gave (pure): { [guid] =
 -- { [itemID] = copies } }, undone entries left out.
@@ -941,7 +930,9 @@ end
 -- Officers: add the bonus for a locked raid (at the lock, and again for a
 -- reserve an officer adds or changes after it; only what wasn't given yet,
 -- so locking twice never pays twice). Returns the History entry and how
--- many people got it, or nil.
+-- many people got it, or nil, 0, why nobody: "voluntary", "wait" (before
+-- the start: R:GrantWaiting adds it then) or "none" (no attendance here).
+-- v0.19.0: who gets it = attendance credit (LN.WhoGets).
 function R:GrantLocked(raidID)
 	local store, st = self:Get(), self:State()
 	local lock = store and store.locks[raidID]
@@ -949,15 +940,64 @@ function R:GrantLocked(raidID)
 	local ev = R.Event(raidID)
 	if not ev then return nil end
 	local LN = SK.LootNight
-	local night = LN and LN:Night(raidID, false)
+	local night = LN:Night(raidID, false)
+	local att = SK.Attendance:Store()
+	local where, kind = LN.WhoGets(ev, night, lock, att and att[raidID], Compat.Now())
+	if kind ~= "credit" then return nil, 0, kind end
 	local picks = R.PicksOf(store, raidID, R.EventLimits(st, ev), R.EventLootSet(st, ev))
-	local grants = R.NightGrants(picks, R.LockWhere(lock, night and night.seen), night and night.won or {})
+	local grants = R.NightGrants(picks, where, night and night.won or {})
 	local extra = R.NewGrants(grants, R.Granted(store, st, raidID))
 	if not extra then return nil end
 	local e = self:Night(raidID, extra)
 	if not e then return nil end
 	if night and not night.saved then night.saved = e.id end
 	return e, SK.Count(extra)
+end
+
+-- v0.19.0: reserves locked before the start: the bonus goes in once the
+-- start has been checked. Only on the game that locked them, and only once
+-- (SK.DB.bonusWaiting), so a bonus an officer undoes later stays undone.
+R.WAIT_CHECK = 20 -- seconds after the start check's window
+function R:GrantWaiting(raidID)
+	if not SK.DB.bonusWaiting[raidID] then return end
+	local store, ev = self:Get(), R.Event(raidID)
+	local lock = store and store.locks[raidID]
+	if not ev or ev.x or not lock or lock.x then SK.DB.bonusWaiting[raidID] = nil return end
+	local e, n, why = self:GrantLocked(raidID)
+	if why == "wait" then return end
+	-- No attendance yet: other checks may still come in until it closes.
+	if why == "none" and Compat.Now() <= ev.at + SK.Attendance.LATE_FOR then return end
+	SK.DB.bonusWaiting[raidID] = nil
+	R.SayGranted(e, n, why)
+end
+
+function R:WatchWaiting()
+	local now = Compat.Now()
+	for id in pairs(SK.DB.bonusWaiting) do
+		local ev = R.Event(id)
+		if not ev then
+			SK.DB.bonusWaiting[id] = nil
+		else
+			for _, at in ipairs({ ev.at + SK.Attendance.ON_TIME, ev.at + SK.Attendance.LATE_FOR }) do
+				SK.After(math.max(1, at + R.WAIT_CHECK - now), function() self:GrantWaiting(id) end)
+			end
+		end
+	end
+end
+
+-- The chat line after a lock or a waiting bonus.
+function R.SayGranted(e, n, why)
+	if e then
+		SK:Print("Reserves locked: +%d added for %d %s with a reserve (signed up and online at the start).",
+			e.b, n, n == 1 and "player" or "players")
+	elseif why == "wait" then
+		SK:Print("Reserves locked. Tonight's bonus is added just after the start, for everyone who signed up and is online then.")
+	elseif why == "voluntary" then
+		SK:Print("Reserves locked. Voluntary raids add no bonus.")
+	elseif why == "none" then
+		SK:Print("No attendance for this raid on your game, so no bonus was added. " ..
+			"Loot > Loot night > End of night lets you check the list and save it.")
+	end
 end
 
 -- v0.18.32 (owner, 13 Dec, to "unlocking takes tonight's bonus back off,
@@ -1306,6 +1346,7 @@ function R:Lock(raidID, unlock, inRaid, online)
 	SK:Fire("RESERVES_UPDATED")
 	if SK.ReserveSync then SK.ReserveSync:QueueLock(raidID) end
 	-- v0.18.32: tonight's bonus at once; unlocking takes it back off.
+	SK.DB.bonusWaiting[raidID] = nil
 	if unlock then
 		local undone, n = self:TakeBackNight(raidID)
 		if undone > 0 then
@@ -1313,10 +1354,11 @@ function R:Lock(raidID, unlock, inRaid, online)
 				n, n == 1 and "player" or "players")
 		end
 	else
-		local e, n = self:GrantLocked(raidID)
-		if e then
-			SK:Print("Reserves locked: +%d added for %d %s with a reserve (in the raid or online on the bench).",
-				e.b, n, n == 1 and "player" or "players")
+		local e, n, kind = self:GrantLocked(raidID)
+		R.SayGranted(e, n, kind)
+		if kind == "wait" then
+			SK.DB.bonusWaiting[raidID] = true
+			self:WatchWaiting()
 		end
 	end
 	return store.locks[raidID]
@@ -1337,6 +1379,7 @@ function R:ReadJournal()
 end
 
 function R:OnLogin()
+	SK.After(35, function() self:WatchWaiting() end) -- v0.19.0: a reload between the lock and the start
 	SK.After(35, function()
 		local store = self:Get()
 		if store then R.PruneNights(store, raidExists) end

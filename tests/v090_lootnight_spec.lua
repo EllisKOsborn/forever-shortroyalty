@@ -214,8 +214,9 @@ describe("v0.9.0 the officer's loot night", function()
 			{ now = W.now, raidExists = R.RaidExists, canWrite = function() return true end }))
 		assert(R.MergePick(store, { e = id, g = DAN, i = { SHARD }, u = W.now },
 			{ now = W.now, raidExists = R.RaidExists, canWrite = function() return true end }))
+		H.startRaid(SK, W, id, { CAT, BOB, DAN })
 		assert.is_truthy(R:Lock(id, false, function(g) return g ~= DAN end, function() return true end))
-		-- v0.18.32: the bonus goes in at the lock (Dan: bench, online).
+		-- v0.18.32: the bonus goes in at the lock (Dan: not invited, online at the start).
 		for _, g in ipairs({ CAT, BOB }) do assert.equal(10, R.PointsOf(R:State(), g, DEATHBRINGER)) end
 		assert.equal(10, R.PointsOf(R:State(), DAN, SHARD))
 		W.fire("ENCOUNTER_END", 1084, "Onyxia", 9, 40, 1)
@@ -234,8 +235,8 @@ describe("v0.9.0 the officer's loot night", function()
 		local rows = R.Rank(DEATHBRINGER, night.rolls[DEATHBRINGER], R.PicksOf(store, id), R:State())
 		assert.equal(BOB, rows[1].guid)
 		assert.is_truthy(LN:Award(id, DEATHBRINGER, BOB))
-		-- End of night: Cat +10 (in the raid), Dan +10 (bench, online at the lock), Bob won it.
-		local endRows, grants = LN.EndRows(night, R.PicksOf(store, id), store.locks[id])
+		-- End of night: Cat and Dan +10 (attendance credit), Bob won it.
+		local endRows, grants = LN:NightRows(id)
 		assert.same({ DEATHBRINGER }, grants[CAT])
 		assert.same({ SHARD }, grants[DAN])
 		assert.is_nil(grants[BOB])
@@ -321,6 +322,7 @@ describe("v0.9.0 the Loot page", function()
 		local ctx = { now = W.now, raidExists = R.RaidExists, canWrite = function() return true end }
 		assert(R.MergePick(R:Get(), { e = id, g = CAT, i = { DEATHBRINGER }, u = W.now }, ctx))
 		assert(R.MergePick(R:Get(), { e = id, g = BOB, i = { DEATHBRINGER }, u = W.now }, ctx))
+		H.startRaid(SK, W, id, { CAT, BOB })
 		LT:Show("night")
 		LT:Refresh()
 		LT:ToggleLock()

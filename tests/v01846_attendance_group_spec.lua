@@ -62,7 +62,7 @@ describe("v0.18.46 attendance counts the raid group", function()
 		assert.same({ [CAT] = true }, byName.guild)
 	end)
 
-	it("BD with 2 pugs: Online 5, Group 4 guild members + 2 pugs", function()
+	it("BD with 2 pugs: Online 4, Group 4 guild members + 2 pugs", function()
 		local SK, W = setup()
 		local B, A = SK.RaidBoard, SK.Attendance
 		local e = B:Create("barrow", W.now + 3600)
@@ -89,11 +89,12 @@ describe("v0.18.46 attendance counts the raid group", function()
 		local rows = A.Rows(rec)
 		assert.is_true(rowOf(rows, BOB).inGroup)
 		assert.is_false(rowOf(rows, CAT).inGroup)
-		assert.equal("full", rowOf(rows, CAT).result) -- the attendance rule itself is unchanged
-		assert.equal("full", rowOf(rows, EVE).result) -- offline main, in the group on her alt
+		assert.equal("full", rowOf(rows, CAT).result) -- not taken, still there at the start
+		assert.equal("missed", rowOf(rows, EVE).result) -- came on her alt (v0.19.0: no credit)
+		assert.is_true(rowOf(rows, EVE).otherChar)
 		assert.is_true(rowOf(rows, EVE).inGroup)
 		local c = A.GroupCounts(rec, rows)
-		assert.same({ true, 5, 4, 2, 6, 1, 0 }, { c.has, c.online, c.guild, c.pugs, c.total, c.notIn, c.noSignup })
+		assert.same({ true, 4, 4, 2, 6, 1, 0 }, { c.has, c.online, c.guild, c.pugs, c.total, c.notIn, c.noSignup })
 		assert.same({ "Pug One", "Pug Two" }, c.pugNames)
 		-- The page shows both numbers.
 		H.loadUI(SK)

@@ -301,7 +301,7 @@ describe("v0.14.0 attendance: online at the start", function()
 		assert.equal("missed", rowOf(rows, DAN).result)
 		assert.equal("maybe", rowOf(rows, EVE).result)
 		local me = rowOf(rows, W.player.guid)
-		assert.equal("full", me.result) -- online anyway
+		assert.equal("declined", me.result) -- online, but changed to Can't come (v0.19.0: no credit)
 		assert.equal(e.at - 3600, me.changed)
 		assert.is_true(me.changedLate)
 		local t = A.Totals({ rec })
@@ -325,7 +325,7 @@ describe("v0.14.0 attendance: online at the start", function()
 		assert.is_not_nil(A:Store()[e.id])
 	end)
 
-	it("an officer who logs in late counts who's online as on time; merging keeps the better result", function()
+	it("an officer who logs in late counts who's online as on time; v0.19.0: a game that saw the start knows better", function()
 		local ev = { id = "x:1", raid = "ony", at = 1000 }
 		local late = A.NewCheck(ev, BOB, 1600)
 		A.AddCheck(late, 1600, { [CAT] = true }, {}, { [CAT] = { s = "y" }, [DAN] = { s = "y" } })
@@ -336,7 +336,7 @@ describe("v0.14.0 attendance: online at the start", function()
 		assert.equal("l", early.o[DAN])
 		local out, changed = A.Merge(early, A.Copy(late))
 		assert.is_true(changed)
-		assert.equal("s", out.o[CAT])
+		assert.equal("l", out.o[CAT]) -- wasn't online at the start, as the other game saw
 		assert.equal("l", out.o[DAN])
 		assert.equal(1000, out.began)
 		-- A v0.8.0 record and a v0.14.0 one don't mix.

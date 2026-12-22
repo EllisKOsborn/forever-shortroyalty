@@ -117,11 +117,35 @@ function LN.Where(night, lock)
 	end
 end
 
+-- v0.19.0 (the officers' document: "If you earn attendance credit for a
+-- raid, you're eligible for a bonus … even if you weren't invited"; owner:
+-- voluntary raids "should not give bonus points"): who gets the bonus.
+-- rec = this game's attendance record of the raid (or nil). Returns
+-- where(guid) for R.NightGrants and why (kind):
+--   "voluntary"  nobody
+--   "wait"       the start hasn't been checked yet: nobody so far
+--   "credit"     everyone with attendance credit
+--   "none"       no attendance on this game: the old rule (in the raid, or
+--                online on the bench), only used by End of night. Pure.
+function LN.WhoGets(ev, night, lock, rec, now)
+	if ev and Board.IsVoluntary(ev) then return function() return "voluntary" end, "voluntary" end
+	if ev and now < ev.at + SK.Attendance.ON_TIME then return function() return "wait" end, "wait" end
+	if rec and rec.snaps > 0 then
+		local credit = SK.Attendance.Credit(rec)
+		return function(g) return credit[g] and "raid" or "nocredit" end, "credit"
+	end
+	return LN.Where(night or { seen = {} }, lock), "none"
+end
+
+local WHY_NOT = { ["not there"] = "Not there", nocredit = "No attendance credit",
+	voluntary = "Voluntary raid: no bonus", wait = "The start hasn't been checked yet" }
+
 -- The end-of-night list for the officer's check: one row per reserver,
 -- { guid, items, result = "bonus" | "won" | "nothing" | "out", why }.
--- grants exclude anyone the officer left out.
-function LN.EndRows(night, picks, lock)
-	local grants, skipped, wonItems = R.NightGrants(picks, LN.Where(night, lock), night.won)
+-- grants exclude anyone the officer left out. where, kind: LN.WhoGets
+-- (without them: the rule before v0.19.0).
+function LN.EndRows(night, picks, lock, where, kind)
+	local grants, skipped, wonItems = R.NightGrants(picks, where or LN.Where(night, lock), night.won)
 	local rows = {}
 	for g, set in pairs(picks) do
 		local items = {}
@@ -131,12 +155,13 @@ function LN.EndRows(night, picks, lock)
 		if grants[g] then
 			row.result = night.out[g] and "out" or "bonus"
 			row.bonusItems = grants[g]
-			row.why = night.seen[g] and "In the raid" or "On the bench, online at the lock"
+			row.why = kind == "credit" and "Signed up and online at the start"
+				or night.seen[g] and "In the raid" or "On the bench, online at the lock"
 		elseif skipped[g] == "won it" then
 			row.result, row.why = "won", "Won it: points go to 0"
 		else
 			row.result = "nothing"
-			row.why = skipped[g] == "not there" and "Not there" or "On the bench, offline at the lock"
+			row.why = WHY_NOT[skipped[g]] or "On the bench, offline at the lock"
 		end
 		rows[#rows + 1] = row
 	end
@@ -671,13 +696,25 @@ function LN:UnsavedNights(skipID, ranOnly)
 	if not st or not rs or not board then return {} end
 	local out = {}
 	for _, r in ipairs(LN.Unsaved(store(), board, Compat.Now(), function(id) return R.NightSaved(rs, st, id) ~= nil end, skipID)) do
-		local picks = R.PicksOf(rs, r.ev.id, R.EventLimits(st, r.ev), R.EventLootSet(st, r.ev))
-		local _, grants = LN.EndRows(r.night, picks, rs.locks[r.ev.id])
+		local _, grants = self:NightRows(r.ev.id)
 		if next(grants) and (not ranOnly or LN.RanLoot(r.night, rs.locks[r.ev.id], Compat.PlayerGUID())) then
 			out[#out + 1] = r
 		end
 	end
 	return out
+end
+
+-- v0.19.0: the end-of-night list for one raid as this game knows it.
+-- Returns rows, grants, kind (LN.WhoGets).
+function LN:NightRows(raidID)
+	local night, st, rs, ev = self:Night(raidID, false), R:State(), R:Get(), R.Event(raidID)
+	if not night or not st or not rs then return {}, {}, nil end
+	local lock = rs.locks[raidID]
+	local att = SK.Attendance:Store()
+	local where, kind = LN.WhoGets(ev, night, lock, att and att[raidID], Compat.Now())
+	local picks = R.PicksOf(rs, raidID, ev and R.EventLimits(st, ev), ev and R.EventLootSet(st, ev))
+	local rows, grants = LN.EndRows(night, picks, lock, where, kind)
+	return rows, grants, kind
 end
 
 -- Saves the end-of-night bonus once. Returns the history entry or nil, why.
@@ -697,9 +734,9 @@ function LN:SaveNight(raidID)
 	-- night's bonus from tonight's raid group mustn't add tonight's people).
 	local tonight = LN.Tonight(Board:Get(), Compat.Now())
 	if LN.Active() and tonight and tonight.id == raidID then self:NoteRaid(night) end
-	local ev = R.Event(raidID)
-	local picks = R.PicksOf(rs, raidID, ev and R.EventLimits(st, ev), ev and R.EventLootSet(st, ev))
-	local _, grants = LN.EndRows(night, picks, rs.locks[raidID])
+	local _, grants, kind = self:NightRows(raidID)
+	if kind == "voluntary" then return nil, "voluntary raids add no bonus" end
+	if kind == "wait" then return nil, "the raid's start hasn't been checked yet" end
 	if not next(grants) then return nil, "nobody gets a bonus" end
 	local e, why = R:Night(raidID, grants)
 	if not e then return nil, why end

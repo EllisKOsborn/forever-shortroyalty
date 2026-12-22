@@ -38,12 +38,12 @@ local function raids(SK, now, signed, online, bench)
 end
 
 describe("v0.16.7 Raider check: counting", function()
-	it("needs 80% of ALL raids in two months, bench counts, alts count for the main", function()
+	it("needs 80% of ALL raids in two months, a Bench tick alone doesn't, alts count for the main", function()
 		local SK, W = setup()
 		local Pr = SK.Promotion
 		local now = W.now
 		-- CAT: 13 of 16 (online except raids 1, 5, 9). DAN: signed every time
-		-- but online only 12 times, plus one bench tick = 13. EVE: 12 of 16.
+		-- but online only 12 times; the bench tick adds nothing (v0.19.0). EVE: 12 of 16.
 		local store = raids(SK, now, { CAT, DAN, EVE }, function(i)
 			local o = {}
 			if i ~= 1 and i ~= 5 and i ~= 9 then o[CAT] = true end
@@ -53,7 +53,7 @@ describe("v0.16.7 Raider check: counting", function()
 		end, { [2] = DAN })
 		local c = Pr.Check(store, now, { [CAT] = { CAT }, [DAN] = { DAN }, [EVE] = { EVE }, [BOB] = { BOB } })
 		assert.same({ 13, 16, 81, true }, { c[CAT].attended, c[CAT].raids, c[CAT].pct, c[CAT].ready })
-		assert.same({ 13, true }, { c[DAN].attended, c[DAN].ready })
+		assert.same({ 12, false }, { c[DAN].attended, c[DAN].ready })
 		assert.same({ 12, 75, false }, { c[EVE].attended, c[EVE].pct, c[EVE].ready })
 		-- Not signed up at all counts as not attending.
 		assert.same({ 0, false }, { c[BOB].attended, c[BOB].ready })

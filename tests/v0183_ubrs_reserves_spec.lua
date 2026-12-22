@@ -154,11 +154,14 @@ describe("v0.18.3 UBRS: the officer's loot night", function()
 		local rows = R.Rank(FELSTRIKER, night.rolls[FELSTRIKER], R.PicksOf(store, id), R:State())
 		assert.equal(BOB, rows[1].guid)
 		assert.is_truthy(LN:Award(id, FELSTRIKER, BOB))
-		assert.is_truthy(LN:SaveNight(id))
-		assert.equal(10, R.PointsOf(R:State(), CAT, FELSTRIKER))
+		-- v0.19.0 (owner, 22 Dec): voluntary raids and groups add no bonus.
+		local ok, why = LN:SaveNight(id)
+		assert.is_nil(ok)
+		assert.equal("voluntary raids add no bonus", why)
+		assert.equal(0, R.PointsOf(R:State(), CAT, FELSTRIKER))
 	end
 
-	it("works in a raid group: drops, rolls, award, bonus", function()
+	it("works in a raid group: drops, rolls, award, no bonus", function()
 		W.raid = { { name = "Pip", guid = ME }, { name = "Bob Stout", guid = BOB }, { name = "Cat Nip", guid = CAT } }
 		runNight()
 	end)

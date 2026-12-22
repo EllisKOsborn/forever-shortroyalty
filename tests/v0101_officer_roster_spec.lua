@@ -64,7 +64,7 @@ describe("v0.10.1 officer roster data", function()
 	it("lists everyone with alts under their main and 30-day attendance", function()
 		OD:Set("a", DAN, CAT)
 		OD:ToggleRole(CAT, "HEALER")
-		local att = { [CAT] = { full = 3, late = 1, missed = 1, bench = 2, pct = 80 } }
+		local att = { [CAT] = { full = 3, late = 1, missed = 1, bench = 2, pct = 80, counted = 5 } }
 		local rows = OD.Rows(SK.DBM:Guild(), OD:Get(), nil, att)
 		local names = {}
 		for _, r in ipairs(rows) do names[#names + 1] = r.name end

@@ -51,8 +51,18 @@
 -- of officers whose game checks are seen (a second run without one shows
 -- its people as not in the group). Older clients drop gs / pn (Att.Copy).
 --
+-- v0.19.0 (the officers' document and the owner's answers, 22 Dec):
+-- attendance is all or nothing. Credit (Att.Credit) = signed up and online
+-- at the start on the character that signed up; Tentative needs the raid
+-- group too. Late, no-show, the raid group alone and a Bench tick give
+-- none. The sign-up is the one held at the start. A game that logged in
+-- after the start (StartSeen false) can't overrule one that saw it.
+-- Officers can mark a raid as not counting: `nc` = { v = true|false, u, by }.
+-- Percentages are out of all counted raids, per player (Att.Rates).
+-- Promotions, the reserve bonus and every percentage use Att.Credit.
+--
 -- Pure parts (tested): NewRecord, AddSnapshot, NewCheck, AddCheck, Rows,
--- Totals, BenchOf, ValidRecord, Merge.
+-- Totals, Credit, Rates, StartSeen, NotCounted, BenchOf, ValidRecord, Merge.
 local _, SK = ...
 
 local Att = SK:NewModule("Attendance")
@@ -73,7 +83,8 @@ Att.RESULT_NAME = { full = "On time, whole raid", late = "Late / not the whole r
 	declined = "Said can't come" }
 -- v0.14.0 records (online at the start).
 Att.RESULT_NAME2 = { full = "On time (online at the start)", late = "Late (online within 15 minutes)",
-	missed = "No-show (signed up, not online)", maybe = "Tentative, not online", declined = "Said can't come" }
+	missed = "No-show (signed up, not online)", maybe = "Tentative", declined = "Said can't come" }
+Att.OTHER_CHAR = "In the raid on a different character than they signed up with"
 Att.RESULT_SHORT2 = { full = "On time", late = "Late", missed = "No-show", maybe = "Tentative", declined = "Can't come" }
 local RESULT_ORDER = { full = 1, late = 2, missed = 3, maybe = 4, declined = 5 }
 Att.MAX_PUGS = 40       -- v0.18.46: pug names kept in one record
@@ -165,11 +176,18 @@ end
 function Att.AddCheck(rec, t, online, names, signups, places, group)
 	signups = Att.Counted(signups)
 	local first = rec.snaps == 0
-	local mark = (first or t <= rec.at + Att.ON_TIME) and "s" or "l"
+	local startBy = rec.at + Att.ON_TIME
+	local mark = (first or t <= startBy) and "s" or "l"
 	rec.began = math.min(rec.began or t, t)
 	for guid, su in pairs(signups or {}) do
-		rec.signed[guid] = su.s
-		rec.w[guid] = su.s ~= "y" and su.w or nil
+		-- v0.19.0: the answer they had at the start. Signing up later doesn't
+		-- count; changing away from Signed up later doesn't either.
+		local signedAt = SK.RaidBoard.SignedAt(su)
+		if (rec.signed[guid] == nil or t <= startBy) and not (signedAt and signedAt > startBy) then
+			local changedAfter = su.w ~= nil and su.w > startBy
+			rec.signed[guid] = changedAfter and "y" or su.s
+			rec.w[guid] = su.s ~= "y" and not changedAfter and su.w or nil
+		end
 		local p = rec.people[guid] or {}
 		rec.people[guid] = p
 		local n = names and names[guid]
@@ -184,7 +202,6 @@ function Att.AddCheck(rec, t, online, names, signups, places, group)
 		rec.gs, rec.pn = rec.gs or {}, rec.pn or {}
 		for guid in pairs(group.guild or {}) do
 			if not rec.gs[guid] then rec.gs[guid] = mark end
-			if rec.signed[guid] and not rec.o[guid] then rec.o[guid] = mark end
 			if not rec.people[guid] then
 				local n = names and names[guid]
 				rec.people[guid] = { name = n and n.name, class = n and n.class }
@@ -242,17 +259,57 @@ function Att.ReadGroup(raidMembers, members, signups, groupOf, resolve)
 	return group
 end
 
+-- v0.19.0: officers marked this raid as not counting. Pure.
+function Att.NotCounted(rec)
+	return type(rec.nc) == "table" and rec.nc.v == true
+end
+
+-- v0.19.0: did a game look at the guild roster at the start (not only
+-- after it, by an officer who logged in later)? Pure.
+function Att.StartSeen(rec)
+	return (rec.began or math.huge) <= rec.at + Att.ON_TIME
+end
+
+-- v0.19.0: who gets attendance credit for this raid, { [guid] = true }
+-- (the character that signed up). Pure.
+function Att.Credit(rec)
+	local out = {}
+	if Att.NotCounted(rec) then return out end
+	if rec.v == 2 then
+		for guid, signed in pairs(rec.signed) do
+			if rec.o[guid] == "s" and (signed == "y" or (signed == "t" and rec.gs ~= nil and rec.gs[guid] ~= nil)) then
+				out[guid] = true
+			end
+		end
+		return out
+	end
+	-- v0.8.0 group records: in the group at the start, or signed up and
+	-- online outside it for most of the raid (the automatic Bench).
+	local benchNeed = math.min(Att.BENCH_MIN, rec.total / 2)
+	for guid, p in pairs(rec.people) do
+		local signed = rec.signed[guid]
+		local there = p.first ~= nil and p.first <= rec.at + Att.ON_TIME
+		local bench = signed == "y" and rec.total > 0 and p.bnS > 0 and p.bnS >= benchNeed
+		if (signed == "y" or signed == "t") and (there or bench) then out[guid] = true end
+	end
+	return out
+end
+
 local function rows2(rec)
 	local rows = {}
+	local credit = Att.Credit(rec)
 	local gs = rec.gs or {}
 	local hasGroup = next(gs) ~= nil
 	for guid, signed in pairs(rec.signed) do
 		local p = rec.people[guid] or {}
 		local o = rec.o[guid]
 		local g = gs[guid]
-		if g and (not o or (o == "l" and g == "s")) then o = g end
-		local result = o == "s" and "full" or o == "l" and "late" or (signed == "y" and "missed")
-			or (signed == "t" and "maybe") or "declined"
+		-- v0.19.0: Can't come stays Can't come, and Tentative only came if
+		-- they were in the raid group, online or not.
+		local result
+		if signed == "n" then result = "declined"
+		elseif signed == "t" and not (o and g) then result = "maybe"
+		else result = o == "s" and "full" or o == "l" and "late" or "missed" end
 		local auto = o ~= nil and rec.pb[guid] == true
 		local bench = auto
 		local set = Att.BenchOf(rec, guid)
@@ -261,7 +318,8 @@ local function rows2(rec)
 		rows[#rows + 1] = { guid = guid, name = p.name or "?", class = p.class, signed = signed,
 			signedName = SIGNED_NAME[signed] or "No", result = result, resultName = Att.RESULT_NAME2[result],
 			bench = bench and true or false, benchAuto = auto, inS = 0, bnS = 0, changed = w,
-			changedLate = w ~= nil and rec.at - w < Att.CHANGED_LATE, v = 2 }
+			changedLate = w ~= nil and rec.at - w < Att.CHANGED_LATE, v = 2, credit = credit[guid] == true,
+			online = o ~= nil, otherChar = (g ~= nil and o == nil and signed ~= "n") or nil }
 		if hasGroup then rows[#rows].inGroup = g ~= nil end
 	end
 	-- v0.18.46: in the raid group without a sign-up: they came.
@@ -271,7 +329,7 @@ local function rows2(rec)
 			local result = g == "s" and "full" or "late"
 			rows[#rows + 1] = { guid = guid, name = p.name or "?", class = p.class, signedName = "No",
 				result = result, resultName = Att.RESULT_NAME2[result], bench = false, benchAuto = false,
-				inS = 0, bnS = 0, v = 2, inGroup = true, noSignup = true }
+				inS = 0, bnS = 0, v = 2, inGroup = true, noSignup = true, credit = false, online = true }
 		end
 	end
 	table.sort(rows, function(a, b)
@@ -286,6 +344,7 @@ end
 function Att.Rows(rec)
 	if rec.v == 2 then return rows2(rec) end
 	local rows = {}
+	local credit = Att.Credit(rec)
 	local benchNeed = math.min(Att.BENCH_MIN, rec.total / 2)
 	for guid, p in pairs(rec.people) do
 		local signed = rec.signed[guid]
@@ -307,7 +366,7 @@ function Att.Rows(rec)
 			rows[#rows + 1] = { guid = guid, name = p.name or "?", class = p.class, signed = signed,
 				signedName = SIGNED_NAME[signed] or "No", result = result, resultName = Att.RESULT_NAME[result],
 				bench = bench and true or false, benchAuto = auto and true or false, inS = p.inS, bnS = p.bnS,
-				first = p.first }
+				first = p.first, credit = credit[guid] == true }
 		end
 	end
 	table.sort(rows, function(a, b)
@@ -336,10 +395,11 @@ function Att.GroupCounts(rec, rows)
 	local c = { has = rec.v == 2 and rec.gs ~= nil and next(rec.gs) ~= nil, guild = 0, pugs = 0, online = 0,
 		notIn = 0, noSignup = 0, pugNames = {} }
 	for _, r in ipairs(rows) do
-		if (r.result == "full" or r.result == "late") and not r.noSignup then c.online = c.online + 1 end
+		if (r.online or (r.v ~= 2 and (r.result == "full" or r.result == "late"))) and r.signed ~= "n"
+			and not r.noSignup then c.online = c.online + 1 end
 		if r.inGroup then c.guild = c.guild + 1 end
 		if r.noSignup then c.noSignup = c.noSignup + 1 end
-		if r.inGroup == false and (r.result == "full" or r.result == "late") then c.notIn = c.notIn + 1 end
+		if r.inGroup == false and r.online and r.signed ~= "n" then c.notIn = c.notIn + 1 end
 	end
 	for name in pairs(rec.pn or {}) do c.pugNames[#c.pugNames + 1] = name end
 	table.sort(c.pugNames)
@@ -359,31 +419,59 @@ function Att.Sorted(store, since)
 	return out
 end
 
+-- v0.19.0: attendance per player. records = a list; players = { [main] =
+-- { guid, ... } } (their characters). Out of every counted raid in the
+-- list, signed up or not; a raid counts once per player. Returns { [main] =
+-- { attended, raids, pct (nil without raids) } }. Pure.
+function Att.Rates(records, players)
+	local sets = {}
+	for _, rec in ipairs(records) do
+		if not Att.NotCounted(rec) then sets[#sets + 1] = Att.Credit(rec) end
+	end
+	local out = {}
+	for main, chars in pairs(players or {}) do
+		local n = 0
+		for _, set in ipairs(sets) do
+			for _, g in ipairs(chars) do
+				if set[g] then n = n + 1; break end
+			end
+		end
+		out[main] = { attended = n, raids = #sets, pct = #sets > 0 and math.floor(n / #sets * 100 + 0.5) or nil }
+	end
+	return out
+end
+
 -- Per person over the given records: { guid, name, class, raids, full, late,
 -- missed, bench, declined }. "raids" counts every raid they're listed in.
+-- v0.19.0: pct = credit out of all `counted` raids in the list (it left out
+-- raids they didn't sign up for); raids that don't count are left out, and
+-- so is coming without a sign-up.
 function Att.Totals(records)
-	local by = {}
+	local by, counted = {}, 0
 	for _, rec in ipairs(records) do
-		for _, r in ipairs(Att.Rows(rec)) do
+		local skip = Att.NotCounted(rec)
+		if not skip then counted = counted + 1 end
+		for _, r in ipairs(skip and {} or Att.Rows(rec)) do if not r.noSignup then
 			local t = by[r.guid]
 			if not t then
 				t = { guid = r.guid, name = r.name, class = r.class, raids = 0, full = 0, late = 0, missed = 0,
-					bench = 0, declined = 0, maybe = 0, changed = 0, changedLate = 0, signedUp = 0 }
+					bench = 0, declined = 0, maybe = 0, changed = 0, changedLate = 0, signedUp = 0, credit = 0 }
 				by[r.guid] = t
 			end
 			t.raids = t.raids + 1
 			t[r.result] = t[r.result] + 1
+			if r.credit then t.credit = t.credit + 1 end
 			if r.bench then t.bench = t.bench + 1 end
 			-- v0.14.0: signed up at some point (now, or before a change).
 			if r.signed == "y" or r.changed then t.signedUp = t.signedUp + 1 end
 			if r.changed then t.changed = t.changed + 1 end
 			if r.changedLate then t.changedLate = t.changedLate + 1 end
-		end
+		end end
 	end
 	local out = {}
 	for _, t in pairs(by) do
-		local asked = t.full + t.late + t.missed
-		t.pct = asked > 0 and math.floor((t.full + t.late) / asked * 100 + 0.5) or nil
+		t.counted = counted
+		t.pct = math.floor(t.credit / counted * 100 + 0.5)
 		out[#out + 1] = t
 	end
 	table.sort(out, function(a, b) return a.name:lower() < b.name:lower() end)
@@ -398,6 +486,13 @@ local function finite(v) return type(v) == "number" and v == v and v ~= math.hug
 local function str(v, max) return type(v) == "string" and #v > 0 and #v <= max end
 local function optFinite(v) return v == nil or (finite(v) and v >= 0) end
 local SIGNED = { y = true, t = true, n = true }
+
+-- v0.19.0: the "doesn't count" mark (optional).
+local function validNC(nc)
+	return nc == nil or (type(nc) == "table" and type(nc.v) == "boolean" and finite(nc.u) and nc.u >= 0
+		and (nc.by == nil or str(nc.by, 64)))
+end
+local function copyNC(nc) return nc and { v = nc.v, u = nc.u, by = nc.by } or nil end
 
 -- Is a received record well formed? Everything received is untrusted.
 local function validV2(r, now)
@@ -446,6 +541,7 @@ end
 
 function Att.ValidRecord(r, now)
 	if type(r) ~= "table" then return false, "not a table" end
+	if not validNC(r.nc) then return false, "bad count mark" end
 	if r.v == 2 then return validV2(r, now) end
 	if r.v ~= nil then return false, "unknown kind" end
 	if not str(r.id, 80) or not str(r.by, 64) or not SK.RaidBoard.Raid(r.raid) then return false, "bad id" end
@@ -483,7 +579,8 @@ end
 function Att.Copy(r)
 	if r.v == 2 then
 		local out = { v = 2, id = r.id, by = r.by, raid = r.raid, rs = r.rs, at = r.at, began = r.began, last = r.last,
-			ended = r.ended, snaps = r.snaps, u = r.u, people = {}, signed = {}, o = {}, w = {}, pb = {}, bench = {} }
+			ended = r.ended, snaps = r.snaps, u = r.u, people = {}, signed = {}, o = {}, w = {}, pb = {}, bench = {},
+			nc = copyNC(r.nc) }
 		for guid, p in pairs(r.people) do out.people[guid] = { name = p.name, class = p.class } end
 		for _, k in ipairs({ "signed", "o", "w", "pb" }) do
 			for guid, v in pairs(r[k]) do out[k][guid] = v end
@@ -500,7 +597,7 @@ function Att.Copy(r)
 		return out
 	end
 	local out = { id = r.id, by = r.by, raid = r.raid, at = r.at, began = r.began, last = r.last, ended = r.ended,
-		total = r.total, snaps = r.snaps, u = r.u, people = {}, signed = {}, bench = {} }
+		total = r.total, snaps = r.snaps, u = r.u, people = {}, signed = {}, bench = {}, nc = copyNC(r.nc) }
 	for guid, p in pairs(r.people) do
 		out.people[guid] = { name = p.name, class = p.class, inS = p.inS, bnS = p.bnS, first = p.first, last = p.last }
 	end
@@ -518,13 +615,22 @@ end
 -- Returns the record to store (or nil to keep ours unchanged), changed.
 local function merge2(have, inc)
 	local changed = false
+	-- v0.19.0: only a game that saw the start can say "online at the start".
+	-- One that logged in later marks everyone online by then "s": next to a
+	-- copy that saw it, that means late, and its sign-ups don't count.
+	local haveSeen, incSeen = Att.StartSeen(have), Att.StartSeen(inc)
+	if incSeen and not haveSeen then
+		for guid, v in pairs(have.o) do if v == "s" then have.o[guid] = "l" end end
+		changed = true
+	end
 	-- Online at the start beats late beats not seen, from either copy.
 	for guid, v in pairs(inc.o) do
+		if haveSeen and not incSeen then v = "l" end
 		local mine = have.o[guid]
 		if inc.signed[guid] and (not mine or (mine == "l" and v == "s")) then have.o[guid] = v; changed = true end
 	end
-	-- The copy changed last knows the final sign-ups.
-	if inc.u > have.u then
+	-- The copy that saw the start knows the sign-ups; else the newest one.
+	if (haveSeen == incSeen and inc.u > have.u) or (incSeen and not haveSeen) then
 		for _, k in ipairs({ "signed", "w", "pb" }) do
 			have[k] = {}
 			for guid, v in pairs(inc[k]) do have[k][guid] = v end
@@ -562,8 +668,11 @@ function Att.Merge(have, inc, recording)
 	end
 	local changed = false
 	local out = have
+	local nc = have.nc
+	if inc.nc and (not nc or inc.nc.u > nc.u) then nc, changed = copyNC(inc.nc), true end
+	local marked = changed
 	if have.v == 2 then
-		changed = merge2(have, inc)
+		changed = merge2(have, inc) or marked
 		recording = true -- the body was merged above
 	end
 	if not recording and (inc.snaps > have.snaps or (inc.snaps == have.snaps and inc.ended and not have.ended)) then
@@ -571,6 +680,7 @@ function Att.Merge(have, inc, recording)
 		for guid, b in pairs(have.bench or {}) do out.bench[guid] = type(b) == "boolean" and { v = b, u = 0 } or b end
 		changed = true
 	end
+	out.nc = nc
 	for guid, b in pairs(inc.bench) do
 		local mine = out.bench[guid]
 		local mineU = type(mine) == "table" and mine.u or (mine ~= nil and 0 or -1)
@@ -636,6 +746,7 @@ function Att:Check(ev, now)
 		rec = Att.NewCheck(ev, Compat.PlayerGUID(), now)
 		store[ev.id] = rec
 		trim(store)
+		Compat.RequestRoster() -- v0.19.0: a fresh list for the next check, still "at the start"
 	end
 	local online, names = {}, {}
 	for guid, m in pairs(guild.members or {}) do
@@ -658,7 +769,8 @@ function Att:Close(rec, at)
 	rec.ended = at
 	rec.u = math.max(rec.u or 0, at)
 	if Att.checking == rec then Att.checking = nil end
-	local s = Att.Summary(Att.Rows(rec))
+	local rows = Att.Rows(rec)
+	local s = Att.Summary(rows)
 	SK:Print("Attendance for %s: %d on time, %d late, %d no-show%s. Raids > Attendance shows it.",
 		SK.RaidBoard.EventName(rec), s.full, s.late, s.missed, s.missed == 1 and "" or "s")
 	if SK.AttendanceSync then SK.AttendanceSync:Share(rec.id) end
@@ -683,6 +795,21 @@ function Att:Tick(now)
 			self:Close(rec, ev.at + Att.LATE_FOR)
 		end
 	end
+end
+
+-- v0.19.0: officers say whether a recorded raid counts (called off, a
+-- test, a voluntary night), shared with the others. Returns true or nil, why.
+function Att:SetCounts(id, counts)
+	local store = self:Store()
+	local rec = store and store[id]
+	if not rec then return nil, "unknown raid" end
+	if not Att.Enabled() then return nil, "only officers and raid leaders can change attendance" end
+	local now = Compat.Now()
+	rec.nc = { v = not counts, u = math.max(now, rec.nc and rec.nc.u + 1 or 0), by = Compat.PlayerGUID() }
+	rec.u = math.max(rec.u or 0, now)
+	if SK.AttendanceSync then SK.AttendanceSync:Share(id) end
+	SK:Fire("ATTENDANCE_UPDATED")
+	return true
 end
 
 -- A bench tick an officer changed by hand (shared with the others).
