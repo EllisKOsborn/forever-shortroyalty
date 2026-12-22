@@ -201,7 +201,8 @@ describe("v0.18.37 moving from the Raids page", function()
 		assert.is_nil(RT.moving)
 		assert.equal("upcoming", SK.DB.settings.raidsView)
 		assert.equal(e.id, RT.selected)
-		assert.truthy(RT.sub:GetText():find("moved from Thu 3 Dec", 1, true))
+		-- v0.19.0: on its own line when the line above is full.
+		assert.truthy((RT.sub:GetText() .. (RT.movedText:IsShown() and RT.movedText:GetText() or "")):find("oved from Thu 3 Dec", 1, true))
 		-- Don't move leaves it be
 		RT:StartMove(list[2].id, true)
 		assert.is_true(RT.moving.series)

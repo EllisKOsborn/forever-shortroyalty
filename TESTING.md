@@ -990,6 +990,14 @@ addon read.
      and other officers see the same.
 237. [ ] As a member (or with `/sr officer` off): the list has no numbers and
      looks as before.
+238. [ ] Raids page as an officer, at Normal, Wide and Extra wide: the line
+     under the raid's title reads in full (date, Mandatory or Voluntary,
+     "made by" and the whole name). The **Officers** chips sit just above
+     the role menu, touch nothing, and clicking one still changes the raid.
+239. [ ] A raid that was **moved**, at Normal, as an officer and as a member:
+     "Moved from …" reads in full, on its own line under the date if there's
+     no room, clear of **Your answer** and the chips. Send a screenshot if
+     the lines look squeezed.
 
 ## v0.18.45 Attendance totals add up
 

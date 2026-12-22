@@ -476,6 +476,10 @@ end
 -- (v0.18.0: sentence case, like every label).
 RT.SIGN_LABEL_H = 18
 RT.SIGN_Y = 44 + SP.xs + RT.SIGN_LABEL_H
+-- v0.19.0 (owner: no text may ever be cut off): the officers' instance
+-- chips sit on the "Your answer" row, just above the buttons, so the line
+-- under the title has the whole width.
+RT.CHIPS_Y = RT.SIGN_Y - SP.xs - (S.controlSmall + 2)
 -- v0.18.0: where the line-up starts: your answer, your line, the figures,
 -- one line of what else matters (two at most).
 RT.INVITE_H = S.controlSmall + SP.xs -- v0.19.0: the "Missing" line above the officers' list
@@ -524,6 +528,11 @@ function RT:Build(page)
 	self.sub:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", 0, -SP.xs)
 	self.sub:SetJustifyH("LEFT")
 	self.sub:SetWordWrap(false)
+	self.sub:SetWidth(RT.RIGHT_W)
+	-- v0.19.0: "Moved from …" on a line of its own when the line above is full.
+	self.movedText = Theme.Text(d, "small", "spark")
+	self.movedText:SetPoint("TOPLEFT", self.sub, "BOTTOMLEFT", 0, 0)
+	self.movedText:SetWordWrap(false)
 	self.options = W.OptionsButton(d, function() return RT:DetailOptions() end, "Copy the line-up, cancel the raid")
 	self.options:SetPoint("TOPRIGHT", 0, 0)
 	self.title:SetPoint("RIGHT", self.options, "LEFT", -SP.s, 0)
@@ -549,7 +558,7 @@ function RT:Build(page)
 		c.value = r.key
 		c.tooltip = r.dungeon and ("Officers: make this a " .. r.name .. " dungeon group (no attendance, no reserves).")
 			or ("Officers: is this night " .. r.name .. "? Pick one or more; none = to be decided.")
-		if kprev then c:SetPoint("RIGHT", kprev, "LEFT", -SP.xxs, 0) else c:SetPoint("TOPRIGHT", 0, -(S.control + SP.xxs)) end
+		if kprev then c:SetPoint("RIGHT", kprev, "LEFT", -SP.xxs, 0) else c:SetPoint("TOPRIGHT", 0, -RT.CHIPS_Y) end
 		self.keyChips[#self.keyChips + 1] = c
 		kprev = c
 	end
@@ -1101,8 +1110,8 @@ function RT.DoImport(id, text)
 end
 
 -- v0.18.21: "Mandatory" / "Voluntary", for the raid's line under its
--- title (short: the officers' instance chips share that line; the answer
--- line says "come if you want"). Pure apart from Theme.
+-- title (short: the answer line says "come if you want"). Pure apart
+-- from Theme.
 function RT.KindText(ev)
 	-- v0.18.23: and "SR off" when soft reserves are off for the raid.
 	local off = Board.ReservesOff(ev) and ("  ·  " .. Theme.Paint("dim", "SR off")) or ""
@@ -1342,6 +1351,7 @@ function RT:RefreshUpcoming(board, now, me)
 	self.lineup = officer and self.lineupInvite or self.lineupPlain
 	self.lineupPlain:SetShown(shown and not officer)
 	for _, f in ipairs({ self.lineupInvite, self.inviteText, self.inviteHover }) do f:SetShown(shown and officer) end
+	self.movedText:SetShown(false)
 	self.inviteBtn:SetShown(false)
 	for _, c in ipairs(self.keyChips) do c:SetShown(shown and officer) end
 	self.officerLabel:SetShown(shown and officer)
@@ -1359,20 +1369,22 @@ function RT:RefreshUpcoming(board, now, me)
 	local on = {}
 	for _, k in ipairs(keys) do on[k] = true end
 	for _, c in ipairs(self.keyChips) do c:SetActive(on[c.value] == true) end
-	-- v0.16.2: the line stops before the officers' instance chips (a long
-	-- name ran under them).
-	self.sub:ClearAllPoints()
-	self.sub:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", 0, -SP.xs)
-	if officer then
-		self.sub:SetPoint("RIGHT", self.officerLabel, "LEFT", -SP.s, 0)
-	else
-		self.sub:SetPoint("RIGHT", self.detail, "RIGHT", 0, 0)
-	end
 	-- v0.18.21: mandatory or voluntary, for everyone to see.
 	-- v0.18.37: "moved from …" so nobody misses a moved raid.
+	-- v0.19.0: on its own line when they don't all fit on one.
 	local moved = Board.MovedText(ev)
-	self.sub:SetText(Board.When(ev.at) .. (moved and Theme.Paint("spark", "  ·  " .. moved) or "") .. "  ·  " .. RT.KindText(ev) ..
-		(creator and ("  ·  made by " .. Theme.ClassText(creator.name, creator.class)) or ""))
+	local rest = "  ·  " .. RT.KindText(ev) ..
+		(creator and ("  ·  made by " .. Theme.ClassText(creator.name, creator.class)) or "")
+	self.sub:SetText(Board.When(ev.at) .. (moved and Theme.Paint("spark", "  ·  " .. moved) or "") .. rest)
+	local two = moved ~= nil and W.TextWidth(self.sub) > RT.RIGHT_W
+	-- Two lines start right under the title, so they end above "Your answer".
+	self.sub:ClearAllPoints()
+	self.sub:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", 0, two and 0 or -SP.xs)
+	if two then
+		self.sub:SetText(Board.When(ev.at) .. rest)
+		self.movedText:SetText((moved:gsub("^m", "M")))
+		self.movedText:SetShown(true)
+	end
 	local mine = Board.SignupOf(board, ev.id, me)
 	for _, b in ipairs(self.signButtons) do
 		b.active = mine ~= nil and mine.s == b.status

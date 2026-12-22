@@ -40,6 +40,11 @@ everyone's game counts the same way.
 - **New Barrow Deeps raids start with two groups of ten.** Change it with the
   Runs button on Groups.
 - The counts and the hint on the Groups page are no longer cut off.
+- **A raid's date line reads in full for officers**: date, Mandatory or
+  Voluntary and who made it used to stop at "Mandator…". The Officers chips
+  (Barrow, Hyjal, Onyxia, UBRS) moved down a little, beside "Your answer".
+  For a moved raid, "Moved from …" gets a line of its own when there's no
+  room, for members too.
 - **New: Doesn't count.** Officers can take a raid that was called off, or a
   test, out of everyone's attendance.
 - **The reserve bonus follows attendance.** Everyone with a reserve who has

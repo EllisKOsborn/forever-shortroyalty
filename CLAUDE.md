@@ -104,7 +104,18 @@ bridged to the addon only by copy and paste.
   `RT.InviteText/InviteTip/InviteKey`; Groups `grpReset`, `RT.FillText`,
   counts on their own line. Tests `tests/v0190_invite_order_spec.lua`;
   pictures raids-invite (new), raids-signed, raids-groups*. TESTING
-  232–237. **Next:** release v0.19.0 when the owner says so.
+  232–237.
+  **Raid header (same version; owner: "no text may ever be cut off"):** the
+  officers' `keyChips` + `officerLabel` moved from the date line to the
+  "Your answer" row (`RT.CHIPS_Y` = `SIGN_Y` - xs - chip height; buttons
+  still at `SIGN_Y` 66), so `RT.sub` has all of `RT.RIGHT_W`. A moved raid
+  (up to 592 px, Normal has 454) puts "Moved from …" in `RT.movedText` below
+  it when `W.TextWidth` says one line is too short (then no gap under the
+  title). Don't anchor texts TOPLEFT + RIGHT here: it pins the height. Test
+  stub remembers anchors (`f.anchors`); `tests/v0190_raid_header_spec.lua`
+  works out rectangles and checks cut and overlap at all three widths.
+  Preview `moved=1`. TESTING 238–239.
+  **Next:** release v0.19.0 when the owner says so.
 - **22 Dec, Loot lists job (tools only, no addon change, no version):**
   the 19 Dec and 22 Dec scheduled runs failed on one bad answer from a
   site (warcraft.wiki.gg 504, wago.tools timeout). `tools/loot.js` `curl`

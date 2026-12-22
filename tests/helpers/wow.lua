@@ -48,6 +48,11 @@ function W.reset()
 		function f:SetShown(v) if v then self:Show() else self:Hide() end end
 		function f:IsShown() return self.shown end
 		function f:GetPoint() return "CENTER", nil, "CENTER", 0, 0 end
+		-- v0.19.0: anchors are remembered (f.anchors), so tests can work out
+		-- where things are (tests/v0190_raid_header_spec.lua).
+		f.anchors = {}
+		function f:SetPoint(...) self.anchors[#self.anchors + 1] = { ... } end
+		function f:ClearAllPoints() self.anchors = {} end
 		function f:GetMinMaxValues() return 0, 0 end
 		function f:GetFont() return "Fonts\\FRIZQT__.TTF", 12 end
 		function f:GetText() return self.text or "" end
