@@ -86,7 +86,8 @@ describe("v0.18.14 the guild's picking order", function()
 	before_each(function()
 		SK, W = setup()
 		B = SK.RaidBoard
-		e = B:Create("barrow", W.now + 86400)
+		e = B:Create("barrow", W.now + 5 * 86400) -- v0.19.0: rank counts for sign-ups 72 hours ahead
+		e.ru = nil -- one group (v0.19.0 starts Barrow Deeps with two)
 		local now = W.now
 		-- The Member signed up first, the Raiders last.
 		B:Get().signups[e.id] = {
@@ -127,22 +128,23 @@ describe("v0.18.14 the guild's picking order", function()
 	it("Auto-fill takes Raiders first, then the earliest sign-up", function()
 		local RG = SK.RaidGroups
 		local rows = B.LineUp(B:Get(), e, B.Ctx())
-		local L = { count = 1, groups = { {} }, unplaced = {}, bench = {}, available = rows }
-		-- One group of 5, and the officer took 3 spots already: room for two.
-		L.groups[1] = { { role = "TANK" }, { role = "HEALER" }, { role = "DPS" } }
-		local moves = RG.AutoFill(L, "barrow", {}, {})
+		local L = { count = 2, groups = { {}, {} }, unplaced = {}, bench = {}, available = rows }
+		-- The officer took 8 of the 10 spots already: room for two DPS.
+		local roles = { "TANK", "TANK", "HEALER", "HEALER", "DPS", "DPS", "DPS", "DPS" }
+		for i, role in ipairs(roles) do table.insert(L.groups[i > 4 and 2 or 1], { guid = "s" .. i, role = role }) end
+		local moves = RG.AutoFill(L, "barrow", e.at, {})
 		local benched, placed = {}, {}
 		for _, m in ipairs(moves) do
 			if m.kind == "bench" then benched[m.guid] = true else placed[m.guid] = true end
 		end
 		assert.is_true(placed[RAIDER] and placed[RAIDER2])
 		assert.is_true(benched[TRIAL] and benched[MEMBER])
-		-- two Trial Raiders' worth of room: the Trial Raider beats the Member who signed up first
-		L.groups[1] = { { role = "TANK" }, { role = "HEALER" } }
+		-- room for three: the Trial Raider beats the Member who signed up first
+		table.remove(L.groups[2])
 		local rows2 = B.LineUp(B:Get(), e, B.Ctx())
 		L.available = rows2
 		benched = {}
-		for _, m in ipairs(RG.AutoFill(L, "barrow", {}, {})) do if m.kind == "bench" then benched[m.guid] = true end end
+		for _, m in ipairs(RG.AutoFill(L, "barrow", e.at, {})) do if m.kind == "bench" then benched[m.guid] = true end end
 		assert.is_nil(benched[TRIAL])
 		assert.is_true(benched[MEMBER])
 	end)

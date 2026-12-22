@@ -25,6 +25,21 @@ everyone's game counts the same way.
   who to promote or demote, after login or after a raid. Each change shows
   once.
 - **Guild Bank counts as an officer rank**, with the same tools as the others.
+- **New: invite order.** Officers see a raid's sign-ups numbered in the order
+  to invite them: what the raid needs first (tanks, healers, one of each
+  class, main spec first), then guild rank for sign-ups at least 72 hours
+  before the start, then who signed up first. It says what's missing and
+  where the raid is full; hover a name for why. Sort as you like, and
+  **Invite order** brings it back. Members keep the plain list.
+- **Auto-fill uses the invite order**, with the officers' numbers: 2 tanks, 2
+  healers and 6 DPS for ten players, 2 / 4 / 14 for twenty. It benches people
+  only when the raid is full. Mark who can tank as DPS *Main*, Tank *Backup*
+  in the roster planner.
+- **New: Reset order** on the Groups page undoes moves made by hand and fills
+  the groups in invite order again. It asks first.
+- **New Barrow Deeps raids start with two groups of ten.** Change it with the
+  Runs button on Groups.
+- The counts and the hint on the Groups page are no longer cut off.
 - **New: Doesn't count.** Officers can take a raid that was called off, or a
   test, out of everyone's attendance.
 - **The reserve bonus follows attendance.** Everyone with a reserve who has

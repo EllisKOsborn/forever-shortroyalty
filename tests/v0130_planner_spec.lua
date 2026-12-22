@@ -384,23 +384,22 @@ describe("v0.13.0 taller window", function()
 end)
 
 describe("v0.13.0 Auto-fill uses the roster planner", function()
-	it("puts Raiders and officer-set mains ahead", function()
+	it("puts players whose main spec it is ahead of those who mainly do something else", function()
 		local SK = setup()
 		local RG = SK.RaidGroups
 		local function r(guid, name, role) return { guid = guid, name = name, role = role, status = "y" } end
 		local L = { count = 2, groups = { {}, {} }, unplaced = {}, bench = {},
 			available = { r("g1", "Aa", "TANK"), r("g2", "Bb", "TANK"), r("g3", "Cc", "TANK") } }
-		-- Only two tank spots (10-man target): Cc is the main tank, Aa a Backup raider.
-		local plan = { g3 = { status = "r", tiers = { TANK = "m" } }, g1 = { status = "b", tiers = { TANK = "m" } } }
-		local moves = RG.AutoFill(L, "barrow", {}, plan)
-		local benched = {}
-		for _, m in ipairs(moves) do if m.kind == "bench" then benched[m.guid] = true end end
-		assert.is_nil(benched.g3)
-		-- v0.18.14 (the guild's rule: composition, then rank, then sign-up
-		-- date): an officer-set main tank beats an unsorted one even when the
-		-- planner calls them a Backup; Raider / Backup only breaks ties.
-		assert.is_nil(benched.g1)
-		assert.is_true(benched.g2)
+		-- Only two tank spots: Bb and Cc are main tanks, Aa mainly heals.
+		local plan = { g3 = { tiers = { TANK = "m" } }, g1 = { tiers = { HEALER = "m", TANK = "b" } } }
+		local moves, out = RG.AutoFill(L, "barrow", 0, plan)
+		local placed = {}
+		for _, m in ipairs(moves) do if m.kind == "group" then placed[m.guid] = true end end
+		assert.is_true(placed.g3)
+		-- v0.19.0 (the officers' document): no mark in the planner = the role
+		-- they signed up as is their main spec; the raid still needs a healer.
+		assert.is_true(placed.g2)
+		assert.equal("HEALER", out.spots.g1)
 	end)
 end)
 

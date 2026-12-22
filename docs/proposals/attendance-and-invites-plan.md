@@ -2,8 +2,8 @@
 
 Source: the officers' Google Doc "Guild-Addon(1)", read 22 Dec 2026.
 Checked against v0.18.49. **Status: the owner answered the questions
-on 22 Dec; steps 1 and 2 are built on the working branch (v0.19.0, not
-released), step 3 is not.**
+on 22 Dec; all three steps are built on the working branch (v0.19.0, not
+released).**
 
 ## The goal
 
@@ -193,6 +193,12 @@ raid is full:
 - The list itself isn't draggable; arranging by hand stays on Groups.
 - **Members keep today's list.** The order depends on the planner, which
   only officers can see, so a member's game would show a different order.
+
+**As built (v0.19.0):** the numbers sort everyone who fills a need by rank
+and time, then the DPS spots left, then who would wait. Where the raid is
+full there's a gold line. The Groups button is called **Reset order**. While
+the raid still has room, Auto-fill leaves people Available instead of
+benching them.
 
 ## Ways to build the order
 

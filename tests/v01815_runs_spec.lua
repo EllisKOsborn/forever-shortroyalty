@@ -27,6 +27,7 @@ describe("v0.18.15 runs", function()
 		SK, W = setup()
 		B, RG = SK.RaidBoard, SK.RaidGroups
 		e = B:Create("barrow", W.now + 3600)
+		e.ru = nil -- one group (v0.19.0 starts Barrow Deeps with two)
 		local all = { { CAT }, { BOB } }
 		for i = 1, 14 do all[#all + 1] = { R(i) } end
 		signUp(B, e.id, all, W.now)
@@ -123,7 +124,7 @@ describe("v0.18.15 runs", function()
 		RG:SetRuns(e.id, "barrow", 2)
 		local ev = B:Get().events[e.id]
 		local L = RG.Layout(B:Get(), ev, (B.LineUp(B:Get(), ev, B.Ctx())))
-		local moves = RG.AutoFill(L, "barrow", {}, {})
+		local moves = RG.AutoFill(L, "barrow", ev.at, {})
 		local roles = { {}, {} }
 		local roleOf = {}
 		for _, x in ipairs(list) do roleOf[x[1]] = x[2] end
@@ -136,8 +137,8 @@ describe("v0.18.15 runs", function()
 		end
 		for run = 1, 2 do
 			assert.equal(2, roles[run].TANK)
-			assert.equal(3, roles[run].HEALER)
-			assert.equal(5, roles[run].DPS)
+			assert.equal(2, roles[run].HEALER) -- v0.19.0: the officers' composition
+			assert.equal(6, roles[run].DPS)
 		end
 	end)
 end)
@@ -148,6 +149,7 @@ describe("v0.18.15 runs on the Groups page", function()
 		H.loadUI(SK)
 		local B, RG, RT = SK.RaidBoard, SK.RaidGroups, SK.RaidsTab
 		local e = B:Create("barrow", W.now + 3600)
+		e.ru = nil -- one group (v0.19.0 starts Barrow Deeps with two)
 		signUp(B, e.id, { { W.player.guid }, { CAT }, { BOB } }, W.now)
 		SK.DB.officer[W.player.guid] = true
 		SK.DB.settings.raidsView = "groups"

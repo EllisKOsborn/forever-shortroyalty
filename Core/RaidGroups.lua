@@ -444,14 +444,13 @@ function RG:OnLogin()
 end
 
 ---------------------------------------------------------------------------
--- Auto-fill (v0.11.0): fill the empty spots from the sign-ups. Keeps what
--- officers already placed; skips players marked away and a second
--- character of the same player; signed up before tentative, then higher
--- attendance (officers' records), then item level. Aims for TARGETS tanks
--- and healers; healers one per group first, tanks in the first groups,
--- then melee, ranged and casters together. Whoever doesn't fit: Bench.
+-- Auto-fill (v0.11.0; since v0.19.0 it picks by Core/InviteOrder.lua, the
+-- officers' order): fill the empty spots from the sign-ups. Keeps what
+-- officers already placed. Healers one per group first, tanks in the first
+-- groups, then melee, ranged and casters together. With several runs, each
+-- gets its share of every spot and class. Raid full: the rest go on the
+-- Bench; while there's room they stay Available.
 ---------------------------------------------------------------------------
-RG.TARGETS = { [10] = { TANK = 2, HEALER = 3 }, [20] = { TANK = 2, HEALER = 5 }, [40] = { TANK = 4, HEALER = 10 } }
 local MELEE = { WARRIOR = true, ROGUE = true, PALADIN = true }
 local RANGED = { HUNTER = true }
 local HYBRID_MELEE = { Feral = true, ["Feral Combat"] = true, Enhancement = true }
@@ -464,147 +463,167 @@ function RG.DpsKind(r)
 	return "caster"
 end
 
--- L = Layout(…); pct = { [guid] = attendance % }.
--- Returns moves = { { guid, kind = "group", n } | { guid, kind = "bench" } }. Pure.
--- plan (v0.13.0, optional): { [guid] = { status = "r" | "b" | nil, tiers = { TANK = "m" | "b" } } }
--- from the roster planner: an officer-set main for the role they signed up
--- as before a backup (v0.18.14: Raiders before Backups only breaks ties).
-local PLAN_STATUS = { r = 1, b = 3, s = 4 } -- v0.14.0 Social after Backups
-local PLAN_TIER = { m = 1, b = 2 }
-function RG.AutoFill(L, raidKey, pct, plan)
-	local raid = SK.RaidBoard.Raid(raidKey)
+-- L = Layout(…); at = the raid's start; plan = { [guid] = { tiers = { TANK
+-- = "m" | "b" } } } from the roster planner.
+-- Returns moves = { { guid, kind = "group", n } | { guid, kind = "bench" } }
+-- and InviteOrder.Build's result. Pure.
+function RG.AutoFill(L, raidKey, at, plan)
+	local IO = SK.InviteOrder
 	local runs = L.runs or 1
 	local per = L.per or L.count
-	local size = raid and raid.size or per * RG.SIZE
-	local one = RG.TARGETS[size] or { TANK = math.max(1, math.floor(size / 10)), HEALER = math.ceil(size / 4) }
-	-- v0.18.15: each run needs its own tanks and healers.
-	local target = { TANK = one.TANK * runs, HEALER = one.HEALER * runs }
-	pct = pct or {}
-	-- What's already decided.
-	local filled, have = {}, { TANK = 0, HEALER = 0, DPS = 0 }
+	local needs = IO.Needs(raidKey, runs)
+	-- What officers already decided: In with a group, then In without one.
+	local filled, seeds, room = {}, {}, 0
 	for n = 1, L.count do
 		filled[n] = #L.groups[n]
-		for _, r in ipairs(L.groups[n]) do have[r.role or "DPS"] = (have[r.role or "DPS"] or 0) + 1 end
+		room = room + math.max(0, RG.SIZE - filled[n])
+		for _, r in ipairs(L.groups[n]) do seeds[#seeds + 1] = r end
 	end
-	local moves, free = {}, 0
-	for n = 1, L.count do free = free + (RG.SIZE - filled[n]) end
-	-- Candidates: In without a group first (officers chose them), then Available.
-	local pool = {}
-	local function consider(r, chosen)
-		if r.away or r.duplicateOf then return end -- away, or the same player's second character
-		r.chosen = chosen
-		pool[#pool + 1] = r
+	local moves, place, held = {}, {}, {}
+	for _, r in ipairs(L.unplaced) do held[#held + 1] = r end
+	table.sort(held, function(a, b) return IO.Before(a, b, at) end)
+	-- No room for one: still In (maybe in a group of the night's other raid).
+	for i = 1, math.min(room, #held) do seeds[#seeds + 1], place[#place + 1] = held[i], held[i] end
+	local out = IO.Build(L.available, needs, at, plan, seeds)
+	for _, r in ipairs(out.list) do
+		if r.invite.picked then place[#place + 1] = r
+		elseif out.full and r.invite.n then moves[#moves + 1] = { guid = r.guid, kind = "bench" } end
 	end
-	for _, r in ipairs(L.unplaced) do consider(r, true) end
-	for _, r in ipairs(L.available) do consider(r, false) end
-	plan = plan or {}
-	local function planRank(r)
-		local p = plan[r.guid]
-		if not p then return 2, 3 end
-		return PLAN_STATUS[p.status or ""] or 2, PLAN_TIER[(p.tiers or {})[r.role or "DPS"] or ""] or 3
+	-- Each run's spots and classes so far.
+	local have = {}
+	for k = 1, runs do have[k] = { spot = {}, class = {} } end
+	local function add(k, r)
+		local spot, c = out.spots[r.guid] or "DPS", r.class or ""
+		have[k].spot[spot] = (have[k].spot[spot] or 0) + 1
+		have[k].class[c] = (have[k].class[c] or 0) + 1
 	end
-	-- v0.18.14, the guild's roster rule: (1) composition = the role targets
-	-- below plus an officer-set main for the role before a backup; (2) guild
-	-- rank, Raider before Trial Raider before Member; (3) who signed up
-	-- first. The planner's Raider / Backup status and attendance only break
-	-- what's still tied.
-	table.sort(pool, function(a, b)
-		if a.chosen ~= b.chosen then return a.chosen end
-		if a.status ~= b.status then return a.status == "y" end
-		local sa, ta = planRank(a)
-		local sb, tb = planRank(b)
-		if ta ~= tb then return ta < tb end
-		local ka, kb = a.rankTier or 3, b.rankTier or 3
-		if ka ~= kb then return ka < kb end
-		local fa, fb = a.signedAt or math.huge, b.signedAt or math.huge
-		if fa ~= fb then return fa < fb end
-		if sa ~= sb then return sa < sb end
-		local pa, pb = pct[a.guid] or -1, pct[b.guid] or -1
-		if pa ~= pb then return pa > pb end
-		if (a.ilvl or 0) ~= (b.ilvl or 0) then return (a.ilvl or 0) > (b.ilvl or 0) end
-		return a.name:lower() < b.name:lower()
-	end)
-	-- Pick by role: chosen always; tanks and healers up to their targets; then DPS.
-	local picked, bench = {}, {}
-	local function take(r)
-		if free <= 0 then bench[#bench + 1] = r return end
-		picked[#picked + 1] = r
-		free = free - 1
-		local role = r.role or "DPS"
-		have[role] = (have[role] or 0) + 1
-	end
-	local rest = {}
-	for _, r in ipairs(pool) do if r.chosen then take(r) else rest[#rest + 1] = r end end
-	for _, role in ipairs({ "TANK", "HEALER" }) do
-		local left = {}
-		for _, r in ipairs(rest) do
-			if (r.role or "DPS") == role and have[role] < target[role] and free > 0 then take(r) else left[#left + 1] = r end
+	local heals = {}
+	for n = 1, L.count do
+		heals[n] = 0
+		for _, r in ipairs(L.groups[n]) do
+			add(RG.RunOf(n, per), r)
+			if out.spots[r.guid] == "HEALER" then heals[n] = heals[n] + 1 end
 		end
-		rest = left
 	end
-	for _, r in ipairs(rest) do
-		if (r.role or "DPS") ~= "TANK" and (r.role or "DPS") ~= "HEALER" then take(r) else bench[#bench + 1] = r end
+	-- The run that needs them most: a spot open there, then fewest of their
+	-- class, then fewest in that spot.
+	local function runFor(r)
+		local spot, c = out.spots[r.guid] or "DPS", r.class or ""
+		local best, bk
+		for k = 1, runs do
+			local open = false
+			for n = (k - 1) * per + 1, k * per do open = open or filled[n] < RG.SIZE end
+			if open then
+				local s = have[k].spot[spot] or 0
+				local over = needs and s >= needs.spots[spot] / runs and 1 or 0
+				local score = over * 10000 + (have[k].class[c] or 0) * 100 + s
+				if not best or score < best then best, bk = score, k end
+			end
+		end
+		return bk
 	end
-	-- Groups: healers round-robin, tanks from group 1, then DPS by kind.
-	-- v0.18.15: with several runs, each goes to the runs in turn (and the
-	-- healers to group 1 of every run before group 2).
-	local function firstOpen(from)
-		for n = from or 1, L.count do if filled[n] < RG.SIZE then return n end end
-		for n = 1, L.count do if filled[n] < RG.SIZE then return n end end
-	end
-	local function openInRun(k)
-		for n = (k - 1) * per + 1, k * per do if filled[n] < RG.SIZE then return n end end
-		return firstOpen(1)
-	end
-	local healOrder = {}
-	for j = 1, per do for k = 1, runs do healOrder[#healOrder + 1] = (k - 1) * per + j end end
-	local function put(r, n)
+	local function put(r, spread)
+		local k = runFor(r)
+		if not k then return end
+		local n
+		for g = (k - 1) * per + 1, k * per do
+			if filled[g] < RG.SIZE and (not n or (spread and heals[g] < heals[n])) then n = g end
+		end
 		filled[n] = filled[n] + 1
+		if spread then heals[n] = heals[n] + 1 end
+		add(k, r)
 		moves[#moves + 1] = { guid = r.guid, kind = "group", n = n }
 	end
-	local heal, tank, dps = {}, {}, {}
-	for _, r in ipairs(picked) do
-		if r.role == "HEALER" then heal[#heal + 1] = r elseif r.role == "TANK" then tank[#tank + 1] = r else dps[#dps + 1] = r end
-	end
-	local rr = 1
-	for _, r in ipairs(heal) do
-		local n = filled[healOrder[rr]] < RG.SIZE and healOrder[rr] or firstOpen(healOrder[rr])
-		put(r, n)
-		rr = rr % #healOrder + 1
-	end
-	for i, r in ipairs(tank) do put(r, openInRun((i - 1) % runs + 1)) end
 	local order = { melee = 1, ranged = 2, caster = 3 }
+	local function part(want)
+		local list = {}
+		for _, r in ipairs(place) do if (out.spots[r.guid] or "DPS") == want then list[#list + 1] = r end end
+		return list
+	end
+	for _, r in ipairs(part("HEALER")) do put(r, true) end
+	for _, r in ipairs(part("TANK")) do put(r) end
+	for _, r in ipairs(part("OFFTANK")) do put(r) end
+	local dps = part("DPS")
 	table.sort(dps, function(a, b)
 		local ka, kb = order[RG.DpsKind(a)], order[RG.DpsKind(b)]
 		if ka ~= kb then return ka < kb end
-		return a.name:lower() < b.name:lower()
+		if a.class ~= b.class then return (a.class or "") < (b.class or "") end
+		return IO.Before(a, b, at)
 	end)
-	for i, r in ipairs(dps) do put(r, openInRun((i - 1) % runs + 1)) end
-	for _, r in ipairs(bench) do moves[#moves + 1] = { guid = r.guid, kind = "bench" } end
-	return moves
+	for _, r in ipairs(dps) do put(r) end
+	return moves, out
 end
 
--- The button. Returns how many players it placed and benched.
-function RG:Fill(id, key)
+-- The roster planner's marks for everyone on the raid.
+function RG.PlanFor(rows)
+	local plan, dir = {}, SK.OfficerDir:Get()
+	for _, r in ipairs(rows) do plan[r.guid] = { tiers = SK.OfficerDir.TiersOf(dir, r.guid) } end
+	return plan
+end
+
+local function ready(id, what)
 	local B = SK.RaidBoard
-	if not B.CanManage(id, Compat.PlayerGUID()) then return nil, "only officers and raid leaders can fill the raid" end
+	if not B.CanManage(id, Compat.PlayerGUID()) then return nil, "only officers and raid leaders can " .. what end
 	local board = B:Get()
 	local ev = board and board.events[id]
-	if not ev then return nil, "unknown raid" end
-	local rows = B.LineUp(board, ev, B.Ctx())
+	if not ev or ev.x then return nil, "unknown raid" end
+	return board, ev, (B.LineUp(board, ev, B.Ctx()))
+end
+
+-- The button. Returns how many players it placed and benched, and
+-- InviteOrder's result (what's missing).
+function RG:Fill(id, key)
+	local board, ev, rows = ready(id, "fill the raid")
+	if not board then return nil, ev end
 	local L = RG.Layout(board, ev, rows, key)
-	local pct = {}
-	local A = SK.Attendance
-	for _, t in ipairs(A.Totals(A.Sorted(A:Store() or {}, Compat.Now() - 60 * 86400))) do pct[t.guid] = t.pct end
+	local moves, out = RG.AutoFill(L, L.key, ev.at, RG.PlanFor(rows))
 	local placed, benched = 0, 0
-	local plan, dir = {}, SK.OfficerDir:Get()
-	for _, r in ipairs(rows) do
-		plan[r.guid] = { status = SK.OfficerDir.StatusOf(dir, r.guid), tiers = SK.OfficerDir.TiersOf(dir, r.guid) }
-	end
-	for _, m in ipairs(RG.AutoFill(L, L.key, pct, plan)) do
+	for _, m in ipairs(moves) do
 		if self:Move(id, m.guid, { kind = m.kind, n = m.n }, nil, L.key) then
 			if m.kind == "bench" then benched = benched + 1 else placed = placed + 1 end
 		end
 	end
-	return placed, benched
+	return placed, benched, out
+end
+
+-- v0.19.0 "Reset order": the groups of this instance as if nobody had been
+-- moved by hand, filled in invite order. Marks (late, …) stay, and so do
+-- players in a group of the night's other instance. Only what's different
+-- is changed. Returns the same as Fill.
+function RG:Reset(id, key)
+	local board, ev, rows = ready(id, "reset the groups")
+	if not board then return nil, ev end
+	local L = RG.Layout(board, ev, rows, key)
+	local V = { count = L.count, per = L.per, runs = L.runs, groups = {}, unplaced = {}, available = {} }
+	for n = 1, L.count do V.groups[n] = {} end
+	for _, r in ipairs(rows) do
+		local elsewhere = false
+		for _, s in ipairs(r.place == "i" and RG.SlotIds(board, id) or {}) do
+			if s ~= L.sid and RG.SlotOf(board, s, r.guid) > 0 then elsewhere = true end
+		end
+		table.insert(elsewhere and V.unplaced or V.available, r)
+	end
+	local moves, out = RG.AutoFill(V, L.key, ev.at, RG.PlanFor(rows))
+	local want = {}
+	for _, m in ipairs(moves) do want[m.guid] = m end
+	local placed, benched, officer, now, keys = 0, 0, Compat.PlayerGUID(), Compat.Now(), {}
+	-- Out of their old group first, so no group is full on the way.
+	for _, r in ipairs(rows) do
+		local n, w = RG.SlotOf(board, L.sid, r.guid), want[r.guid]
+		if n > 0 and not (w and w.n == n) then keys[#keys + 1] = setSlot(board, L.sid, r.guid, 0, nil, officer, now) end
+	end
+	if #keys > 0 and SK.RaidSync then SK.RaidSync:Queue(keys) end
+	for _, r in ipairs(rows) do
+		local w = want[r.guid]
+		if not w then
+			if r.place then self:Move(id, r.guid, { kind = "available" }, nil, L.key) end
+		else
+			if w.kind == "bench" then benched = benched + 1 else placed = placed + 1 end
+			local same = w.kind == "bench" and r.place == "b"
+				or w.kind == "group" and r.place == "i" and RG.SlotOf(board, L.sid, r.guid) == w.n
+			if not same then self:Move(id, r.guid, { kind = w.kind, n = w.n }, nil, L.key) end
+		end
+	end
+	SK:Fire("RAIDS_UPDATED")
+	return placed, benched, out
 end

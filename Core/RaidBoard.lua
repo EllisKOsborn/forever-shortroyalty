@@ -244,11 +244,34 @@ function Board.EventName(ev, short)
 	return table.concat(names, " + ")
 end
 
--- The biggest instance's size, or nil when to be decided.
+-- The biggest instance's size (all its runs, v0.19.0), or nil when to be
+-- decided.
 function Board.EventSize(ev)
 	local size
-	for _, r in ipairs(Board.Raids(ev)) do size = math.max(size or 0, r.size or 0) end
+	for _, r in ipairs(Board.Raids(ev)) do
+		size = math.max(size or 0, (r.size or 0) * SK.RaidGroups.Runs(ev, r.key))
+	end
 	return size
+end
+
+-- "40", or "2 x 10" for one instance run by two groups; nil: to be decided.
+function Board.SizeText(ev)
+	local list = Board.Raids(ev)
+	local runs = #list == 1 and SK.RaidGroups.Runs(ev, list[1].key) or 1
+	if runs > 1 then return runs .. " x " .. (list[1].size or "?") end
+	local size = Board.EventSize(ev)
+	return size and tostring(size) or nil
+end
+
+-- v0.19.0: the runs a new officers' raid starts with (nil: one of each).
+-- skip = instances the raid already had. Pure.
+function Board.DefaultRuns(keys, have, skip)
+	local out = Board.CopyRuns(have) or {}
+	for _, k in ipairs(keys) do
+		local r = Board.Raid(k)
+		if r and (r.runs or 1) > 1 and not (skip and skip[k]) then out[k] = r.runs end
+	end
+	return next(out) and out or nil
 end
 
 -- The instance whose attunement counts (Onyxia's amulet), else the first.
@@ -728,6 +751,9 @@ function Board.LineUp(board, ev, ctx)
 				away = SK.Absences and SK.Absences.IsAway(SK.Absences.Of(ctx.guild, guid), ev.at) or false, -- v0.11.0
 				-- v0.18.14: the guild's order after composition: rank, then sign-up time.
 				rankTier = Board.PlayerRankTier(ctx.guild, guid, players), rank = m and m.rank or nil,
+				-- v0.19.0: officer ranks go first in the invite order; one player, one spot.
+				lead = Board.PlayerIsLead(ctx.guild, guid, players),
+				player = players and players[guid] and players[guid].main or guid,
 			}
 			rows[#rows].signedAt, rows[#rows].signedExact = Board.SignedAt(su)
 			if p and ctx.guild then profiles[guid] = ctx.guild.profiles[guid] or p end
@@ -735,6 +761,8 @@ function Board.LineUp(board, ev, ctx)
 	end
 
 	-- The same player signed up on two characters (mutually linked alts).
+	-- Sorted, so the same one is marked in every game.
+	table.sort(rows, function(a, b) return a.guid < b.guid end)
 	local groupOf = SK.Alts.Groups(profiles, function(g) return profiles[g] ~= nil end)
 	local seen, dupes = {}, {}
 	for _, r in ipairs(rows) do
@@ -860,6 +888,17 @@ function Board.RankTier(m)
 	if Board.IsLeadRank(m) then return 1 end
 	if not Board.IsRaiderRank(m) then return 3 end
 	return m.rank:lower():find("trial") and 2 or 1
+end
+
+-- v0.19.0: is any of the player's characters in an officer rank? Pure.
+function Board.PlayerIsLead(guild, guid, groupOf)
+	local members = guild and guild.members or {}
+	local g = groupOf and groupOf[guid]
+	for _, other in ipairs(g and g.members or { guid }) do
+		local m = members[other]
+		if m and not m.leftAt and Board.IsLeadRank(m) then return true end
+	end
+	return false
 end
 
 -- The best tier over the player's characters (a Raider signed up on an alt
@@ -1197,6 +1236,7 @@ function Board:Create(keys, at, sr, title, vo)
 		e.c = e.c + 1
 		e.id = guid .. ":" .. string.format("%d", e.c)
 	end
+	if lead then e.ru = Board.DefaultRuns(keys) end -- v0.19.0: Barrow Deeps, two groups
 	if sr == true then e.sr = e.id elseif type(sr) == "string" then e.sr = sr end
 	local ok, why = Board.MergeEvent(board, e, now, function(g) return Board.CanLead(g) end, isMember)
 	if not ok then return nil, why end
@@ -1404,6 +1444,8 @@ function Board:SetRaids(id, keys)
 	local member = not Board.CanLead(e.by)
 	if member and #keys == 0 then return false, "a group needs an instance (or Other)" end
 	local before = { id = e.id, raid = e.raid, rs = e.rs }
+	local had = {}
+	for _, k in ipairs(Board.Keys(e)) do had[k] = true end
 	e.raid, e.rs = Board.RaidFields(keys)
 	if member then e.g = not Board.IsDungeon(probe) or nil end
 	-- v0.18.15: runs only for instances the night still has.
@@ -1412,6 +1454,7 @@ function Board:SetRaids(id, keys)
 		for _, k in ipairs(keys) do keep[k] = e.ru[k] end
 		e.ru = next(keep) and keep or nil
 	end
+	if not member then e.ru = Board.DefaultRuns(keys, e.ru, had) end -- v0.19.0
 	e.eb, e.u = guid, math.max(now, e.u + 1)
 	local out = { "E:" .. id }
 	for _, k in ipairs(SK.RaidGroups.Rehome(board, before, e, guid, now)) do out[#out + 1] = k end

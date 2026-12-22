@@ -14,7 +14,7 @@ local FILES = {
 	"Core/RecipeDB.lua", "Core/Onboarding.lua",
 	"Core/Export.lua", "Core/Learn.lua",
 	"Core/GearIndex.lua", "Core/Feed.lua", "Core/Overview.lua", "Core/ShortWords.lua", "Core/RaidBoard.lua",
-	"Core/RaidGroups.lua", "Core/Absences.lua", "Core/RaidAssign.lua", "Core/Attendance.lua",
+	"Core/InviteOrder.lua", "Core/RaidGroups.lua", "Core/Absences.lua", "Core/RaidAssign.lua", "Core/Attendance.lua",
 	"Core/OfficerDir.lua",
 	"Core/RosterPlan.lua", "Core/Promotion.lua",
 	"Core/Reserves.lua", "Core/LootNight.lua", "Core/Handout.lua", "Core/LootMaster.lua",

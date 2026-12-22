@@ -755,6 +755,7 @@ function W.List(parent, opts)
 	list.items, list.offset, list.customSort = {}, 0, false
 	local rowH = opts.rowHeight or S.row
 	local headH = opts.header == false and 0 or S.header
+	local pad = opts.pad or SP.s -- each cell's side room (v0.19.0: tighter for many columns)
 
 	-- header: dim sentence-case labels, one rule under it, a sort arrow on
 	-- the active column only.
@@ -776,7 +777,7 @@ function W.List(parent, opts)
 		hb.text = Theme.Text(hb, "small", "dim")
 		local right = col.align == "RIGHT"
 		if col.align == "CENTER" then hb.text:SetPoint("CENTER", 0, 0)
-		else hb.text:SetPoint(right and "RIGHT" or "LEFT", right and -SP.s or SP.s, 0) end
+		else hb.text:SetPoint(right and "RIGHT" or "LEFT", right and -pad or pad, 0) end
 		hb.text:SetText(col.title)
 		hb.arrow = hb:CreateTexture(nil, "ARTWORK")
 		hb.arrow:SetSize(8, 8)
@@ -860,11 +861,11 @@ function W.List(parent, opts)
 			local cx = 0
 			for c, col in ipairs(opts.columns) do
 				local fs = Theme.Text(row, "body", "text")
-				fs:SetWidth(col.width - SP.s * 2)
+				fs:SetWidth(col.width - pad * 2)
 				fs:SetJustifyH(col.align or "LEFT")
 				fs:SetWordWrap(false)
 				fs.mayCut = true -- the full text is on the row's hover
-				fs:SetPoint("LEFT", cx + SP.s, 0)
+				fs:SetPoint("LEFT", cx + pad, 0)
 				row.cells[c] = fs
 				cx = cx + col.width
 			end

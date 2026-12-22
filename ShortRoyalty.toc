@@ -30,6 +30,7 @@ Core\Feed.lua
 Core\Overview.lua
 Core\ShortWords.lua
 Core\RaidBoard.lua
+Core\InviteOrder.lua
 Core\RaidGroups.lua
 Core\Absences.lua
 Core\RaidAssign.lua

@@ -32,7 +32,7 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
-- **v0.19.0 (not released yet, on the working branch; steps 1 and 2 of 3 of
+- **v0.19.0 (not released yet, on the working branch; all 3 steps of
   `docs/proposals/attendance-and-invites-plan.md`, from the officers' Google
   Doc; owner's answers 22 Dec: Tentative + online "no unless they're in the
   raid"; Guild Bank = full officer powers; voluntary raids "should not give
@@ -82,8 +82,29 @@ bridged to the addon only by copy and paste.
   `W.PopMenu(…, fit)`, `W.TextWidth/TextHeight/FitBox` handle line breaks,
   `RP.SummaryText(s, short)`. `/sr debug` "Rank changes" line. Tests
   `tests/v0190_rank_changes_spec.lua`; pictures rank-notice (new),
-  raids-players, roster-planner*. TESTING 228–231. **Next:** step 3
-  (invitation order).
+  raids-players, roster-planner*. TESTING 228–231.
+  **Step 3 (same version; owner, 22 Dec: "Build step 3 first"):**
+  `Core/InviteOrder.lua` (`SK.InviteOrder`, all pure): `IO.COMP` per size,
+  `IO.Needs(key, runs)`, `IO.EARLY` 72 h, `IO.Before(a, b, at)` (early,
+  tier 0 officer via `r.lead`, time, name, guid), `IO.Build(rows, needs, at,
+  plan, seeds)` → list (each `r.invite` = n, picked, spot TANK / OFFTANK /
+  HEALER / DPS, late, need, only, reason), missing, full, spots; hardest
+  need first (fewest spare candidates), main before backup (`plan[guid].
+  tiers`; no main marked = the signed-up role), hybrids don't use up the DPS
+  spots pure DPS classes need, one spot per `r.player`, all of "y" before
+  "t"; `IO.Why(r)`. `RG.AutoFill(L, key, at, plan)` → moves, result (was
+  pct; `RG.TARGETS`, attendance and Raider/Backup status no longer count);
+  bench only when full; In without room stays In; `RG:Reset(id, key)`
+  (only the differences), `RG.PlanFor`. LineUp rows `lead`, `player`.
+  `Board.DefaultRuns` (Attunements `runs = 2` for Barrow; officers' new
+  raids and instances added later), `EventSize` = size × runs,
+  `Board.SizeText` "2 x 10". UI: `RT.lineup` is `lineupInvite`
+  (`RT.INVITE_COLUMNS`, `W.List` opts `pad`, gold `fullRule`) for
+  OfficerView, else `lineupPlain`; `RT.inviteText/inviteBtn`,
+  `RT.InviteText/InviteTip/InviteKey`; Groups `grpReset`, `RT.FillText`,
+  counts on their own line. Tests `tests/v0190_invite_order_spec.lua`;
+  pictures raids-invite (new), raids-signed, raids-groups*. TESTING
+  232–237. **Next:** release v0.19.0 when the owner says so.
 - **22 Dec, Loot lists job (tools only, no addon change, no version):**
   the 19 Dec and 22 Dec scheduled runs failed on one bad answer from a
   site (warcraft.wiki.gg 504, wago.tools timeout). `tools/loot.js` `curl`
@@ -2323,6 +2344,7 @@ Core/     Init (events, timers, modules), Log (+ error capture: SK:Safe,
           OfficerDir (v0.10.1 officer roster: roles, notes, alt links),
           Promotion (v0.16.7 Raider check: 80% over two months),
           RaidGroups, Absences, RaidAssign (v0.11.0 groups, away days, boss jobs),
+          InviteOrder (v0.19.0 who to invite first: needs, rank, time),
           Reserves (v0.9.0 points ledger, reserves, locks), LootNight
           (v0.9.0 officer's rolls, drops, awards, end of night; local),
           Handout (v0.17.0 master loot, trade helper, disenchanter, loot rules; local),

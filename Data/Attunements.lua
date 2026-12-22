@@ -18,8 +18,10 @@
 local _, SK = ...
 SK.Data = SK.Data or {}
 
+-- runs (v0.19.0) = groups a new officers' raid starts with (the officers run
+-- Barrow Deeps as two tens the same night; the Runs chip changes it).
 SK.Data.ATTUNEMENTS = {
-	{ key = "barrow", name = "Barrow Deeps", short = "Barrow", size = 10, status = "none", quests = {},
+	{ key = "barrow", name = "Barrow Deeps", short = "Barrow", size = 10, runs = 2, status = "none", quests = {},
 	  note = "No attunement needed (Blizzard raid overview). Opens 9 Dec 2026." },
 	{ key = "hyjal", name = "Hyjal Summit", short = "Hyjal", size = 20, status = "none", quests = {},
 	  note = "No attunement needed (Blizzard raid overview). Opens 9 Dec 2026." },

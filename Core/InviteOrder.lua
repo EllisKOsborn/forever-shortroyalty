@@ -1,0 +1,329 @@
+-- The invitation order (v0.19.0; the officers' document, 22 Dec 2026).
+-- Who gets a spot, in this order:
+--   1. Raid composition: tanks, healers, DPS and one of each class first.
+--   2. Guild rank (Officer, Raider, Trial Raider, Member), but only for
+--      sign-ups made at least 72 hours before the start.
+--   3. Who signed up first. Later sign-ups go by time alone, after the
+--      early ones.
+-- Tentative comes after everyone signed up.
+--
+-- One order for the officers' list on the Raids page, Auto-fill and the
+-- reasons on hover. All pure; tests/v0190_invite_order_spec.lua.
+--
+-- Rows are RaidBoard.LineUp's. Build gives each one
+--   r.invite = { n = number (nil: not coming), picked, spot = "TANK" |
+--     "OFFTANK" | "HEALER" | "DPS", late, need, only, dupe, reason }
+local _, SK = ...
+
+local IO = SK:NewModule("InviteOrder")
+
+IO.EARLY = 72 * 3600
+-- Alliance (the guild has no Horde side).
+IO.CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "MAGE", "WARLOCK", "DRUID" }
+IO.CLASS_NAME = { WARRIOR = "Warrior", PALADIN = "Paladin", HUNTER = "Hunter", ROGUE = "Rogue", PRIEST = "Priest", MAGE = "Mage",
+	WARLOCK = "Warlock", DRUID = "Druid", SHAMAN = "Shaman" }
+IO.TIER_NAME = { [0] = "Officer", "Raider", "Trial Raider", "Member" }
+IO.SPOTS = { "TANK", "OFFTANK", "HEALER", "DPS" }
+IO.SPOT_NAME = { TANK = "tank", OFFTANK = "DPS who can tank", HEALER = "healer", DPS = "DPS" }
+
+-- Per raid size, from the document. OFFTANK = a DPS main with a tank off
+-- spec. each = how many of every class; classes = more of some; dps = DPS
+-- of a class. 40 isn't in the document: tanks and healers as before.
+IO.COMP = {
+	[10] = { TANK = 1, OFFTANK = 1, HEALER = 2, each = 1 },
+	[20] = { TANK = 2, OFFTANK = 0, HEALER = 4, each = 1, classes = { PALADIN = 2 }, dps = { DRUID = 1, PRIEST = 1 } },
+	[40] = { TANK = 4, OFFTANK = 0, HEALER = 10 },
+}
+
+-- What `runs` groups of an instance need; nil while it's to be decided.
+function IO.Needs(key, runs)
+	local raid = key and SK.RaidBoard.Raid(key)
+	if not raid then return nil end
+	runs = runs or 1
+	local size = raid.size or 40
+	local c = IO.COMP[size] or { TANK = math.max(1, math.floor(size / 10)), OFFTANK = 0, HEALER = math.ceil(size / 4) }
+	local out = { size = size * runs, spots = {}, classes = {}, dps = {} }
+	for _, s in ipairs({ "TANK", "OFFTANK", "HEALER" }) do out.spots[s] = c[s] * runs end
+	out.spots.DPS = (size - c.TANK - c.OFFTANK - c.HEALER) * runs
+	for _, cls in ipairs(c.each and IO.CLASSES or {}) do
+		out.classes[cls] = (c.classes and c.classes[cls] or c.each) * runs
+	end
+	for cls, k in pairs(c.dps or {}) do out.dps[cls] = k * runs end
+	return out
+end
+
+function IO.Tier(r) return r.lead and 0 or r.rankTier or 3 end
+function IO.IsLate(r, at) return not (r.signedAt and at and r.signedAt <= at - IO.EARLY) end
+
+-- Rank and time (rules 2 and 3), with a fixed end so every game agrees.
+function IO.Before(a, b, at)
+	local la, lb = IO.IsLate(a, at), IO.IsLate(b, at)
+	if la ~= lb then return lb end
+	if not la and IO.Tier(a) ~= IO.Tier(b) then return IO.Tier(a) < IO.Tier(b) end
+	local sa, sb = a.signedAt or math.huge, b.signedAt or math.huge
+	if sa ~= sb then return sa < sb end
+	local na, nb = tostring(a.name):lower(), tostring(b.name):lower()
+	if na ~= nb then return na < nb end
+	return tostring(a.guid) < tostring(b.guid)
+end
+
+-- { TANK | HEALER | DPS = 1 main, 2 backup }. The officers' marks in the
+-- roster planner; with no main marked, the role they signed up as.
+local function rolesOf(r, plan)
+	local p = plan and plan[r.guid]
+	local out, main = {}, false
+	for role, v in pairs(p and p.tiers or {}) do
+		out[role] = v == "m" and 1 or 2
+		main = main or v == "m"
+	end
+	local signed = r.role or "DPS"
+	if not main then out[signed] = 1 elseif not out[signed] then out[signed] = 2 end
+	return out, signed
+end
+
+-- { { spot, tier } … } this player could take, best first. A DPS main who
+-- can tank is a first choice for OFFTANK; any other tank a second.
+local function spotsOf(r, plan)
+	local roles, signed = rolesOf(r, plan)
+	local out = {}
+	local function add(spot, tier, rank) out[#out + 1] = { spot = spot, tier = tier, rank = rank } end
+	if roles.TANK then
+		local off = roles.DPS == 1 and roles.TANK == 2
+		add("OFFTANK", off and 1 or 2, 1)
+		add("TANK", roles.TANK, signed == "TANK" and 1 or 2)
+	end
+	if roles.HEALER then add("HEALER", roles.HEALER, signed == "HEALER" and 1 or 2) end
+	if roles.DPS then add("DPS", roles.DPS, signed == "DPS" and 2 or 3) end
+	table.sort(out, function(a, b)
+		if a.tier ~= b.tier then return a.tier < b.tier end
+		if a.rank ~= b.rank then return a.rank < b.rank end
+		return a.spot < b.spot
+	end)
+	return out
+end
+
+-- rows: everyone on the raid. needs: IO.Needs (nil = only rank and time).
+-- plan: { [guid] = { tiers = { TANK = "m" | "b" … } } } from the planner.
+-- seeds: rows already In; they keep a spot and aren't in the list.
+-- Returns { list, picked = how many, full, missing = { text … },
+-- spots = { [guid] = spot } }.
+function IO.Build(rows, needs, at, plan, seeds)
+	local open, class, dps, free = {}, {}, {}, 0
+	if needs then
+		for k, v in pairs(needs.spots) do open[k] = v end
+		for k, v in pairs(needs.classes) do class[k] = v end
+		for k, v in pairs(needs.dps) do dps[k] = v end
+		free = needs.size
+	end
+	local spots, taken = {}, {}
+	local fits = {}
+	local function before(a, b) return IO.Before(a, b, at) end
+	-- The best spot still open for a player (nil: none).
+	local function bestSpot(r)
+		for _, s in ipairs(fits[r]) do if (open[s.spot] or 0) > 0 then return s.spot, s.tier end end
+	end
+	local function take(r, spot)
+		free = free - 1
+		if spot then open[spot] = open[spot] - 1 end
+		local c = r.class or ""
+		if (class[c] or 0) > 0 then class[c] = class[c] - 1 end
+		if spot == "DPS" and (dps[c] or 0) > 0 then dps[c] = dps[c] - 1 end
+		spots[r.guid] = spot or r.role or "DPS"
+		taken[r.player or r.guid] = r.name
+	end
+	for _, r in ipairs(seeds or {}) do
+		fits[r] = spotsOf(r, plan)
+		take(r, bestSpot(r))
+	end
+
+	local signed, maybe, out = {}, {}, {}
+	for _, r in ipairs(rows) do
+		r.invite = { picked = false, late = IO.IsLate(r, at) }
+		fits[r] = spotsOf(r, plan)
+		if (r.status ~= "y" and r.status ~= "t") or r.away then
+			if r.away then r.invite.reason = "Marked away that day" end
+			out[#out + 1] = r
+		else
+			local pool = r.status == "y" and signed or maybe
+			pool[#pool + 1] = r
+		end
+	end
+	table.sort(signed, before)
+	table.sort(maybe, before)
+
+	-- Everything the raid can still need, in a fixed order for ties.
+	local kinds = {}
+	for _, s in ipairs({ "TANK", "OFFTANK", "HEALER" }) do kinds[#kinds + 1] = { spot = s } end
+	for _, c in ipairs(IO.CLASSES) do kinds[#kinds + 1] = { dps = c } end
+	for _, c in ipairs(IO.CLASSES) do kinds[#kinds + 1] = { class = c } end
+	local function left(k) return k.spot and open[k.spot] or k.dps and dps[k.dps] or k.class and class[k.class] or 0 end
+	-- Would r fill this need? Returns the spot they'd take and its tier.
+	local function fills(r, k)
+		if k.spot or k.dps then
+			local spot = k.spot or "DPS"
+			if k.dps and r.class ~= k.dps or (open[spot] or 0) <= 0 then return nil end
+			for _, s in ipairs(fits[r]) do if s.spot == spot then return spot, s.tier end end
+			return nil
+		end
+		if r.class == k.class then return bestSpot(r) end
+	end
+	-- How many of the other classes still needed can only come as DPS, so
+	-- hybrids don't use up the last DPS spots.
+	local function onlyAsDps(pool, except)
+		local total = 0
+		for _, c in ipairs(IO.CLASSES) do
+			if c ~= except and (class[c] or 0) > 0 then
+				local all, other = 0, 0
+				for _, r in ipairs(pool) do
+					if r.class == c and not taken[r.player or r.guid] then
+						local spot, tier = bestSpot(r)
+						if spot then all = all + 1 end
+						if spot and spot ~= "DPS" and tier == 1 then other = other + 1 end
+					end
+				end
+				total = total + math.max(0, math.min(class[c], all) - other)
+			end
+		end
+		return total
+	end
+
+	local count = 0
+	local function pick(pool)
+		local filled = {}
+		-- Rule 1: the need that's hardest to fill first.
+		while free > 0 do
+			local best, hard
+			for _, k in ipairs(kinds) do
+				local need = left(k)
+				if need > 0 then
+					local cands, first = {}, nil
+					for i, r in ipairs(pool) do
+						if not taken[r.player or r.guid] then
+							local spot, tier = fills(r, k)
+							if spot then
+								cands[#cands + 1] = { r = r, spot = spot, tier = tier }
+								first = first or i
+							end
+						end
+					end
+					-- Equally hard: the one whose first candidate comes first.
+					local spare = #cands - need
+					if first and (not hard or spare < hard or (spare == hard and first < best.first)) then
+						best, hard = { kind = k, cands = cands, first = first }, spare
+					end
+				end
+			end
+			if not best then break end
+			-- Main spec, then rank and time (the pool is already sorted).
+			local k = best.kind
+			local reserve = k.class and onlyAsDps(pool, k.class) or 0
+			local got, spareGot
+			for _, c in ipairs(best.cands) do
+				if k.class and c.spot == "DPS" and open.DPS - 1 < reserve then
+					if not spareGot or c.tier < spareGot.tier then spareGot = c end
+				elseif not got or c.tier < got.tier then
+					got = c
+				end
+			end
+			got = got or spareGot
+			take(got.r, got.spot)
+			local inv = got.r.invite
+			inv.picked, inv.spot, inv.need = true, got.spot, k
+			filled[#filled + 1] = got.r
+		end
+		table.sort(filled, before)
+		-- Then the DPS spots left: mains, then backups.
+		local rest = {}
+		for tier = 1, 2 do
+			for _, r in ipairs(pool) do
+				if free > 0 and (open.DPS or 0) > 0 and not taken[r.player or r.guid] then
+					for _, s in ipairs(fits[r]) do
+						if s.spot == "DPS" and s.tier == tier then
+							take(r, "DPS")
+							r.invite.picked, r.invite.spot = true, "DPS"
+							rest[#rest + 1] = r
+							break
+						end
+					end
+				end
+			end
+		end
+		table.sort(rest, before)
+		local over = {}
+		for _, r in ipairs(pool) do if not r.invite.picked then over[#over + 1] = r end end
+		local list = {}
+		for _, part in ipairs({ filled, rest, over }) do for _, r in ipairs(part) do list[#list + 1] = r end end
+		return list
+	end
+
+	local list = pick(signed)
+	for _, r in ipairs(pick(maybe)) do list[#list + 1] = r end
+	-- Is someone the only one of their class, or the only one for a spot?
+	local perClass, perSpot = {}, {}
+	for _, r in ipairs(list) do
+		perClass[r.class or ""] = (perClass[r.class or ""] or 0) + 1
+		for _, s in ipairs(fits[r]) do perSpot[s.spot] = (perSpot[s.spot] or 0) + 1 end
+	end
+	local full = needs ~= nil and free <= 0
+	for i, r in ipairs(list) do
+		local v = r.invite
+		v.n = i
+		if v.picked then
+			count = count + 1
+			local k = v.need
+			if k and (k.spot or k.class) then v.only = (k.class and perClass[k.class] or perSpot[k.spot or ""]) == 1 end
+			v.signedAs = r.role
+		elseif needs then
+			local as = taken[r.player or r.guid]
+			v.reason = as and ("Already in as " .. as) or full and "Raid full"
+				or ("No " .. (SK.Data.ROLE_NAMES[r.role or "DPS"] or "DPS"):gsub("^[TH]", string.lower) .. " spot left")
+		end
+	end
+	for _, r in ipairs(out) do list[#list + 1] = r end
+
+	local missing = {}
+	if needs and not full then
+		for _, s in ipairs(IO.SPOTS) do
+			local k = open[s]
+			if k > 0 then
+				missing[#missing + 1] = k .. " " .. IO.SPOT_NAME[s] .. ((k > 1 and (s == "TANK" or s == "HEALER")) and "s" or "")
+			end
+		end
+	end
+	if needs then
+		for _, c in ipairs(IO.CLASSES) do
+			local k = class[c] or 0
+			if k > 0 then
+				missing[#missing + 1] = k == needs.classes[c] and ("no " .. IO.CLASS_NAME[c]) or (k .. " more " .. IO.CLASS_NAME[c])
+			elseif (dps[c] or 0) > 0 then
+				missing[#missing + 1] = "no DPS " .. IO.CLASS_NAME[c]
+			end
+		end
+	end
+	return { list = list, picked = count, full = full, missing = missing, spots = spots }
+end
+
+-- The hover lines: what they're for (or why not), then rank and time.
+function IO.Why(r)
+	local v = r.invite
+	if not v then return {} end
+	local out = {}
+	if v.picked then
+		local k = v.need
+		local what = k and (k.class and IO.CLASS_NAME[k.class] or k.dps and ("DPS " .. IO.CLASS_NAME[k.dps]) or IO.SPOT_NAME[k.spot])
+		local line = not what and "DPS spot" or v.only and ("The only " .. what .. " signed up") or ("The raid needs: " .. what)
+		local role = (v.spot == "OFFTANK") and "DPS who can tank" or SK.Data.ROLE_NAMES[v.spot]
+		local signed = v.signedAs
+		if signed and v.spot ~= signed and not (v.spot == "OFFTANK" and signed ~= "HEALER") then
+			line = line .. ", as " .. role .. " (signed up as " .. SK.Data.ROLE_NAMES[signed] .. ")"
+		end
+		out[1] = line
+	elseif v.reason then
+		out[1] = v.reason
+	end
+	if v.n then
+		out[#out + 1] = v.late and "Signed up less than 72 hours before the start: by time, after the early ones"
+			or (IO.TIER_NAME[IO.Tier(r)] .. ", signed up at least 72 hours before the start")
+	end
+	return out
+end

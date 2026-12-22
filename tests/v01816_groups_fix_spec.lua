@@ -33,6 +33,7 @@ describe("v0.18.16 runs reach everyone", function()
 		SK, W = setup()
 		B, RG = SK.RaidBoard, SK.RaidGroups
 		e = B:Create("barrow", W.now + 3600)
+		e.ru = nil -- one group (v0.19.0 starts Barrow Deeps with two)
 		signUp(B, e.id, 12, W.now)
 	end)
 
@@ -86,6 +87,7 @@ describe("v0.18.16 dragging on the Groups page", function()
 		H.loadUI(SK)
 		B, RG, RT = SK.RaidBoard, SK.RaidGroups, SK.RaidsTab
 		e = B:Create("barrow", W.now + 3600)
+		e.ru = nil -- one group (v0.19.0 starts Barrow Deeps with two)
 		signUp(B, e.id, 14, W.now)
 		SK.DB.officer[W.player.guid] = true
 		SK.DB.settings.raidsView = "groups"

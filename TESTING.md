@@ -975,6 +975,21 @@ addon read.
      → **Yes, demote …**. **Unverified:** whether the game lets an addon
      demote. Tell me what chat printed. Press again if Trial Raider is in
      between; they stay listed until they're Member.
+232. [ ] **Invite order**: open a real Barrow Deeps or Hyjal raid as an
+     officer. Every word and number in the list reads in full. Compare the
+     first 20 with who you would pick by hand, and tell me anyone who looks
+     wrong with their hover text.
+233. [ ] Click a column header, then **Invite order**: the numbered order is
+     back. Another raid always opens in invite order.
+234. [ ] In the roster planner mark a DPS warrior or druid DPS *Main*, Tank
+     *Backup*: they take the "DPS who can tank" spot in a ten.
+235. [ ] A new Barrow Deeps raid says **2 x 10** and has Run 1 and Run 2 on
+     Groups. **Runs: 2** → One run makes it one group of ten.
+236. [ ] **Auto-fill**, move a few people by hand, then **Reset order** →
+     Clear and fill in invite order: the groups are as Auto-fill made them,
+     and other officers see the same.
+237. [ ] As a member (or with `/sr officer` off): the list has no numbers and
+     looks as before.
 
 ## v0.18.45 Attendance totals add up
 

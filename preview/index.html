@@ -182,7 +182,7 @@
   /* list */
   .list { position: absolute; }
   .lhead { height: var(--sz-header); display: flex; border-bottom: 1px solid var(--line); margin-right: 12px; }
-  .lhead span { padding: 0 var(--sp-s); line-height: var(--sz-header); font-size: var(--fsm); color: var(--dim); cursor: pointer; display: flex; gap: 4px; align-items: center; box-sizing: border-box; }
+  .lhead span { padding: 0 var(--cellpad, var(--sp-s)); line-height: var(--sz-header); font-size: var(--fsm); color: var(--dim); cursor: pointer; display: flex; gap: 4px; align-items: center; box-sizing: border-box; }
   .lhead span.r { justify-content: flex-end; }
   .lhead span:hover, .lhead span.sorted { color: var(--text); }
   .lhead .sarrow { width: 8px; height: 8px; background: var(--text); -webkit-mask: var(--tex-arrow) center/contain no-repeat; mask: var(--tex-arrow) center/contain no-repeat; }
@@ -194,7 +194,7 @@
   .row.click { cursor: pointer; } .row.click:hover::before { opacity: 1; transition: opacity var(--mo-hover) cubic-bezier(.5, 1, .89, 1); }
   .row.sel { background: var(--surface); box-shadow: inset 2px 0 0 var(--accent); }
   .row > * { position: relative; z-index: 1; }
-  .cell { padding: 0 var(--sp-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; box-sizing: border-box; }
+  .cell { padding: 0 var(--cellpad, var(--sp-s)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; box-sizing: border-box; }
   .cell.r { text-align: right; }
   .msg { padding: var(--sp-m) var(--sp-s); color: var(--dim); max-width: 520px; line-height: 1.4; }
   .skel { height: var(--sz-row); border-bottom: 1px solid var(--rule); display: flex; align-items: center; padding-left: var(--sp-s); }
@@ -1032,7 +1032,7 @@ function raids() {
   const slot = (m, extra) => m ? `${cls(m)} <span class="dim">${RL[m.cls] || "D"}</span>${extra || ""}` : '<span class="faint">empty</span>';
   if (view === "groups") {
     // v0.11.0: Onyxia's Lair, 8 groups of five; Available and Bench on the right.
-    const GW = T.sizes.contentW - 200 - 16, CW = Math.floor(GW / 4), RH = 18, BH = RH * 6 + 4, y0 = t0 + 24 + 8 + 16 + 8;
+    const GW = T.sizes.contentW - 200 - 16, CW = Math.floor(GW / 4), RH = 18, BH = RH * 6 + 4, y0 = t0 + 24 + 8 + 20 + 16 + 8;
     // v0.18.15 (runs=1): Barrow Deeps run by two teams, groups 1-2 and 3-4.
     const runs = S.runs === "1", nBox = runs ? 4 : 8;
     let boxes = "";
@@ -1052,9 +1052,9 @@ function raids() {
     const setup = runs ? "Invite & arrange run 1" : "Invite & arrange";
     const mine = runs ? "You're in run 1, group 2." : "You're in group 2.";
     return head + keyChips + `<div class="menu abs" style="left:0;top:${t0}px;width:260px">${btn(raidName).replace("</span>", '<i class="arrow"></i></span>')}</div>
-      <div class="abs dim small ell" style="left:272px;right:${officer ? (runs ? 300 : 250) : 0}px;top:${t0 + 5}px;text-align:right">${counts}</div>
-      ${officer ? btn("Auto-fill", "", `style="position:absolute;right:${runs ? 196 : 140}px;top:${t0}px"`) + btn(setup, "primary", `style="position:absolute;right:0;top:${t0}px"`) : ""}
-      <div class="abs faint small ell" style="left:0;right:${S.multi || (runs && officer) ? 130 : 0}px;top:${t0 + 32}px">${officer ? "Drag a name into a group, onto the Bench or back to Available (or click it, then click where it goes). Right-click: late, leaving early, absent." : mine}</div>
+      <div class="abs dim small ell" style="left:0;right:${S.multi || (runs && officer) ? 130 : 0}px;top:${t0 + 32}px">${counts}</div>
+      ${officer ? btn("Reset order", "", `style="position:absolute;right:${runs ? 292 : 244}px;top:${t0}px"`) + btn("Auto-fill", "", `style="position:absolute;right:${runs ? 196 : 148}px;top:${t0}px"`) + btn(setup, "primary", `style="position:absolute;right:0;top:${t0}px"`) : ""}
+      <div class="abs faint small ell" style="left:0;right:0;top:${t0 + 52}px">${officer ? "Drag a name into a group, onto the Bench or back to Available (or click it, then click where it goes). Right-click: late, leaving early, absent." : mine}</div>
       ${boxes}
       ${list([{ key: "n", t: "Available", w: 188 }], avail, (m) => slot(m), { click: true, style: `left:${GW + 16}px;right:0;top:${y0}px;height:230px` })}
       ${list([{ key: "n", t: "Bench", w: 188 }], bench, (m) => slot(m), { click: true, style: `left:${GW + 16}px;right:0;top:${y0 + 238}px;bottom:0` })}`;
@@ -1174,7 +1174,7 @@ function raids() {
           : c.key === "res" ? `<span class="${p.res[2]}">${p.res[1]}</span>` : c.key === "g" ? p.grp : c.key === "b" ? (p.bench ? '<span class="acc">yes</span>' : DASH) : p.ch ? `<span class="${p.ch[1]}">${p.ch[0]}</span>` : DASH,
         { click: true, style: `left:290px;right:0;top:${lt}px;bottom:0` });
   }
-  const events = [["Today 20:00", S.multi ? "Hyjal + Ony" : "Onyxia", 22, 40, "y"], ["Wed 16 Dec 19:30", "Hyjal", 14, 20, "t"], ["Fri 18 Dec 20:00", "Barrow", 6, 10, ""], ["Wed 23 Dec 19:30", "Onyxia", 3, 40, ""]];
+  const events = [["Today 20:00", S.multi ? "Hyjal + Ony" : "Onyxia", 22, 40, "y"], ["Wed 16 Dec 19:30", "Hyjal", 14, 20, "t"], ["Fri 18 Dec 20:00", "Barrow", ...(S.invite === "1" ? [22, 20, "y"] : [6, 20, ""])], ["Wed 23 Dec 19:30", "Onyxia", 3, 40, ""]];
   const ROLE = { WARRIOR: "Tank", PRIEST: "Healer", PALADIN: "Healer", DRUID: "Healer", SHAMAN: "Healer" };
   const lineup = M.slice(0, 27).map((m, i) => ({ m, st: i < 22 ? ["Signed up", "good"] : i < 25 ? ["Tentative", ""] : ["Can't come", "faint"],
     role: ROLE[m.cls] || "DPS", guess: i % 4 === 3, att: i % 9 === 4 ? '<span class="bad">no</span>' : '<span class="good">yes</span>',
@@ -1183,33 +1183,58 @@ function raids() {
     tier: i % 5 === 2 ? 2 : i % 7 === 3 ? 3 : 1, signed: i < 25 ? (1 + (i * 5) % 9) * 1440 + (i * 137) % 1440 : null }))
     .sort((a, b) => ["i", "b", ""].indexOf(a.place) - ["i", "b", ""].indexOf(b.place) || ["Signed up", "Tentative", "Can't come"].indexOf(a.st[0]) - ["Signed up", "Tentative", "Can't come"].indexOf(b.st[0]) || ["Tank", "Healer", "DPS"].indexOf(a.role) - ["Tank", "Healer", "DPS"].indexOf(b.role)
       || a.tier - b.tier || (a.signed ?? 1e9) - (b.signed ?? 1e9));
+  // v0.19.0: officers see the invite order (invite=1: Barrow Deeps with two groups, scrolled to the end).
+  const inv = S.invite === "1";
+  if (officer) {
+    let L = lineup.filter((r) => r.signed != null), rest = lineup.filter((r) => r.signed == null);
+    if (inv) {
+      const take = (c, n) => M.filter((m) => m.cls === c).slice(0, n);
+      const T4 = [...take("WARRIOR", 2), ...take("DRUID", 2)], H4 = [...take("PRIEST", 2), ...take("PALADIN", 2)];
+      const D = [...take("MAGE", 4), ...take("ROGUE", 4), ...take("HUNTER", 3), ...take("WARLOCK", 3)];
+      rest = [];
+      L = [...T4.map((m) => [m, "Tank"]), ...H4.map((m) => [m, "Healer"]), ...D.map((m) => [m, "DPS"])].slice(0, 22).map(([m, role], i) => ({ m, role, st: ["Signed up", "good"], place: "",
+        tier: i % 5 === 2 ? 2 : i % 7 === 3 ? 3 : i % 9 === 4 ? 0 : 1, signed: (5 + (i * 5) % 12) * 1440 + (i * 137) % 1440 }));
+    }
+    const start = (inv ? 18 : 11) * 1440 + 1200, late = (r) => r.signed > start - 4320;
+    const cmp = (a, b) => (a.st[0] === "Tentative") - (b.st[0] === "Tentative") || (a.role === "DPS") - (b.role === "DPS") || late(a) - late(b) || (late(a) ? 0 : a.tier - b.tier) || a.signed - b.signed;
+    if (!inv) L[4].tier = 0;
+    L.sort(cmp).forEach((r, i) => { r.n = i + 1; r.pick = !inv || i < 20; });
+    lineup.splice(0, lineup.length, ...L.slice(inv ? 13 : 0), ...rest);
+  }
   const DAYS = ["Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Mon"];
   const signedDay = (m) => `${Math.floor(m / 1440)} Dec, ${String(Math.floor((m % 1440) / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
   const signedFull = (m) => { const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mi = m % 60;
     return `${DAYS[(d - 1) % 7]} ${String(d).padStart(2, "0")} Dec, ${String(h).padStart(2, "0")}:${String(mi).padStart(2, "0")}`; };
-  const LW = 270, RX = LW + 20;
+  const LW = 270, RX = LW + 20, LT = t0 + 238 + (officer ? 24 : 0);
   const dotFor = (s) => s === "y" ? ' <span class="good">•</span>' : s === "t" ? " <span>•</span>" : "";
   return head + list([{ key: "w", t: "When", w: 130 }, { key: "r", t: "Raid", w: 74 }, { key: "s", t: "Signed", w: 66, r: 1 }], events,
       (e, c) => c.key === "w" ? e[0] : c.key === "r" ? e[1] + dotFor(e[4]) : `${e[2]}<span class="faint">/${e[3]}</span>`,
-      { click: true, sel: (e) => e === events[0], sort: { key: "w" }, style: `left:0;top:${t0}px;bottom:0;width:${LW}px` }) +
-    `<div class="abs display" style="left:${RX}px;top:${t0 + 2}px;font-size:15px">${S.multi ? "Hyjal + Onyxia (40)" : "Onyxia's Lair (40)"}</div>
-    ${officer ? `<div class="abs" style="right:0;top:${t0 + 26}px;display:flex;gap:2px;align-items:center"><span class="dim" style="font-size:12px;margin-right:8px">Officers</span><span class="chip">Barrow</span><span class="chip ${S.multi ? "on" : ""}">Hyjal</span><span class="chip on">Onyxia</span><span class="chip">UBRS</span></div>` : ""}
-    <div class="abs dim small" style="left:${RX}px;top:${t0 + 24}px">Fri 11 Dec, 20:00  ·  <span class="acc">Mandatory</span>  ·  made by ${nm(M[3])}</div>
+      { click: true, sel: (e) => e === events[inv ? 2 : 0], sort: { key: "w" }, style: `left:0;top:${t0}px;bottom:0;width:${LW}px` }) +
+    `<div class="abs display" style="left:${RX}px;top:${t0 + 2}px;font-size:15px">${inv ? "Barrow Deeps (2 x 10)" : S.multi ? "Hyjal + Onyxia (40)" : "Onyxia's Lair (40)"}</div>
+    ${officer ? `<div class="abs" style="right:0;top:${t0 + 26}px;display:flex;gap:2px;align-items:center"><span class="dim" style="font-size:12px;margin-right:8px">Officers</span><span class="chip ${inv ? "on" : ""}">Barrow</span><span class="chip ${S.multi ? "on" : ""}">Hyjal</span><span class="chip ${inv ? "" : "on"}">Onyxia</span><span class="chip">UBRS</span></div>` : ""}
+    <div class="abs dim small ell" style="left:${RX}px;${officer ? "width:164px" : "right:0"};top:${t0 + 24}px">${inv ? "Fri 18 Dec" : "Fri 11 Dec"}, 20:00  ·  <span class="acc">Mandatory</span>  ·  made by ${nm(M[3])}</div>
     ${btn("···", "", `style="position:absolute;right:0;top:${t0}px;width:28px;padding:0;justify-content:center"`)}
     <div class="abs dim" style="left:${RX}px;top:${t0 + 46}px;font-size:12px">Your answer</div>
     <div class="abs" style="left:${RX}px;top:${t0 + 64}px;display:flex;gap:8px">${btn("Sign up", "on")}${btn("Tentative")}${btn("Can't come")}<span style="width:4px"></span>
       <span class="menu" style="width:110px">${btn("Healer").replace("</span>", '<i class="arrow"></i></span>')}</span></div>
-    <div class="abs" style="left:${RX}px;top:${t0 + 96}px">You: <span class="good">Signed up</span> as Healer  ·  <span class="good">You're in</span></div>
+    <div class="abs" style="left:${RX}px;top:${t0 + 96}px">You: <span class="good">Signed up</span> as Healer${inv ? "" : `  ·  <span class="good">You're in</span>`}</div>
     ${btn("Reserve loot  1/2", "primary", `style="position:absolute;right:0;top:${t0 + 92}px;width:140px;justify-content:center;height:22px"`)}
-    <div class="stats mid" style="left:${RX}px;top:${t0 + 122}px">${[["18", "/40", "In"], ["3", "", "Tanks"], ["5", "", "Healers"], ["10", "", "DPS"], ["3", "", "Bench"]]
+    <div class="stats mid" style="left:${RX}px;top:${t0 + 122}px">${(inv ? [["22", "/20", "Coming"], ["4", "", "Tanks"], ["4", "", "Healers"], ["14", "", "DPS"], ["0", "", "Tentative"]] : [["18", "/40", "In"], ["3", "", "Tanks"], ["5", "", "Healers"], ["10", "", "DPS"], ["3", "", "Bench"]])
       .map(([f, x, c]) => `<div><b class="display">${f}</b>${x ? `<em>${x}</em>` : ""}<span>${c}</span></div>`).join("")}</div>
-    <div class="abs dim small" style="left:${RX}px;right:0;top:${t0 + 194}px;line-height:1.4">3 tentative, 4 can't come (<span class="bad">2 away</span>)${officer ? ', <span class="spark">4 raiders not answered</span>' : ""}, <span class="bad">3 not attuned</span>, <span class="spark">2 without the amulet in their bags</span>, Item level 52 to 75.</div>` +
+    <div class="abs dim small" style="left:${RX}px;right:0;top:${t0 + 194}px;line-height:1.4">${inv ? `0 can't come, <span class="spark">2 more than the raid holds (bench)</span>, Item level 54 to 66.` : `3 tentative, 4 can't come (<span class="bad">2 away</span>)${officer ? ', <span class="spark">4 raiders not answered</span>' : ""}, <span class="bad">3 not attuned</span>, <span class="spark">2 without the amulet in their bags</span>, Item level 52 to 75.`}</div>` +
+    (officer ? `<div class="abs dim small" style="left:${RX}px;top:${LT - 20}px">${inv ? "Raid full after 20, 2 more would wait." : `Missing: <span class="spark">1 tank, ${10 - lineup.filter((r) => r.n && r.role === "Healer").length} healers, ${26 - lineup.filter((r) => r.n && r.role === "DPS").length} DPS</span>.`}</div>` : "") +
+    (officer ? list([{ key: "i", t: "#", w: 26, r: 1 }, { key: "n", t: "Name", w: 100 }, { key: "s", t: "Status", w: 72 }, { key: "p", t: "Raid", w: 46 }, { key: "r", t: "Role", w: 50 }, { key: "k", t: "Rank", w: 60 }, { key: "d", t: "Signed", w: 88 }], lineup,
+      (r, c) => c.key === "i" ? (r.n ? `<span class="${r.pick ? "" : "faint"}">${r.n}</span>` : "") : c.key === "n" ? (r.m.online ? dot("good") : "") + nm(r.m) : c.key === "s" ? `<span class="${r.st[1]}">${r.st[0]}</span>`
+        : c.key === "p" ? (r.place === "i" ? '<span class="good">In</span>' : r.place === "b" ? '<span class="acc">Bench</span>' : DASH) : c.key === "r" ? `<span class="${r.guess ? "faint" : ""}">${r.role}</span>`
+        : c.key === "k" ? `<span class="${["", "", "dim", "faint"][r.tier]}">${["Officer", "Raider", "Trial", "Member"][r.tier]}</span>`
+        : r.signed != null ? signedDay(r.signed) : DASH,
+      { click: true, rowAttr: (r) => r.n === 20 && inv ? 'style="border-bottom:1px solid var(--accent)"' : "", style: `--cellpad:4px;left:${RX}px;right:0;top:${LT}px;bottom:0` }) :
     list([{ key: "n", t: "Name", w: 106 }, { key: "s", t: "Status", w: 78 }, { key: "p", t: "Raid", w: 44 }, { key: "r", t: "Role", w: 56 }, { key: "k", t: "Rank", w: 68 }, { key: "d", t: "Signed", w: 90 }], lineup,
       (r, c) => c.key === "n" ? (r.m.online ? dot("good") : "") + nm(r.m) : c.key === "s" ? `<span class="${r.st[1]}">${r.st[0]}</span>`
         : c.key === "p" ? (r.place === "i" ? '<span class="good">In</span>' : r.place === "b" ? '<span class="acc">Bench</span>' : DASH) : c.key === "r" ? `<span class="${r.guess ? "faint" : ""}">${r.role}</span>`
         : c.key === "k" ? `<span class="${["", "", "dim", "faint"][r.tier]}">${["", "Raider", "Trial", "Member"][r.tier]}</span>`
         : r.signed != null ? signedDay(r.signed) : DASH,
-      { click: true, style: `left:${RX}px;right:0;top:${t0 + 238}px;bottom:0` }) +
+      { click: true, style: `left:${RX}px;right:0;top:${t0 + 238}px;bottom:0` })) +
     (S.lineTip ? (() => { const r = lineup.slice(0, 9).find((x) => x.tier > 1 && x.signed != null) || lineup[5]; const at = lineup.indexOf(r);
       return `<div class="tip" style="display:block;position:absolute;background:#0c0a10;left:${RX + 110}px;top:${t0 + 238 + 22 + at * 22 - 112}px;width:300px">
         <div>${nm(r.m)}</div><div class="dim">${r.st[0]}${r.place ? "  ·  " + (r.place === "i" ? "In" : "Bench") : ""}</div>
@@ -1694,7 +1719,7 @@ function seg(id) {
 try { Object.assign(S, JSON.parse(localStorage.getItem("skPreview") || "{}")); } catch (e) { /* ignore */ }
 // ?screen=roster&data=worst&view=before&raid=ony  (and &shot=1 for the README pictures: window only, no chrome)
 const Q = new URLSearchParams(location.search);
-for (const k of ["screen", "data", "view", "raid", "prof", "profView", "start", "crafter", "remind", "model", "accent", "font", "setView", "wordsView", "wordsBoard", "wordsDone", "wordsCB", "raidsView", "attView", "officer", "lootView", "lootMode", "rosterView", "planSel", "planRole", "offCard", "charIdx", "noteOpen", "planMenu", "planAway", "dayBox", "moving", "multi", "lineTip", "runs"]) if (Q.get(k)) S[k] = Q.get(k);
+for (const k of ["screen", "data", "view", "raid", "prof", "profView", "start", "crafter", "remind", "model", "accent", "font", "setView", "wordsView", "wordsBoard", "wordsDone", "wordsCB", "raidsView", "attView", "officer", "lootView", "lootMode", "rosterView", "planSel", "planRole", "offCard", "charIdx", "noteOpen", "planMenu", "planAway", "dayBox", "moving", "multi", "lineTip", "runs", "invite"]) if (Q.get(k)) S[k] = Q.get(k);
 const SHOT = Q.get("shot");
 if (SHOT) {
   document.body.classList.add("shot"); S.view = SHOT === "compare" ? "before" : "after"; S.reduce = true;
