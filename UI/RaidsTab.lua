@@ -110,10 +110,11 @@ RT.PLAYER_COLUMNS = {
 	{ key = "rank", title = "Rank", width = 130, sort = by("rankIndex") },
 	{ key = "recent", title = "Last 2 months", width = 140, align = "RIGHT", sort = rateSort("recent") },
 	{ key = "all", title = "All time", width = 140, align = "RIGHT", sort = rateSort("all") },
-	{ key = "late", title = "Late", width = 66, align = "RIGHT", sort = by("late") },
-	{ key = "missed", title = "No-show", width = Theme.BASE_CONTENT_W - SP.m - 170 - 130 - 140 - 140 - 66,
-		align = "RIGHT", sort = by("missed") },
+	-- Step 2: the rank change it means; lates and no-shows moved to the tooltip.
+	{ key = "next", title = "Next step", width = Theme.BASE_CONTENT_W - SP.m - 170 - 130 - 140 - 140, align = "RIGHT",
+		sort = function(a, b) return RT.STEP_ORDER[a.promo and a.promo.next or ""] < RT.STEP_ORDER[b.promo and b.promo.next or ""] end },
 }
+RT.STEP_ORDER = { promote = 1, demote = 2, [""] = 3 }
 
 local STATUS_TONE = { y = "good", t = "text", n = "faint", a = "bad", q = "spark" }
 -- Short names in the list; the full ones are in the tooltip and the spreadsheet.
@@ -408,11 +409,18 @@ local function setPlayerCell(fs, r, col)
 		fs:SetText(Theme.Paint("dim", r.rank))
 	elseif k == "recent" or k == "all" then
 		fs:SetText(RT.RateText(r[k]))
-	elseif k == "missed" then
-		fs:SetText(r.missed > 0 and Theme.Paint("bad", tostring(r.missed)) or "0")
-	else
-		fs:SetText(tostring(r[k]))
+	elseif k == "next" then
+		local step = r.promo and r.promo.next
+		fs:SetText(step and Theme.Paint(step == "promote" and "accent" or "spark", SK.Promotion.STEP_TEXT[step]) or "")
 	end
+end
+
+-- The Players table's click menu for someone with a next step.
+function RT.PlayerItems(r, anchor)
+	local items = {}
+	items[1] = SK.RankNotice.StepItem(r, RT.playerMenu, anchor)
+	items[#items + 1] = { text = "Open their character", onClick = function() SK.CharacterTab:ShowCharacter(r.guid) end }
+	return items
 end
 
 local function setTotalCell(fs, r, col)
@@ -717,7 +725,24 @@ function RT:Build(page)
 	self.people:SetPoint("BOTTOMRIGHT")
 	self.people:SetEmptyText("Pick a raid on the left.")
 	self.players = W.List(at, { columns = RT.PLAYER_COLUMNS, setCell = setPlayerCell,
-		onClick = function(r) SK.CharacterTab:ShowCharacter(r.guid) end })
+		onClick = function(r, _, row)
+			if r.promo and r.promo.next and row then return RT.playerMenu:Open(row, RT.PlayerItems(r, row)) end
+			SK.CharacterTab:ShowCharacter(r.guid)
+		end,
+		onEnter = function(row, r)
+			GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+			Theme.TipLine(GameTooltip, Theme.ClassText(r.name, r.class))
+			Theme.TipLine(GameTooltip, "In the last two months, no credit because:", "dim")
+			Theme.TipDouble(GameTooltip, "Late", tostring(r.late), "dim", "text")
+			Theme.TipDouble(GameTooltip, "No-show", tostring(r.missed), "dim", r.missed > 0 and "bad" or "text")
+			Theme.TipDouble(GameTooltip, "Can't come, Tentative or no sign-up",
+				tostring(math.max(0, r.recent.raids - r.recent.attended - r.late - r.missed)), "dim", "text")
+			if r.promo then Theme.TipLine(GameTooltip, "Raider check: " .. SK.Promotion.Text(r.promo), "dim", true) end
+			Theme.TipLine(GameTooltip, r.promo and r.promo.next and "Click to change their rank or open their character."
+				or "Click: their character page.", "accent", true)
+			GameTooltip:Show()
+		end })
+	RT.playerMenu = W.PopMenu(at, 190, true)
 	self.players:SetPoint("TOPLEFT", 0, listTop)
 	self.players:SetPoint("BOTTOMRIGHT")
 	self.players:SetEmptyText("No raids recorded yet.")

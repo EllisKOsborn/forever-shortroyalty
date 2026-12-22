@@ -31,7 +31,7 @@ local UI_FILES = {
 	"UI/Theme.lua", "UI/Motion.lua", "UI/Widgets.lua", "UI/MainFrame.lua", "UI/OverviewTab.lua", "UI/RosterTab.lua",
 	"UI/CharacterTab.lua", "UI/RaidsTab.lua", "UI/LootTab.lua", "UI/LootWindow.lua",
 	"UI/CraftersTab.lua", "UI/ProfessionsTab.lua", "UI/WordsTab.lua", "UI/FlightWords.lua", "UI/ReserveReminder.lua",
-	"UI/BonusReminder.lua", "UI/RollBar.lua",
+	"UI/BonusReminder.lua", "UI/RankNotice.lua", "UI/RollBar.lua",
 	"UI/TradeTimers.lua",
 	"UI/SignupReminder.lua",
 	"UI/SettingsTab.lua", "UI/DebugWindow.lua",

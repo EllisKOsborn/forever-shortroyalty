@@ -25,8 +25,19 @@ W.padHit = padHit
 -- cramped and cut off … should never happen on any window or pop-up").
 ---------------------------------------------------------------------------
 -- The width a text needs on one line (not the width it was cut to).
+-- With line breaks: the widest line's.
 function W.TextWidth(fs)
 	if not fs then return 0 end
+	local text = fs:GetText()
+	if type(text) == "string" and text:find("\n", 1, true) then
+		local widest = 0
+		for part in text:gmatch("[^\n]+") do
+			fs:SetText(part)
+			widest = math.max(widest, W.TextWidth(fs))
+		end
+		fs:SetText(text)
+		return widest
+	end
 	local w = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()
 	return tonumber(w) or 0
 end
@@ -40,6 +51,15 @@ function W.TextHeight(fs, width)
 	if h > 0 then return h end
 	local _, size = fs:GetFont()
 	local lineH = math.ceil((tonumber(size) or Theme.SIZE.body) * 1.25)
+	if text:find("\n", 1, true) then
+		local sum = 0
+		for part in text:gmatch("[^\n]+") do
+			fs:SetText(part)
+			sum = sum + W.TextHeight(fs, width)
+		end
+		fs:SetText(text)
+		return sum
+	end
 	return math.max(1, math.ceil(W.TextWidth(fs) / math.max(1, width))) * lineH
 end
 
@@ -66,7 +86,7 @@ function W.FitBox(f, o)
 	local room = w - o.left - rightW
 	local wrap = words > room
 	for _, fs in ipairs({ f.title, f.text }) do
-		fs:SetWordWrap(wrap)
+		fs:SetWordWrap(wrap or (fs:GetText() or ""):find("\n", 1, true) ~= nil)
 		fs:SetWidth(room)
 	end
 	local th, xh = W.TextHeight(f.title, room), W.TextHeight(f.text, room)
@@ -1497,9 +1517,10 @@ end
 -- PopMenu (v0.13.0): a small menu opened under any frame, e.g. a table cell
 -- ("Main / Backup / none"). pm:Open(anchor, items) with items
 -- { { text, checked = bool, onClick } }; clicking the same anchor again
--- closes it. pm:Run(text) clicks an item (tests).
+-- closes it. pm:Run(text) clicks an item (tests). fit = true (v0.19.0): at
+-- least `width`, wider when an item's words need it.
 ---------------------------------------------------------------------------
-function W.PopMenu(parent, width)
+function W.PopMenu(parent, width, fit)
 	local pm = CreateFrame("Frame", nil, parent)
 	pm:SetWidth(width or 140)
 	pm:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -1547,6 +1568,11 @@ function W.PopMenu(parent, width)
 			e:Show()
 		end
 		for i = #items + 1, #pm.entries do pm.entries[i]:Hide() end
+		if fit then
+			local widest = 0
+			for i = 1, #items do widest = math.max(widest, W.TextWidth(pm.entries[i].text)) end
+			pm:SetWidth(math.max(width or 140, math.ceil(widest) + SP.l + SP.xs + SP.s + SP.m))
+		end
 		pm:SetHeight(#items * (S.row + SP.xs) + 2)
 	end
 	function pm:Open(anchor, items)

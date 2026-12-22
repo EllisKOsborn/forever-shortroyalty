@@ -104,7 +104,13 @@ Onyxia's Lair, Forever's first wave) to see who's attuned:
 - A role chip shows its **mains**, then its **backups**, then **unsorted players whose spec fits** (an unsorted Prot warrior under Tanks); each group's line reads like a sentence ("2 main tanks  All at 60 and attuned.") and says who's **away this reset week** in red.
 - **Sign-ups** (menu, optional): pick a raid and the Seen column shows who signed up for it.
 - The Character page gets an **Officers** section (status, roles, away days, attendance, notes) and **Alt of** at the top right. Auto-fill on the Raids → Groups page puts Raiders and officer-set mains first.
-- **Raider check** (v0.16.7, the guild's rule: Raider after 80% attendance over two months). From the officers' attendance records: a player attended a raid when they have **attendance credit** for it (v0.19.0: signed up and online at the start; see Attendance below), on any of their characters; **ready** = at least 80% of *all* counted raids in the last 60 days (13 of 16 at two a week), at least 8 raids, and two months of records. Their Status cell then reads **Ready** (in gold), the summary line and the figure at the top say "2 ready for Raider", officers get one chat line about 3 minutes after login, and the Character page's Officers section shows "13 of 16 raids (81%)". Click the cell → **Make Raider (status and guild rank)**: sets Raider in the planner and asks the game to promote their guild rank one step per press (only up to a rank called "Raider", only if your own rank may promote). Nothing is promoted without an officer's press.
+- **Raider check** (v0.16.7; the officers' full rules since v0.19.0). Over the last two months, out of *all* counted raids (see Attendance credit below; alts count for their main): a **Trial Raider** with **80% or more** should be promoted to **Raider**; a **Raider below 80%** should go back to **Member**. Nobody is judged before there are two months of records and at least 8 raids, and a player with a character in an officer rank never is. Their Status cell reads **Ready** (gold) or **Low** (red), the line above the table counts both, and the Character page's Officers section shows "13 of 16 raids (81%)". Click the cell:
+  - **Make Raider (status and guild rank)** sets Raider in the planner and asks the game to promote them one rank per press.
+  - **Make Member** asks first, then takes Raider off in the planner and asks the game to demote them one rank per press. If Trial Raider sits in between, they stay listed until you press again.
+  - It only works if your own rank may promote or demote; otherwise use the guild window. Nothing changes without an officer's press.
+- **Rank changes box** (v0.19.0): everyone in an officer rank, with or without `/sr officer`, gets a small box with who to promote or demote, about 3 minutes after login or after leaving a raid group; never in combat, an instance or a raid group. Each change shows once; **Open list** goes to Attendance → Players.
+
+<p align="center"><img src="docs/images/rank-notice.png" alt="Rank changes to look at: promote Quillon to Raider, demote Plopper to Member, with an Open list button" width="100%"></p>
 - **Taller window** in the ··· menu for long lists.
 - Shared only between officers and raid leaders, by whisper: changes reach the others online within a minute, and the rest when they log in. Members never receive any of it.
 
@@ -186,9 +192,9 @@ people who were offline get them when they log in. `/sr raids` opens the page.
 
 <p align="center"><img src="docs/images/raids-assign.png" alt="Assignments: bosses, jobs and who does them" width="100%"></p>
 
-**Officer tools.** Officers, raid leaders, loot masters (v0.16.6) and the
-Guild Master (any rank whose name has "Officer", "Raid Leader" or "Loot
-Master" in it, and the rank "Addon Jesus") type
+**Officer tools.** Officers, raid leaders, loot masters (v0.16.6), Guild
+Bank (v0.19.0) and the Guild Master (any rank whose name has "Officer", "Raid
+Leader", "Loot Master" or "Guild Bank" in it, and the rank "Addon Jesus") type
 `/sr officer` to switch on the officer tools (per character; type it again to
 switch them off): making raids on the Calendar, Attendance, and the Roster's
 Officers view. For anyone else the command just prints the help. Every
@@ -201,10 +207,10 @@ make or cancel one.
 
 - **Attendance credit** (v0.19.0, the officers' rules) is all or nothing: you have it when you **signed up and were online at the start** of a mandatory raid, on the character you signed up with, invited or not. **Tentative** counts only if you were also in the raid group. Late, not signed up, or on another character: no credit. The sign-up that counts is the one you had at the start. Voluntary raids and groups give none.
 - It's taken **automatically at each raid's start time** (v0.14.0): online at the start is **On time**, online within 15 minutes is **Late** (shown, no credit), signed up and not online by then is a **No-show**. Hover a name to see whether they got credit, and why not. Any officer's or raid leader's game that's online at the start does it (the more of them, the surer); a game that logs in later never overrules one that saw the start, and a raid nobody saw start says "start not seen". **Bench** is a note only; click a name to tick or untick it.
-- **Players** (v0.19.0): one row per player, alts folded into their main: attendance over the **last two months** and **all time** ("14 of 17  82%", green from 80%), lates and no-shows. Percentages are out of **all** raids held, signed up or not. Click a name for their character, a header to sort.
+- **Players** (v0.19.0): one row per player, alts folded into their main: attendance over the **last two months** and **all time** ("14 of 17  82%", green from 80%), and their **Next step**: *Promote to Raider* or *Demote to Member* (the Raider check above). Percentages are out of **all** raids held, signed up or not. Hover a name for their lates and no-shows. Click a name for their character, or to change their rank when there's a next step; click a header to sort.
 - **Doesn't count** (v0.19.0): a button on *By raid* that takes a raid out of everyone's attendance (called off, a test). Officers share it; press it again to put the raid back.
 
-<p align="center"><img src="docs/images/raids-players.png" alt="Attendance per player: last two months and all time" width="100%"></p>
+<p align="center"><img src="docs/images/raids-players.png" alt="Attendance per player: last two months, all time and the next step" width="100%"></p>
 
 - **Changed sign-ups:** when someone changes from *Signed up* to *Tentative* or *Can't come*, the addon remembers when. The raid's list shows how long before the start ("5h before", orange within 24 hours).
 - Raids recorded before v0.14.0 (in the raid group) still show as they were.

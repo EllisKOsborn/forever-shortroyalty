@@ -553,7 +553,7 @@ local function setPlanCell(fs, r, col)
 end
 
 -- The menu for a status or role cell.
-function Roster.CellItems(r, key)
+function Roster.CellItems(r, key, anchor)
 	local OD = SK.OfficerDir
 	local function done(ok, why)
 		if not ok then SK:Print("Couldn't change it: %s.", tostring(why)) end
@@ -561,14 +561,8 @@ function Roster.CellItems(r, key)
 	end
 	if key == "status" then
 		local items = {}
-		-- v0.16.7: the Raider check (Core/Promotion.lua).
-		if r.promo and r.promo.todo then
-			items[1] = { text = Theme.Paint("accent", "Make Raider (status and guild rank)"), onClick = function()
-				local ok, msg = SK.Promotion:MakeRaider(r)
-				SK:Print("%s: %s.", r.name, msg)
-				if ok then Roster:Refresh() end
-			end }
-		end
+		-- v0.16.7 / v0.19.0: the rank change their attendance means.
+		items[1] = SK.RankNotice.StepItem(r, Roster.cellMenu, anchor)
 		for _, it in ipairs({
 			{ text = "Raider", checked = r.status == "r", onClick = function() done(OD:SetStatus(r.guid, "r")) end },
 			{ text = "Backup", checked = r.status == "b", onClick = function() done(OD:SetStatus(r.guid, "b")) end },
@@ -604,7 +598,9 @@ end
 -- Returns text, type role, colour.
 function Roster.CellLook(r, key)
 	if key == "status" then
-		if r.promo and r.promo.todo then return "Ready", "smallStrong", "accent" end
+		local step = r.promo and r.promo.next
+		if step == "promote" then return "Ready", "smallStrong", "accent" end
+		if step == "demote" then return "Low", "smallStrong", "spark" end -- v0.19.0 ("Demote" doesn't fit)
 		if r.status then return RP.STATUS_NAME[r.status], "small", r.status == "r" and "text" or (r.status == "b" and "dim" or "faint") end
 		return "Not set", "small", "dim"
 	end
@@ -655,7 +651,7 @@ local function decoratePlanRow(row)
 				if not r or r.section then return end
 				if self.key == "note" then return Roster:OpenNotes(r, self) end
 				if self.key == "away" then return Roster:OpenAway(r, self) end
-				Roster.cellMenu:Open(self, Roster.CellItems(r, self.key))
+				Roster.cellMenu:Open(self, Roster.CellItems(r, self.key, self))
 			end)
 			b:SetScript("OnEnter", function(self)
 				local r = row.item
@@ -685,10 +681,10 @@ local function decoratePlanRow(row)
 				elseif self.key == "status" then
 					Theme.TipLine(GameTooltip, "Raider, Backup or Social. Click to change.", "accent", true)
 					if r.promo then
-						Theme.TipLine(GameTooltip, "Raider check: " .. SK.Promotion.Text(r.promo), r.promo.ready and "good" or "dim", true)
-						if r.promo.todo then
-							Theme.TipLine(GameTooltip, "Click, then Make Raider: sets Raider here and promotes their guild rank.", "dim", true)
-						end
+						local step = r.promo.next
+						Theme.TipLine(GameTooltip, "Raider check: " .. SK.Promotion.Text(r.promo),
+							step == "promote" and "good" or step == "demote" and "spark" or "dim", true)
+						if step then Theme.TipLine(GameTooltip, SK.RankNotice.STEP_TIP[step], "dim", true) end
 					end
 				else
 					Theme.TipLine(GameTooltip, SK.Data.ROLE_NAMES[self.key] .. ": Main, Off or no. Click to change.", "accent", true)
@@ -791,7 +787,7 @@ function Roster:BuildOfficers(page)
 	self.planSummary:SetJustifyH("LEFT")
 	self.planSummary:SetWordWrap(false)
 	-- The table.
-	self.cellMenu = W.PopMenu(p, 120)
+	self.cellMenu = W.PopMenu(p, 120, true)
 	self.offList = W.List(p, {
 		columns = Roster.PLAN_COLUMNS, setCell = setPlanCell, decorate = decoratePlanRow, update = updatePlanRow,
 		onClick = function(r)
@@ -1050,8 +1046,8 @@ function Roster:PlanRows()
 		signups = signups, raidDays = raidDays,
 		profile = function(g) return SK.Profile:Get(g, guild) end,
 		isOwn = function(g) return SK.DB.account[g] == true end })
-	-- v0.16.7: who's ready for Raider (80% of raids over two months).
-	self.promoReady = SK.Promotion.Annotate(rows, SK.Promotion:Records(guild), now, guild and guild.members or {})
+	-- v0.16.7 / v0.19.0: who should change rank (80% of raids over two months).
+	self.rankChanges = SK.Promotion.Annotate(rows, SK.Promotion:Records(guild), now, guild and guild.members or {}, SK.DB.rankMoves)
 	return rows, guild, now
 end
 
@@ -1076,12 +1072,17 @@ function Roster:RefreshOfficers()
 	self.needsChip:SetText("Needs a look  " .. Theme.Paint(ps.needs and "text" or "faint", tostring(needs)))
 	self.needsChip:SetActive(ps.needs == true)
 	local items = RP.View(rows, { role = ps.role or "A", status = ps.status, needs = ps.needs, search = self.filter })
-	local ready = #(self.promoReady or {})
-	local lead = ready > 0 and (Theme.Paint("accent", ready .. " ready for Raider") .. "  ·  ") or ""
+	local ready, low = 0, 0
+	for _, r in ipairs(self.rankChanges or {}) do
+		if r.promo.next == "promote" then ready = ready + 1 else low = low + 1 end
+	end
+	local lead = (ready > 0 and (Theme.Paint("accent", ready .. " ready for Raider") .. "  ·  ") or "")
+		.. (low > 0 and (Theme.Paint("spark", low .. " to demote") .. "  ·  ") or "")
 	if (ps.role or "A") == "A" then
-		self.planSummary:SetText(lead .. RP.SummaryText(RP.Summary(rows)))
+		self.planSummary:SetText(lead .. RP.SummaryText(RP.Summary(rows), lead ~= ""))
 	else
-		self.planSummary:SetText(lead .. "Click a status, role, away or note cell to change it. Click a name for their character.")
+		self.planSummary:SetText(lead .. (lead ~= "" and "Click a status, role, away or note cell to change it."
+			or "Click a status, role, away or note cell to change it. Click a name for their character."))
 	end
 	self.count:SetText("Officers only") -- v0.18.0: the player count is a figure
 	self.signupMenu:Refresh()

@@ -86,6 +86,7 @@ UI\WordsTab.lua
 UI\FlightWords.lua
 UI\ReserveReminder.lua
 UI\BonusReminder.lua
+UI\RankNotice.lua
 UI\RollBar.lua
 UI\TradeTimers.lua
 UI\SignupReminder.lua

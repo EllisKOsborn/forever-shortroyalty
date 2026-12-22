@@ -32,7 +32,7 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
-- **v0.19.0 (not released yet, on the working branch; step 1 of 3 of
+- **v0.19.0 (not released yet, on the working branch; steps 1 and 2 of 3 of
   `docs/proposals/attendance-and-invites-plan.md`, from the officers' Google
   Doc; owner's answers 22 Dec: Tentative + online "no unless they're in the
   raid"; Guild Bank = full officer powers; voluntary raids "should not give
@@ -61,8 +61,29 @@ bridged to the addon only by copy and paste.
   `tests/v0190_attendance_credit_spec.lua`; pictures raids-players (new),
   raids-attendance, raids-totals, loot-night*, loot-rules. TESTING 222–227.
   All officers should update the same day; the officer guide needs the new
-  rules on release. **Next:** step 2 (Guild Bank rank, demotions, notice
-  box), step 3 (invitation order).
+  rules on release.
+  **Step 2 (same version; owner, 22 Dec: "Build step 2 first"):**
+  `Board.IsLeadRank` + "guild bank(s)". Promotion: `Pr.Check` → covered /
+  ready / low; pure `Pr.NextStep(c, m, officer, ranks, move, now)` =
+  "promote" (main's rank Trial Raider, ready) / "demote" (Raider, low) / nil
+  (any character in an officer rank = never judged); `Pr.Annotate(rows,
+  records, now, members, moves)` → rows with a change (`r.promo.next/steps`;
+  `todo`, `promoReady`, `NoticeText`, `Pr:Notice` gone; Roster
+  `rankChanges`), `Pr.ChangeText/STEP_TEXT/MemberRank`, `Pr:MakeMember`
+  (planner status r off, one `Compat.GuildDemote` per press, untested in
+  game). `SK.DB.rankMoves[guid]` = a two-press change started here, listed
+  while the rank is in between (≤ 7 days). `UI/RankNotice.lua`
+  (`SK.RankNotice`, `ShortRoyaltyRankNotice`, `SIZES.rankBox`): box for
+  every `IsLeadSelf`, login +200 s / after leaving a raid group, waits out
+  combat, instances, raid groups; `SK.DB.rankSeen` = each change once;
+  Open list switches /sr officer on. `RN.StepItem(r, menu, anchor)` = the
+  Make Raider / Make Member (asks first) items for the planner Status cell
+  (words Ready / Low) and `RT.PlayerItems` (Players column Next step).
+  `W.PopMenu(…, fit)`, `W.TextWidth/TextHeight/FitBox` handle line breaks,
+  `RP.SummaryText(s, short)`. `/sr debug` "Rank changes" line. Tests
+  `tests/v0190_rank_changes_spec.lua`; pictures rank-notice (new),
+  raids-players, roster-planner*. TESTING 228–231. **Next:** step 3
+  (invitation order).
 - **22 Dec, Loot lists job (tools only, no addon change, no version):**
   the 19 Dec and 22 Dec scheduled runs failed on one bad answer from a
   site (warcraft.wiki.gg 504, wago.tools timeout). `tools/loot.js` `curl`

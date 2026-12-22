@@ -83,6 +83,8 @@ function Board.IsLeadRank(m)
 	return words:find(" officers? ") ~= nil or words:find(" raid ?leaders? ") ~= nil
 		or words:find(" raid ?leads? ") ~= nil or words:find(" loot ?masters? ") ~= nil
 		or words:find(" addon jesus ") ~= nil
+		-- v0.19.0 (the officers' document; owner, 22 Dec): Guild Bank too.
+		or words:find(" guild ?banks? ") ~= nil
 end
 
 -- The addon's creator (owner, 16 Nov: "Just give me access to all these

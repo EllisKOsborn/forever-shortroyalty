@@ -11,13 +11,18 @@
 --   attended = attendance credit (Att.Credit, v0.19.0: signed up and online
 --              at the start) on any of the player's characters; raids that
 --              officers marked as not counting are left out;
---   ready    = attended at least PCT % of ALL those raids (not just the
---              ones they signed up for), at least MIN_RAIDS raids in the
---              window, and records going back FULL_DAYS days (so nobody
---              is "ready" after two weeks of 4 out of 4).
--- Nothing is promoted on its own: officers see who's ready and press
--- "Make Raider" (planner status, and one guild rank per press via
--- C_GuildInfo.Promote, which the game allows from addons).
+--   judged   = at least MIN_RAIDS raids in the window, and records going
+--              back FULL_DAYS days (so nobody moves after two weeks of
+--              4 out of 4).
+--
+-- v0.19.0 (the officers' document, 22 Dec), by the guild rank of their main:
+--   Trial Raider with at least PCT % of ALL those raids -> promote to Raider;
+--   Raider with less                                    -> demote to Member.
+-- A player with a character in an officer rank is never judged.
+-- Nothing moves on its own: officers are told (UI/RankNotice.lua), see it on
+-- Attendance > Players and in the roster planner, and press Make Raider or
+-- Make Member: the planner status, and one guild rank per press via
+-- C_GuildInfo.Promote / Demote, which the game's docs don't restrict.
 local _, SK = ...
 
 local Pr = SK:NewModule("Promotion")
@@ -27,8 +32,9 @@ Pr.DAYS = 60         -- the window ("two months")
 Pr.PCT = 80          -- attended this share of the raids in it
 Pr.MIN_RAIDS = 8     -- at least this many raids in the window
 Pr.FULL_DAYS = 56    -- records must reach back this far (8 weeks)
-Pr.NOTICE_AFTER = 200 -- seconds after login (after officers' records arrive)
-Pr.PROMOTE_WAIT = 15 -- seconds before another promotion of the same person
+Pr.PROMOTE_WAIT = 15 -- seconds before another rank change of the same person
+Pr.MOVE_DAYS = 7     -- a change that needs two presses stays listed this long
+Pr.STEP_TEXT = { promote = "Promote to Raider", demote = "Demote to Member" }
 
 ---------------------------------------------------------------------------
 -- Counting (pure)
@@ -58,26 +64,42 @@ function Pr.Covered(records, now)
 end
 
 -- players = { [mainGuid] = { guid, guid, … } } (their characters).
--- Returns { [mainGuid] = { attended, raids, pct, ready, covered } }.
+-- Returns { [mainGuid] = { attended, raids, pct, covered, ready, low } }:
+-- ready = PCT or more, low = less, neither while it's too early to judge.
 function Pr.Check(records, now, players)
 	local raids = Pr.Raids(records, now)
 	local covered = Pr.Covered(records, now)
 	local out = SK.Attendance.Rates(raids, players)
 	for _, c in pairs(out) do
+		local judged = covered and c.raids >= Pr.MIN_RAIDS
+		local enough = c.raids > 0 and c.attended / c.raids * 100 >= Pr.PCT
 		c.covered = covered
-		c.ready = covered and c.raids >= Pr.MIN_RAIDS and c.attended / c.raids * 100 >= Pr.PCT
+		c.ready = judged and enough
+		c.low = judged and not enough
 	end
 	return out
 end
 
--- "13 of 16 raids (81%)", plus why they aren't ready yet when they aren't.
+local function count(c)
+	return string.format("%d of %d raids (%d%%)", c.attended, c.raids, c.pct or 0)
+end
+
+-- "13 of 16 raids (81%)", plus the rank change it means, or why it's too
+-- early to say.
 function Pr.Text(c)
 	if not c or c.raids == 0 then return "no recorded raids in the last two months" end
-	local s = string.format("%d of %d raids (%d%%)", c.attended, c.raids, c.pct or 0)
-	if c.ready then return s .. ": ready for Raider" end
+	local s = count(c)
+	if c.next == "promote" then return s .. ": ready for Raider" end
+	if c.next == "demote" then return s .. ": below " .. Pr.PCT .. "%, back to Member" end
 	if not c.covered then return s .. ": not two months of records yet" end
 	if c.raids < Pr.MIN_RAIDS then return s .. ": fewer than " .. Pr.MIN_RAIDS .. " raids recorded" end
 	return s
+end
+
+-- "Promote Bob to Raider: 14 of 17 raids (82%)". r = a row from Annotate.
+function Pr.ChangeText(r)
+	return string.format(r.promo.next == "promote" and "Promote %s to Raider: %s" or "Demote %s to Member: %s",
+		r.name, count(r.promo))
 end
 
 ---------------------------------------------------------------------------
@@ -87,23 +109,26 @@ local function words(name)
 	return " " .. (name:lower():gsub("[%p%c]", " "):gsub("%s+", " ")) .. " "
 end
 
--- The Raider rank's index (0 = Guild Master), read from the ranks members
--- hold. A rank named exactly "Raider(s)" wins; otherwise the highest rank
--- with the word "raider" that isn't a trial rank. nil when none is seen.
-function Pr.RaiderRank(members)
+-- A rank's index (0 = Guild Master), read from the ranks members hold. A
+-- rank named exactly the word ("Raider" or "Raiders") wins; otherwise the
+-- highest rank with that word that isn't a trial or alt rank. nil when none
+-- is seen.
+local function rankIndex(members, word)
 	local exact, loose
 	for _, m in pairs(members or {}) do
 		if type(m) == "table" and not m.leftAt and type(m.rank) == "string" and type(m.rankIndex) == "number" then
 			local w = words(m.rank)
-			if w == " raider " or w == " raiders " then
+			if w == " " .. word .. " " or w == " " .. word .. "s " then
 				if not exact or m.rankIndex < exact then exact = m.rankIndex end
-			elseif w:find(" raiders? ") and not w:find(" trials? ") then
+			elseif w:find(" " .. word .. "s? ") and not w:find(" trials? ") and not w:find(" alts? ") then
 				if not loose or m.rankIndex < loose then loose = m.rankIndex end
 			end
 		end
 	end
 	return exact or loose
 end
+function Pr.RaiderRank(members) return rankIndex(members, "raider") end
+function Pr.MemberRank(members) return rankIndex(members, "member") end
 
 -- How many ranks they are below Raider (0 = Raider or higher, nil = unknown).
 function Pr.StepsToRaider(m, raiderIndex)
@@ -118,49 +143,100 @@ function Pr.CanPromoteTo(me, raiderIndex)
 		and raiderIndex > me.rankIndex
 end
 
+-- The rank change a player's attendance means: "promote", "demote" or nil.
+-- c = their Pr.Check, m = their main's member entry, officer = one of their
+-- characters has an officer rank, ranks = { raider, member } (indexes), move =
+-- a change an officer here started that isn't finished ({ to, from, at }).
+function Pr.NextStep(c, m, officer, ranks, move, now)
+	if officer or type(m) ~= "table" then return nil end
+	local tier = SK.RaidBoard.IsRaiderRank(m) and SK.RaidBoard.RankTier(m) or nil
+	if tier == 2 and c.ready then return "promote" end
+	if tier == 1 and c.low then return "demote" end
+	-- Halfway: they're on a rank between where they were and where they're going.
+	local to = move and (move.to == "promote" and ranks.raider or move.to == "demote" and ranks.member) or nil
+	if to and now - move.at < Pr.MOVE_DAYS * 86400
+		and m.rankIndex > math.min(to, move.from) and m.rankIndex < math.max(to, move.from) then
+		return move.to
+	end
+	return nil
+end
+
 ---------------------------------------------------------------------------
--- Rows for the planner (pure): adds r.promo to each RosterPlan row.
+-- Rows for the planner: adds r.promo (Pr.Check + next, steps) to each
+-- RosterPlan row. moves = SK.DB.rankMoves; finished ones are removed from it.
+-- Returns the rows with a rank change, promotions first, then by name.
 ---------------------------------------------------------------------------
-function Pr.Annotate(rows, records, now, members)
+function Pr.Annotate(rows, records, now, members, moves)
+	members, moves = members or {}, moves or {}
 	local players = {}
 	for _, r in ipairs(rows) do players[r.guid] = r.chars or { r.guid } end
 	local checks = Pr.Check(records, now, players)
-	local raiderIndex = Pr.RaiderRank(members)
-	local ready = {}
+	local ranks = { raider = Pr.RaiderRank(members), member = Pr.MemberRank(members) }
+	local changes = {}
 	for _, r in ipairs(rows) do
-		local c = checks[r.guid]
-		local steps = Pr.StepsToRaider(members and members[r.guid], raiderIndex)
-		c.steps = steps
-		-- Something still to do: the planner status, or the guild rank.
-		c.todo = c.ready and (r.status ~= "r" or (steps ~= nil and steps > 0))
+		local c, m, officer = checks[r.guid], members[r.guid], false
+		for _, g in ipairs(players[r.guid]) do
+			officer = officer or SK.RaidBoard.IsLeadRank(members[g]) or SK.RaidBoard.CREATORS[g] == true
+		end
+		local move = moves[r.guid]
+		c.next = Pr.NextStep(c, m, officer, ranks, move, now)
+		if move and (now - move.at >= Pr.MOVE_DAYS * 86400 or m and m.rankIndex ~= move.from and c.next ~= move.to) then
+			moves[r.guid] = nil
+		end
+		if c.next == "promote" then
+			c.steps = Pr.StepsToRaider(m, ranks.raider)
+		elseif c.next == "demote" and ranks.member then
+			c.steps = math.max(0, ranks.member - m.rankIndex)
+		end
 		r.promo = c
-		if c.todo then ready[#ready + 1] = r end
+		if c.next then changes[#changes + 1] = r end
 	end
-	table.sort(ready, function(a, b) return a.name:lower() < b.name:lower() end)
-	return ready, raiderIndex
-end
-
--- The chat line for officers: nil when nobody is waiting.
-function Pr.NoticeText(ready)
-	if #ready == 0 then return nil end
-	local names = {}
-	for i, r in ipairs(ready) do
-		if i > 6 then break end
-		names[#names + 1] = r.name
-	end
-	local more = #ready > 6 and (" and " .. (#ready - 6) .. " more") or ""
-	return string.format("%d ready for Raider (%d%% of raids over two months): %s%s. Roster > Officers to make them Raider.",
-		#ready, Pr.PCT, table.concat(names, ", "), more)
+	table.sort(changes, function(a, b)
+		if a.promo.next ~= b.promo.next then return a.promo.next == "promote" end
+		return a.name:lower() < b.name:lower()
+	end)
+	return changes
 end
 
 ---------------------------------------------------------------------------
 -- Actions (officers)
 ---------------------------------------------------------------------------
-Pr.pending = {} -- guid -> { at, from } a promotion we asked the game for
+Pr.pending = {} -- guid -> { at, from } a rank change we asked the game for
 
 function Pr:Records(guild)
 	local store = SK.Attendance:Store(guild)
 	return store or {}
+end
+
+-- One guild rank towards `target` (its index; nil = no such rank seen).
+-- to = "promote" | "demote". Returns what to tell the officer, or nil when
+-- they're already there.
+local function moveRank(guild, r, to, target)
+	local up, name = to == "promote", to == "promote" and "Raider" or "Member"
+	local m = guild.members[r.guid]
+	if not target then return "no guild rank called " .. name .. " seen, so their rank wasn't changed" end
+	local steps = m and type(m.rankIndex) == "number" and (up and m.rankIndex - target or target - m.rankIndex) or 0
+	if steps <= 0 then return nil end
+	local me, now = guild.members[Compat.PlayerGUID() or ""], Compat.Now()
+	local wait = Pr.pending[r.guid]
+	if wait and wait.from == m.rankIndex and now - wait.at < Pr.PROMOTE_WAIT then
+		return "still waiting for the game to show their new rank"
+	end
+	local allowed
+	if up then
+		allowed = Pr.CanPromoteTo(me, target) and Compat.CanGuildPromote()
+	else -- the game lets you demote ranks below your own only
+		allowed = me and type(me.rankIndex) == "number" and me.rankIndex < m.rankIndex and Compat.CanGuildDemote()
+	end
+	if not allowed then return "your guild rank can't " .. to .. " to " .. name .. ", so their rank wasn't changed" end
+	if not (up and Compat.GuildPromote or Compat.GuildDemote)(m.name) then
+		return "the game didn't take it; use the guild window"
+	end
+	Pr.pending[r.guid] = { at = now, from = m.rankIndex }
+	SK.DB.rankMoves[r.guid] = { to = to, from = m.rankIndex, at = now }
+	Compat.RequestRoster()
+	return steps == 1 and ("asked the game to " .. to .. " them to " .. name)
+		or string.format("asked the game to %s them one rank (%d more to %s: press again)", to, steps - 1, name)
 end
 
 -- Planner status Raider, then one guild rank up (if below Raider). Returns
@@ -174,43 +250,23 @@ function Pr:MakeRaider(r)
 		if not ok then return false, tostring(why) end
 		said[#said + 1] = "status set to Raider"
 	end
-	local m = guild.members[r.guid]
-	local raiderIndex = Pr.RaiderRank(guild.members)
-	local steps = Pr.StepsToRaider(m, raiderIndex)
-	if not raiderIndex then
-		said[#said + 1] = "no guild rank called Raider seen, so their rank wasn't changed"
-	elseif steps and steps > 0 then
-		local me = guild.members[Compat.PlayerGUID() or ""]
-		local wait = Pr.pending[r.guid]
-		local now = Compat.Now()
-		if wait and wait.from == m.rankIndex and now - wait.at < Pr.PROMOTE_WAIT then
-			said[#said + 1] = "still waiting for the game to show their new rank"
-		elseif not Pr.CanPromoteTo(me, raiderIndex) or not Compat.CanGuildPromote() then
-			said[#said + 1] = "your guild rank can't promote to Raider, so their rank wasn't changed"
-		elseif Compat.GuildPromote(m.name) then
-			Pr.pending[r.guid] = { at = now, from = m.rankIndex }
-			Compat.RequestRoster()
-			said[#said + 1] = steps == 1 and "asked the game to promote them to Raider"
-				or ("asked the game to promote them one rank (" .. (steps - 1) .. " more to Raider: press again)")
-		else
-			said[#said + 1] = "the game didn't take the promotion; use the guild window"
-		end
-	end
+	said[#said + 1] = moveRank(guild, r, "promote", Pr.RaiderRank(guild.members))
 	if #said == 0 then said[1] = "already Raider" end
 	return true, table.concat(said, "; ")
 end
 
-function Pr:Notice()
-	if self.noticed or not (SK.RaidBoard.OfficerView and SK.RaidBoard.OfficerView()) then return end
+-- v0.19.0: takes the planner status Raider off (Backup and Social stay),
+-- then one guild rank down (if above Member). Returns ok, message.
+function Pr:MakeMember(r)
 	local guild = SK.DBM:Guild()
-	if not guild or not SK.RosterTab or not SK.RosterTab.PlanRows then return end
-	local rows = SK.RosterTab:PlanRows()
-	local ready = Pr.Annotate(rows, self:Records(guild), Compat.Now(), guild.members)
-	local text = Pr.NoticeText(ready)
-	self.noticed = true
-	if text then SK:Print("%s", text) end
-end
-
-function Pr:OnLogin()
-	SK.After(Pr.NOTICE_AFTER, function() self:Notice() end)
+	if not guild then return false, "not in a guild" end
+	local said = {}
+	if SK.OfficerDir.StatusOf(SK.OfficerDir:Get(guild) or {}, r.guid) == "r" then
+		local ok, why = SK.OfficerDir:SetStatus(r.guid, nil)
+		if not ok then return false, tostring(why) end
+		said[#said + 1] = "no longer Raider in the planner"
+	end
+	said[#said + 1] = moveRank(guild, r, "demote", Pr.MemberRank(guild.members))
+	if #said == 0 then said[1] = "already Member" end
+	return true, table.concat(said, "; ")
 end

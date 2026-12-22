@@ -422,8 +422,8 @@ addon read.
 103. [ ] (Once there are two months of attendance, ~February.) Roster →
     Officers: someone with 13+ of the last 16 raids shows **Ready** in the
     Status column; hover it: "Raider check: 13 of 16 raids (81%): ready".
-    The line above the table says "N ready for Raider", and a chat line
-    about it appears ~3 minutes after login.
+    The line above the table says "N ready for Raider". (Since v0.19.0
+    only Trial Raiders, and a box instead of a chat line: 230.)
 104. [ ] An officer whose rank may promote: click their **Ready** cell →
     **Make Raider**. Their status becomes Raider and their guild rank goes
     up one step (check the guild window). **Unverified:** whether the game
@@ -963,6 +963,18 @@ addon read.
      reserve has it, once. Locked after the start: at once.
 227. [ ] A **voluntary** raid: locking says it adds no bonus, and nobody's
      points change.
+228. [ ] A **Guild Bank** character: `/sr officer` works, and a raid they make
+     shows for everyone on this version.
+229. [ ] `/sr debug`, "Rank changes" line: the Raider and Member rank numbers
+     match the guild window, and what you may do (promote, demote) is right.
+230. [ ] (Once there are two months of attendance, ~early February.) ~3
+     minutes after login an officer gets **Rank changes to look at**; every
+     line reads in full; **Open list** shows Attendance → Players with the
+     same people under **Next step**. It doesn't come back at the next login.
+231. [ ] (Same time.) Click a Raider with *Demote to Member* → **Make Member**
+     → **Yes, demote …**. **Unverified:** whether the game lets an addon
+     demote. Tell me what chat printed. Press again if Trial Raider is in
+     between; they stay listed until they're Member.
 
 ## v0.18.45 Attendance totals add up
 

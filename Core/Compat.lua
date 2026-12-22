@@ -216,6 +216,20 @@ function Compat.GuildPromote(name)
 	return (pcall(C_GuildInfo.Promote, name))
 end
 
+-- v0.19.0: the same for one rank down (C_GuildInfo.Demote, no
+-- HasRestrictions either). Untested in game.
+function Compat.CanGuildDemote()
+	local f = rawget(_G, "CanGuildDemote")
+	if type(f) ~= "function" then return true end
+	local ok, v = pcall(f)
+	return not ok or v and true or false
+end
+
+function Compat.GuildDemote(name)
+	if type(name) ~= "string" or name == "" or not has("C_GuildInfo", "Demote") then return false end
+	return (pcall(C_GuildInfo.Demote, name))
+end
+
 -- Officer notes are read only where the game allows it, and never synced.
 function Compat.CanViewOfficerNote()
 	if has("C_GuildInfo", "CanViewOfficerNote") then
@@ -1802,6 +1816,7 @@ Compat.PROBES = {
 	"C_Calendar.AddEvent", "C_PartyInfo.InviteUnit", "C_PartyInfo.ConvertToRaid",
 	"C_Item.GetItemIconByID", "C_Item.GetItemInfoInstant", "C_Spell.GetSpellName", "C_Spell.GetSpellCooldown",
 	"C_GuildInfo.CanViewOfficerNote", "C_GuildInfo.Promote", "CanGuildPromote",
+	"C_GuildInfo.Demote", "CanGuildDemote",
 	-- v0.2 Crafters and tooltips
 	"C_Item.GetItemNameByID", "C_Item.RequestLoadItemDataByID", "C_Item.GetItemQualityByID",
 	"C_Item.GetItemQualityColor", "C_Item.GetItemInfo", "C_Spell.RequestLoadSpellData",

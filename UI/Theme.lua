@@ -379,6 +379,7 @@ Theme.SIZES = {
 	popupMax = 900,           -- v0.18.5 the widest a pop-up box grows to fit its words (then they wrap)
 	popupGap = 16,            -- v0.18.5 room between a pop-up's words and its buttons
 	signupBox = { 720, 56 },  -- v0.18.1 "Not signed up: <raid>" box with the three answers, under the roll bar
+	rankBox = { 440, 64 },    -- v0.19.0 "Rank changes to look at", under the sign-up box; grows with its lines
 	rollIcon = 36,            -- the item's icon in it
 	rollButton = 44,          -- v0.18.49 its Main spec / Off spec / Pass buttons (two lines: what, and what it rolls)
 	itemIcon = 14,            -- v0.14.1 item icons in Loot page lists (inline |T…|t)

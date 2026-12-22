@@ -422,6 +422,14 @@ function Commands.RaidLines()
 	local parts = {}
 	for _, r in ipairs(ranks) do parts[#parts + 1] = string.format("%d %s%s", r.index, r.name, r.lead and " (raids)" or "") end
 	add("Guild ranks: %s", #parts > 0 and table.concat(parts, ", ") or "none read yet")
+	if guild and SK.RaidBoard.IsLeadSelf() then -- v0.19.0
+		SK.RosterTab:PlanRows()
+		local n = { promote = 0, demote = 0 }
+		for _, r in ipairs(SK.RosterTab.rankChanges) do n[r.promo.next] = n[r.promo.next] + 1 end
+		add("Rank changes: %d to promote, %d to demote   Raider rank %s, Member rank %s   you may promote: %s, demote: %s",
+			n.promote, n.demote, tostring(SK.Promotion.RaiderRank(guild.members)), tostring(SK.Promotion.MemberRank(guild.members)),
+			yesno(Compat.CanGuildPromote()), yesno(Compat.CanGuildDemote()))
+	end
 	local board = guild and SK.RaidBoard:Get(guild)
 	local now = Compat.Now()
 	local up = board and SK.RaidBoard.Upcoming(board, now) or {}

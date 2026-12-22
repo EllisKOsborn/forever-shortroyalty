@@ -13,7 +13,18 @@ everyone's game counts the same way.
 - **Percentages are out of every raid held**, not only the ones you signed up
   for.
 - **New: Attendance → Players.** One row per player, alts folded in: the last
-  two months, all time, lates and no-shows.
+  two months, all time, and their next step. Hover for lates and no-shows.
+- **New: promotions and demotions.** Over two months, a Trial Raider with 80%
+  attendance or more shows *Promote to Raider*, and a Raider below 80% shows
+  *Demote to Member*. Click them there, or their Status in the roster
+  planner, for **Make Raider** or the new **Make Member** (it asks first).
+  Nothing changes until an officer presses it. It starts once there are two
+  months of records and 8 raids; officer ranks are never judged. Members no
+  longer show as ready for Raider, only Trial Raiders.
+- **New: officers get told.** Everyone in an officer rank gets a small box with
+  who to promote or demote, after login or after a raid. Each change shows
+  once.
+- **Guild Bank counts as an officer rank**, with the same tools as the others.
 - **New: Doesn't count.** Officers can take a raid that was called off, or a
   test, out of everyone's attendance.
 - **The reserve bonus follows attendance.** Everyone with a reserve who has

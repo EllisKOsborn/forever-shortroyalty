@@ -67,6 +67,7 @@ const SHOTS = {
   "loot-rules": ["shot=1&screen=loot&data=full&officer=1&lootView=rules", W, H],
   "loot-reminder": ["shot=reminder", 1060, 180],
   "signup-reminder": ["shot=signup", 1000, 130],
+  "rank-notice": ["shot=rank", 800, 170],
   "loot-tooltip": ["shot=loottip", 800, 250],
   "loot-night-end": ["shot=1&screen=loot&data=full&officer=1&lootView=night&lootMode=end", W, H],
   "loot-night-handout": ["shot=1&screen=loot&data=full&officer=1&lootView=night&lootMode=give", W, H],

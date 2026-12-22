@@ -10,7 +10,7 @@ local function setup()
 	local SK, W = H.load()
 	W.member("Pip Hocus", W.player.guid, { rank = "Officer", rankIndex = 1 })
 	W.member("Bob Stone", BOB, { rank = "Raider", rankIndex = 3, class = "WARRIOR", level = 60 })
-	W.member("Cat Fern", CAT, { rank = "Member", rankIndex = 4, class = "PRIEST", level = 60 })
+	W.member("Cat Fern", CAT, { rank = "Trial Raider", rankIndex = 4, class = "PRIEST", level = 60 })
 	W.member("Dan Moss", DAN, { rank = "Trial Raider", rankIndex = 5, class = "MAGE", level = 60 })
 	W.member("Eve Moss", EVE, { rank = "Member", rankIndex = 4, class = "WARRIOR", level = 60 })
 	SK.Identity:ReadRoster()
@@ -60,7 +60,7 @@ describe("v0.16.7 Raider check: counting", function()
 		-- An alt's raids count for the main (once per night).
 		local both = Pr.Check(store, now, { [EVE] = { EVE, CAT } })
 		assert.equal(15, both[EVE].attended) -- raid 1: neither was online
-		assert.equal("13 of 16 raids (81%): ready for Raider", Pr.Text(c[CAT]))
+		assert.equal("13 of 16 raids (81%)", Pr.Text(c[CAT]))
 		assert.equal("12 of 16 raids (75%)", Pr.Text(c[EVE]))
 	end)
 
@@ -124,18 +124,15 @@ describe("v0.16.7 Raider check: the planner", function()
 	end)
 	after_each(function() _G.C_GuildInfo.Promote = nil end)
 
-	it("marks who's ready, prints the officer notice, and makes them Raider", function()
+	it("marks who's ready and makes them Raider", function()
 		local R, Pr = SK.RosterTab, SK.Promotion
 		local rows = R:PlanRows()
 		local by = {}
 		for _, r in ipairs(rows) do by[r.guid] = r end
 		assert.is_true(by[CAT].promo.ready)
-		assert.is_true(by[CAT].promo.todo)
+		assert.equal("promote", by[CAT].promo.next)
 		assert.equal(1, by[CAT].promo.steps)
-		assert.equal(2, #R.promoReady)
-		local text = Pr.NoticeText(R.promoReady)
-		assert.equal("2 ready for Raider (80% of raids over two months): Cat Fern, Dan Moss. "
-			.. "Roster > Officers to make them Raider.", text)
+		assert.equal(3, #R.rankChanges) -- and Bob, a Raider who never came: back to Member
 		-- The status menu starts with Make Raider.
 		local items = R.CellItems(by[CAT], "status")
 		assert.truthy(items[1].text:find("Make Raider", 1, true))
@@ -158,7 +155,7 @@ describe("v0.16.7 Raider check: the planner", function()
 		rows = R:PlanRows()
 		for _, r in ipairs(rows) do by[r.guid] = r end
 		assert.is_true(by[CAT].promo.ready)
-		assert.is_false(by[CAT].promo.todo)
+		assert.is_nil(by[CAT].promo.next)
 		assert.equal(4, #R.CellItems(by[CAT], "status"))
 	end)
 

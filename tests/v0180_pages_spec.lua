@@ -66,7 +66,7 @@ describe("v0.18.0 page layouts", function()
 			assert.same({ "Off", "small", "dim" }, { R.CellLook(r, "HEALER") })
 			assert.same({ "-", "small", "faint" }, { R.CellLook(r, "DPS") })
 			assert.same({ "Raider", "small", "text" }, { R.CellLook(r, "status") })
-			r.promo = { todo = true }
+			r.promo = { next = "promote" }
 			assert.same({ "Ready", "smallStrong", "accent" }, { R.CellLook(r, "status") })
 			assert.same({ "Not set", "small", "dim" }, { R.CellLook({ tiers = {} }, "status") })
 		end)

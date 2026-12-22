@@ -230,7 +230,12 @@ function RP.Summary(rows)
 	return s
 end
 
-function RP.SummaryText(s)
+-- short (v0.19.0): beside "2 ready for Raider · 1 to demote" there's only
+-- room for this much.
+function RP.SummaryText(s, short)
+	if short then
+		return string.format("%d %s  ·  %d at 60  ·  %d attuned", s.people, s.people == 1 and "player" or "players", s.at60, s.attuned)
+	end
 	local parts = {
 		s.people .. (s.people == 1 and " player" or " players"),
 		s.at60 .. " at 60",

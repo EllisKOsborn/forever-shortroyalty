@@ -322,7 +322,8 @@ function Char.OfficerRows(dir, guid, me, att, nameOf, promoText)
 	if att then rows[#rows + 1] = { text = att, tone = "dim" } end
 	if promoText then
 		rows[#rows + 1] = { label = "Raider check", value = promoText,
-			tone = promoText:find("ready for Raider", 1, true) and "good" or "dim" }
+			tone = promoText:find("ready for Raider", 1, true) and "good"
+				or promoText:find("back to Member", 1, true) and "spark" or "dim" }
 	end
 	for _, n in ipairs(OD.NotesOf(dir, guid, me)) do
 		rows[#rows + 1] = { text = Theme.Paint("dim", (nameOf(n.by) or "?") .. ": ") .. n.text, tone = "text" }

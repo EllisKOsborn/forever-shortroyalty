@@ -602,7 +602,7 @@ function rosterPlanner() {
     [C("DRUID", "Dorna"), "Feral", "", {}, 55, 5, 50, 0, 2, 1, "", "", 0, 0, "Member", "T"],
   ];
   const filter = S.planRole || "T";
-  const READY = new Set(["Quillon", "Mirrel"]);
+  const READY = new Set(["Quillon", "Mirrel"]), LOW = new Set(["Plopper"]); // v0.19.0: below 80%
   // v0.18.0 (Roster.CellLook): words, not pills.
   const roleCell = (r, k) => {
     const t = r[3][k];
@@ -622,7 +622,7 @@ function rosterPlanner() {
     const cells = [cell(W.n, cls(r[0]) + extra),
       cell(W.sp, `<span class="dim">${r[1]}</span>`),
       // v0.16.7: Raider check, "Ready" filled (Core/Promotion.lua).
-      cell(W.st, READY.has(r[0].name) ? `<span class="small acc" style="font-weight:600">Ready</span>` : r[2] ? `<span class="small ${r[2] === "Raider" ? "" : r[2] === "Social" ? "faint" : "dim"}">${r[2]}</span>` : `<span class="small dim">Not set</span>`),
+      cell(W.st, READY.has(r[0].name) ? `<span class="small acc" style="font-weight:600">Ready</span>` : LOW.has(r[0].name) ? `<span class="small spark" style="font-weight:600">Low</span>` : r[2] ? `<span class="small ${r[2] === "Raider" ? "" : r[2] === "Social" ? "faint" : "dim"}">${r[2]}</span>` : `<span class="small dim">Not set</span>`),
       cell(W.T, roleCell(r, "T")), cell(W.H, roleCell(r, "H")), cell(W.D, roleCell(r, "D")),
       cell(W.wk, awayCell(r[0].name)),
       cell(W.l, r[4] === 60 ? `<span class="good">60</span>` : `${r[4]}`, 1),
@@ -660,10 +660,10 @@ function rosterPlanner() {
   const head = `<div class="lhead">${headCols.map(([k, t, r, c]) => `<span class="${r ? "r" : ""}" style="width:${W[k]}px;${c || ("THD".includes(k) && k.length === 1) ? "justify-content:center" : ""}">${t}</span>`).join("")}<span style="width:${NW}px">Note</span></div>`;
   const chips = [["A", "All", 46], ["T", "Tanks", "2+3"], ["H", "Healers", "4+3"], ["D", "DPS", "25+3"], ["N", "Not sorted", 12]]
     .map(([k, t, n]) => `<span class="chip ${filter === k ? "on" : ""}" style="white-space:nowrap">${t}&nbsp;&nbsp;<span class="${filter === k ? "" : "faint"}">${n}</span></span>`).join("");
-  const ready = `<span class="acc">2 ready for Raider</span>  ·  `;
+  const ready = `<span class="acc">2 ready for Raider</span>  ·  <span class="spark">1 to demote</span>  ·  `;
   const summary = ready + (filter === "A"
-    ? "46 players  ·  31 at 60  ·  8 at 55-59  ·  22 attuned to Onyxia  ·  11 missing enchants  ·  5 without the addon"
-    : "Click a status, role, away or note cell to change it. Click a name for their character.");
+    ? "46 players  ·  31 at 60  ·  22 attuned"
+    : "Click a status, role, away or note cell to change it.");
   const top = `<div class="search abs" style="left:0;top:0;width:240px"><input placeholder="Search name, profession, note" value=""></div>
     <div class="menu abs" style="left:248px;top:0;width:28px">${btn("···", "", 'style="padding:0;width:28px;justify-content:center"')}</div>
     <span class="chip on" style="position:absolute;left:284px;top:1px">Officers</span>
@@ -1139,13 +1139,13 @@ function raids() {
     if (players) {
       // v0.19.0: one row per player (alts folded in), out of every counted raid.
       const RANKS = ["Guild Master", "Officer", "Raid Leader", "Raider", "Raider", "Trial Raider", "Raider", "Member"];
-      const rows = M.slice(0, 22).map((m, i) => ({ m, rank: i < 3 ? RANKS[i] : RANKS[3 + (i % 5)], a: 17 - (i * 3) % 8, late: i % 4 === 1 ? 1 : 0, missed: i % 6 === 4 ? 2 : i % 5 === 3 ? 1 : 0 }))
+      const rows = M.slice(0, 22).map((m, i) => ({ m, rank: i < 3 ? RANKS[i] : RANKS[3 + (i % 5)], a: i === 7 || i === 13 ? 12 : 17 - (i * 3) % 4, late: i % 4 === 1 ? 1 : 0, missed: i % 6 === 4 ? 2 : i % 5 === 3 ? 1 : 0 }))
         .map((r) => Object.assign(r, { all: r.a + 4 - (r.a % 3) }));
       const rate = (n, of) => { const p = Math.round(n / of * 100); return `<span class="faint">${n} of ${of}</span>&nbsp; <span class="${p >= 80 ? "good" : ""}">${p}%</span>`; };
       return head + top + list([{ key: "n", t: "Name", w: 170 }, { key: "rank", t: "Rank", w: 130 }, { key: "a", t: "Last 2 months", w: 140, r: 1 }, { key: "all", t: "All time", w: 140, r: 1 },
-        { key: "late", t: "Late", w: 66, r: 1 }, { key: "missed", t: "No-show", w: 86, r: 1 }], rows,
+        { key: "next", t: "Next step", w: 152, r: 1 }], rows,
         (r, c) => c.key === "n" ? nm(r.m) : c.key === "rank" ? `<span class="dim">${r.rank}</span>` : c.key === "a" ? rate(r.a, 17) : c.key === "all" ? rate(r.all, 21)
-          : c.key === "missed" ? (r.missed ? `<span class="bad">${r.missed}</span>` : "0") : r[c.key],
+          : r.rank === "Trial Raider" && r.a / 17 >= 0.8 ? `<span class="acc">Promote to Raider</span>` : r.rank === "Raider" && r.a / 17 < 0.8 ? `<span class="spark">Demote to Member</span>` : "",
         { click: true, sort: { key: "n" }, style: `left:0;right:0;top:${lt}px;bottom:0` });
     }
     if (totals) {
@@ -1505,6 +1505,10 @@ function signupShot() {
   const box = (title, text) => `<div class="flightbox remind calm" style="width:720px"><i class="edge"></i><i class="mask fi"></i><div class="ft"><div style="white-space:nowrap">${title}</div><div class="dim">${text}</div></div>${btn("Sign up", "primary")}${btn("Tentative")}${btn("Can't come")}<div class="close"><i></i></div></div>`;
   return `<div class="flightshot remindshot"><div><div class="cap">Raider or Trial Raider rank, a raid in the next 10 days not answered (once per login)</div>${box("Sign up: Onyxia, Thu 10 Dec 20:00", "2 raids to answer. Not sure yet? Tentative is fine for now.")}</div></div>`;
 }
+// v0.19.0 officer ranks: who to promote or demote (UI/RankNotice.lua).
+function rankShot() {
+  return `<div class="flightshot remindshot"><div><div class="cap">Every officer rank, after login or after a raid (each change once)</div><div class="flightbox remind calm" style="width:520px;height:86px"><i class="edge"></i><i class="mask fi" style="-webkit-mask-image:var(--tex-icon-raids);mask-image:var(--tex-icon-raids)"></i><div class="ft"><div style="white-space:nowrap">Rank changes to look at</div><div class="dim" style="white-space:nowrap;line-height:1.35">Promote Quillon to Raider: 14 of 17 raids (82%)<br>Demote Plopper to Member: 12 of 17 raids (71%)</div></div>${btn("Open list", "primary")}<div class="close"><i></i></div></div></div></div>`;
+}
 // v0.17.0 the raiders' roll window (an officer pressed Start).
 function rollBarShot() {
   // v0.18.49 (owner picked design A): big Main spec / Off spec / Pass buttons.
@@ -1577,6 +1581,7 @@ function render(opts = {}) {
   if (SHOT === "flight") { stage.innerHTML = flightShot(); return; }
   if (SHOT === "reminder") { stage.innerHTML = reminderShot(); return; }
   if (SHOT === "signup") { stage.innerHTML = signupShot(); return; }
+  if (SHOT === "rank") { stage.innerHTML = rankShot(); return; }
   if (SHOT === "rollbar") { stage.innerHTML = rollBarShot(); return; }
   if (SHOT === "trade") { stage.innerHTML = tradeShot(); return; }
   if (SHOT === "lootwin") { stage.innerHTML = lootWinShot(); return; }

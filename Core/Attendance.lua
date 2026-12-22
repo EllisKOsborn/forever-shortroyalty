@@ -464,6 +464,7 @@ function Att.PlayerRows(records, players, now)
 	local out = {}
 	for _, p in ipairs(players) do
 		local row = { guid = p.guid, name = p.name, class = p.class, rank = p.rank or "", rankIndex = p.rankIndex or 99,
+			status = p.status, promo = p.promo,
 			recent = r60[p.guid], all = all[p.guid], late = 0, missed = 0 }
 		for _, by in ipairs(results) do
 			local got, late, missed
