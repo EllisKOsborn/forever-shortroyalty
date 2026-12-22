@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.19.0 (not released yet): attendance the officers' way
+## v0.19.0 (22 Dec 2026): attendance the officers' way
 
 From the officers' document. **Officers: please all update the same day**, so
 everyone's game counts the same way.
