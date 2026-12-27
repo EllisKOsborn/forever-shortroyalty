@@ -1412,7 +1412,7 @@ function LT:Say(lines, auto)
 	local state = Compat.GroupState()
 	local canWarn = Compat.IsLeaderOrAssist()
 	local direct = SK.DB.settings.lootChatDirect ~= false
-	LT.chatQueue = {}
+	LT.chatQueue, LT.autoLines = {}, nil
 	-- v0.18.7 (owner: "They're having to manually send the chat lines
 	-- too?"): one press sends every line, like Gargul. Only if the game
 	-- refuses one (or blocks us) do that line and the rest wait for "Next
@@ -1435,6 +1435,11 @@ function LT:Say(lines, auto)
 					if auto then LT:WaitingLines(why) else LT:TypedIn(why) end
 				end
 				LT.chatQueue[#LT.chatQueue + 1] = slash .. l[1]
+				-- v0.19.2: NextLine sends these on its press.
+				if auto and direct then
+					LT.autoLines = LT.autoLines or {}
+					LT.autoLines[#LT.autoLines + 1] = l
+				end
 			end
 		end
 	end
@@ -1462,6 +1467,9 @@ end
 
 function LT:NextLine()
 	if SK.LootMaster:Refuse() then return end -- v0.18.16 Loot off
+	-- v0.19.2: lines refused only because nobody pressed anything (the timer's
+	-- results, a line per roll) go out together on this press.
+	if LT.autoLines then return self:Say(LT.autoLines) end
 	local q = LT.chatQueue
 	if q and #q > 0 then Compat.OpenChat(table.remove(q, 1)) end
 	self:Refresh()
@@ -1555,7 +1563,7 @@ function LT:Clear()
 		night.rolls[night.current] = {}
 		SK.RollSync:Close()
 	end
-	LT.winner, LT.chatQueue = nil, {}
+	LT.winner, LT.chatQueue, LT.autoLines = nil, {}, nil
 	LN:Select(night.e, nil)
 	self:Refresh()
 end

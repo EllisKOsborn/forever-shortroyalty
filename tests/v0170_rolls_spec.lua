@@ -88,11 +88,6 @@ describe("v0.17.0 raid chat lines", function()
 		assert.equal("Bob rolls 90 + 40 = 130 (MS, SR)",
 			LN.RollText("Bob", { roll = 90, bonus = 40, total = 130, spec = "MS", reserved = true }))
 		assert.equal("Dan rolls 85 + 0 = 85 (MS)", LN.RollText("Dan", { roll = 85, bonus = 0, total = 85, spec = "MS" }))
-		-- v0.18.49: the short form raid chat uses.
-		assert.equal("Bob 130 (90+40 SR)", LN.RollShort("Bob", { roll = 90, bonus = 40, total = 130, spec = "MS", reserved = true }))
-		assert.equal("Dan 85", LN.RollShort("Dan", { roll = 85, bonus = 0, total = 85, spec = "MS" }))
-		assert.equal("Eve 70 (SR)", LN.RollShort("Eve", { roll = 70, bonus = 0, total = 70, spec = "OS", reserved = true }))
-		assert.equal("Fay 45 (50-5 SR)", LN.RollShort("Fay", { roll = 50, bonus = -5, total = 45, spec = "MS", reserved = true }))
 		assert.equal("Deathbringer goes to Dan (OS 85).",
 			LN.AwardText("Deathbringer", "Dan", { roll = 85, bonus = 0, total = 85, spec = "OS" }))
 		assert.equal("Eve rolls 70 + 0 = 70 (OS, SR)",
@@ -102,30 +97,51 @@ describe("v0.17.0 raid chat lines", function()
 			LN.AwardText("Deathbringer", "Bob", { roll = 90, bonus = 40, total = 130, spec = "MS", reserved = true }))
 	end)
 
-	it("results: best first, split at 255 characters, top 10 then 'and N more', ties", function()
-		local rows = {}
-		for n = 1, 14 do
-			rows[n] = { guid = "g" .. n, roll = 100 - n, bonus = n == 1 and 40 or 0, total = 100 - n + (n == 1 and 40 or 0),
-				spec = "MS", reserved = n == 1 }
-		end
-		local msgs = LN.ResultMessages("Deathbringer", rows, function(g) return "Player" .. g end)
-		-- v0.18.49: shorter entries fit 10 in one message; long names split.
-		assert.equal(1, #msgs)
-		local long = LN.ResultMessages("Deathbringer", rows, function(g) return "Player Withaverylongname" .. g end)
-		assert.is_true(#long >= 2)
-		for _, m in ipairs(long) do assert.is_true(#m <= 255) end
-		assert.is_falsy(long[2]:find("^[,.] "))
+	-- v0.19.2 (owner, 27 Dec, the game's own Need Roll lines: "Can we display
+	-- it like this once the timer runs out?"): a line per roll, and only the
+	-- rolls that decide the item.
+	local function row(g, r, spec, reserved, bonus)
+		return { guid = g, roll = r, bonus = bonus or 0, total = r + (bonus or 0), spec = spec, reserved = reserved or false }
+	end
+	local function results(rows, max) return LN.ResultMessages("[Orb]", rows, function(g) return g end, max) end
+
+	it("a reserved item: only the reservers' rolls, a line each, best first", function()
+		assert.same({ "SR Roll - 106 (86+20) for [Orb] by Bob", "SR Roll - 92 for [Orb] by Cat", "SR Roll - 45 (50-5) for [Orb] by Fay" },
+			results({ row("Bob", 86, "MS", true, 20), row("Cat", 92, "MS", true), row("Fay", 50, "MS", true, -5),
+				row("Dan", 97, "MS"), row("Eve", 99, "OS", true), row("Gil", 91, "OS") }))
+	end)
+
+	it("nobody reserved it: only the MS rolls", function()
+		assert.same({ "MS Roll - 89 for [Orb] by Bob", "MS Roll - 9 for [Orb] by Dan" },
+			results({ row("Bob", 89, "MS"), row("Dan", 9, "MS"), row("Gil", 91, "OS") }))
+	end)
+
+	it("the winner is always listed: no reserver rolled = MS rolls, no MS rolls = OS rolls", function()
+		assert.same({ "OS Roll - 91 for [Orb] by Gil", "OS Roll - 12 for [Orb] by Hal" },
+			results({ row("Gil", 91, "OS"), row("Hal", 12, "OS") }))
+		assert.same({ "OS Roll - 70 (SR) for [Orb] by Eve" }, results({ row("Eve", 70, "OS", true), row("Gil", 91, "OS") }))
+		assert.same({ "[Orb]: nobody rolled." }, results({}))
+	end)
+
+	it("ties say who re-rolls; top 10, then how many more", function()
+		local a, b = row("Ann", 50, "MS"), row("Bob", 50, "MS")
+		a.tie, b.tie = true, true
+		assert.same({ "MS Roll - 50 for [Orb] by Ann", "MS Roll - 50 for [Orb] by Bob", "MS Roll - 9 for [Orb] by Cat",
+			"Tie for [Orb]: Ann, Bob. Re-roll." }, results({ a, b, row("Cat", 9, "MS") }))
+		local many = {}
+		for n = 1, 14 do many[n] = row("P" .. n, 100 - n, "MS") end
+		many[15] = row("Off", 99, "OS")
+		local msgs = results(many)
+		assert.equal(11, #msgs)
+		assert.equal("MS Roll - 90 for [Orb] by P10", msgs[10])
+		assert.equal("+4 more MS rolls for [Orb].", msgs[11])
+		assert.equal("+1 more MS roll for [Orb].", results(many, 13)[14])
+		-- Everyone tied: too many names for one chat message.
+		local long = {}
+		for n = 1, 20 do long[n] = row("Averylongname Withsurname" .. n, 50, "MS"); long[n].tie = true end
+		msgs = results(long)
+		assert.equal("Tie for [Orb]: re-roll.", msgs[#msgs])
 		for _, m in ipairs(msgs) do assert.is_true(#m <= 255) end
-		assert.equal("Deathbringer MS: Playerg1 139 (99+40 SR), Playerg2 98",
-			msgs[1]:sub(1, #"Deathbringer MS: Playerg1 139 (99+40 SR), Playerg2 98"))
-		local all = table.concat(msgs, " ")
-		assert.truthy(all:find("Playerg10 90", 1, true))
-		assert.is_nil(all:find("Playerg11 ", 1, true))
-		assert.truthy(all:find(", +4 more.", 1, true))
-		assert.same({ "Deathbringer: nobody rolled." }, LN.ResultMessages("Deathbringer", {}, tostring))
-		local tie = LN.ResultMessages("Shard", { { guid = "a", roll = 50, bonus = 0, total = 50, spec = "MS", tie = true },
-			{ guid = "b", roll = 50, bonus = 0, total = 50, spec = "MS", tie = true } }, function(g) return g end)
-		assert.equal("Shard MS: a 50, b 50. Tie at the top: re-roll.", tie[1])
 	end)
 end)
 
@@ -206,7 +222,8 @@ describe("v0.17.0 the Loot night page", function()
 		assert.equal("STOP (7 S)", LT.startBtn.label:GetText())
 		LT:StartStop() -- Stop: ends the timer and posts the results
 		assert.is_nil(LN.TimeLeft(LT.night, W.now))
-		assert.same({ "RAID", "[Deathbringer] MS: Cat Nip 130 (90+40 SR), Bob Stout 95. OS: Dan Dee 99." }, sent[3])
+		assert.same({ "RAID", "SR Roll - 130 (90+40) for [Deathbringer] by Cat Nip" }, sent[3])
+		assert.equal(3, #sent) -- she reserved it: not Bob's MS or Dan's OS roll
 		W.fire("CHAT_MSG_SYSTEM", "Eve Ning rolls 100 (1-100)") -- not in the raid: no GUID, not kept
 		W.raid[5] = { name = "Eve Ning", guid = EVE }
 		W.fire("CHAT_MSG_SYSTEM", "Eve Ning rolls 100 (1-100)") -- too late
@@ -225,7 +242,7 @@ describe("v0.17.0 the Loot night page", function()
 		local was = SK.Compat.ItemLink
 		SK.Compat.ItemLink = function() return link end
 		LT:PostResults()
-		assert.equal(link .. " MS: Cat Nip 90 (SR), Bob Stout 95. OS: Dan Dee 99.", sent[#sent][2]) -- points reset by the win
+		assert.equal("SR Roll - 90 for " .. link .. " by Cat Nip", sent[#sent][2]) -- points reset by the win
 		SK.Compat.ItemLink = was
 		-- The win keeps the rolls: History "Loot", search and Copy.
 		local rows = LT.HistoryRows(R:Get(), R:State(), ME, "loot")

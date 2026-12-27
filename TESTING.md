@@ -937,8 +937,7 @@ addon read.
      winner.)
 220. [ ] Officer, a roll-out in a raid: the warning, "reserved by" /
      "nobody reserved it", the results and "goes to" lines all show the
-     item as a **clickable link**, and the results read as one short line,
-     e.g. "[Item] MS: Bob 86, Cat 76. OS: Dan 36."
+     item as a **clickable link** (the results' wording: 238).
 221. [ ] Raider, a roll-out: the roll pop-up shows big **Main spec** (gold),
      **Off spec** and **Pass** buttons under the item, every word reads in
      full, and each button rolls (or passes) as before. `/sr rollbar` shows
@@ -990,6 +989,17 @@ addon read.
      and other officers see the same.
 237. [ ] As a member (or with `/sr officer` off): the list has no numbers and
      looks as before.
+
+## v0.19.2 Roll results a line each
+
+238. [ ] Officer, roll out an item **somebody reserved**, with a reserver and
+     someone else rolling. When the timer runs out, raid chat gets one line
+     per reserver by itself, best first: "SR Roll - 106 (86+20) for [Item]
+     by Bob". Nobody else's rolls are listed.
+239. [ ] Roll out an item **nobody reserved**: one line per MS roll ("MS Roll
+     - 89 for [Item] by Cat"), no OS rolls.
+240. [ ] If the lines don't come by themselves: **Next line** on the loot
+     window sends them all with one press.
 
 ## v0.18.45 Attendance totals add up
 

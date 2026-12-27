@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.19.2 (not released yet): roll results a line each
+
+- When the roll timer runs out, raid chat gets **one line per roll**, like the
+  game's own Need rolls, best first:
+  - the item was **soft reserved**: only the reservers' rolls, "SR Roll - 106
+    (86+20) for [Item] by Bob" (the total, then the roll and the points);
+  - **nobody reserved it**: only the MS rolls, "MS Roll - 89 for [Item] by
+    Cat".
+- If none of the reservers rolled, the MS rolls are listed; if nobody rolled
+  MS, the OS rolls. Your loot window still shows every roll.
+- A tie at the top names who re-rolls.
+- If the game doesn't let the lines go out by themselves, **Next line** now
+  sends them all with one press.
+
 ## v0.19.1 (23 Dec 2026): loot lists updated
 
 Made automatically by the Loot lists job from warcraft.wiki.gg and

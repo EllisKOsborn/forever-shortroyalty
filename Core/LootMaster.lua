@@ -124,7 +124,7 @@ function LM:SetOff(off)
 		local night = LT and LT.night
 		if night and SK.LootNight then pcall(SK.LootNight.Stop, SK.LootNight, night.e) end
 		if SK.RollSync then pcall(SK.RollSync.Close, SK.RollSync) end
-		if LT then LT.chatQueue, LT.winner = {}, nil end
+		if LT then LT.chatQueue, LT.autoLines, LT.winner = {}, nil, nil end
 		LM.pending = {}
 		if SK.TradeTimers then SK.TradeTimers:HideBox() end
 		if SK.RollBar then SK.RollBar:HideBar() end

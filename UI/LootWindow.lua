@@ -193,7 +193,7 @@ function LW:Build()
 	f.clear.tooltip = "Stops the roll and clears the item and its rolls."
 	f.next = W.Button(f, "Next line", nil, S.control, function() LT():NextLine() end)
 	f.next:SetPoint("TOPRIGHT", -SP.m, -y)
-	f.next.tooltip = "A chat line the game didn't send: it's typed into the chat box for you to press Enter."
+	f.next.tooltip = "Chat lines the game didn't send: this sends them now, or types them into the chat box for you to press Enter."
 	y = y + S.control + SP.s
 
 	-- The rolls, best first.

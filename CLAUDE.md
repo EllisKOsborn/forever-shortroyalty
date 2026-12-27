@@ -32,6 +32,21 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.19.2 (not released; owner, 27 Dec, screenshot of the game's "Need Roll
+  - 89 for [item] by Name" lines: "Can we display it like this once the timer
+  runs out? If someone soft reserves an item, it should only announce the SR
+  rolls and not the MS/OS. If the item is not SR'd then it should only
+  announce the MS rolls"):** `LN.ResultMessages` = a message per roll:
+  `LN.DecidingRolls(rows)` (everyone with the top row's spec + reserved, so
+  the winner is always listed: no reserver rolled MS → MS rolls, no MS rolls
+  → OS rolls; my call), `LN.ResultLine` "SR Roll - 106 (86+20) for [Item] by
+  Bob" / "MS Roll - 89 …" / "OS Roll - 70 (SR) …", ≤ `RESULTS_SHOWN` 10 then
+  "+N more SR rolls for …", tie line with names. `LN.RollShort` and v0.18.49's
+  one-line results are gone; AwardText unchanged. `LT.autoLines`: automatic
+  lines the game refused go out together on one Next line press (then typed
+  in one by one if refused again). TESTING 238–240. The officer guide needs
+  the new wording on release if it quotes the results. (v0.19.1 was the Loot
+  lists bot's release, 23 Dec.)
 - **v0.19.0 (released 22 Dec on `main`, owner: "Release v0.19.0"; all 3 steps of
   `docs/proposals/attendance-and-invites-plan.md`, from the officers' Google
   Doc; owner's answers 22 Dec: Tentative + online "no unless they're in the

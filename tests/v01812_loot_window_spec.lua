@@ -183,7 +183,7 @@ describe("v0.18.13 the loot window, Gargul's way", function()
 		W.fire("CHAT_MSG_SYSTEM", "Cat Nip rolls 70 (1-100)")
 		W.advance(11)
 		assert.equal(3, #sent)
-		assert.truthy(said("^%[Deathbringer%] MS: Cat Nip 70"))
+		assert.truthy(said("Roll %- 70 for %[Deathbringer%] by Cat Nip"))
 		assert.equal("RE-ROLL", f.start.label:GetText())
 		assert.truthy(f.status:GetText():find("time's up", 1, true))
 		-- Stop posts them on the press, and not a second time when the timer would have run out.
@@ -250,9 +250,11 @@ describe("v0.18.13 the loot window, Gargul's way", function()
 		assert.equal(0, #SK.errors)
 	end)
 
-	it("an automatic line the game refuses waits for Next line, without opening the chat box", function()
+	it("automatic lines the game refuses wait for Next line; one press sends them all", function()
 		local SK, W, f = ready()
 		f.start:GetScript("OnClick")(f.start)
+		W.fire("CHAT_MSG_SYSTEM", "Pip rolls 70 (1-100)")
+		W.fire("CHAT_MSG_SYSTEM", "Cat Nip rolls 40 (1-100)")
 		SK.Compat.chat.autoBlocked = true
 		local opened = #W.chat
 		W.advance(11)
@@ -260,16 +262,48 @@ describe("v0.18.13 the loot window, Gargul's way", function()
 		assert.equal(opened, #W.chat)
 		SK.LootWindow:Refresh()
 		assert.is_true(f.next:IsShown())
-		assert.equal("NEXT LINE (1)", f.next.label:GetText())
+		assert.equal("NEXT LINE (2)", f.next.label:GetText())
 		f.next:GetScript("OnClick")(f.next)
-		assert.equal("open", W.chat[#W.chat][1])
-		assert.truthy(W.chat[#W.chat][2]:find("^/ra %[Deathbringer%]: nobody rolled"))
+		assert.equal(4, #sent) -- a button press: the game takes these
+		assert.same({ "RAID", "MS Roll - 70 for [Deathbringer] by Pip" }, sent[3])
+		assert.same({ "RAID", "MS Roll - 40 for [Deathbringer] by Cat Nip" }, sent[4])
+		assert.equal(opened, #W.chat)
 		SK.LootWindow:Refresh()
 		assert.is_false(f.next:IsShown())
 		local told = false
 		for _, p in ipairs(W.prints) do if tostring(p):find("press Next line", 1, true) then told = true end end
 		assert.is_true(told)
 		SK.Compat.chat.autoBlocked = false
+	end)
+
+	it("Loot off while lines wait: they're forgotten, also once loot is back on", function()
+		local SK, W, f = ready()
+		f.start:GetScript("OnClick")(f.start)
+		W.fire("CHAT_MSG_SYSTEM", "Pip rolls 70 (1-100)")
+		SK.Compat.chat.autoBlocked = true
+		W.advance(11)
+		SK.LootMaster:SetOff(true)
+		SK.LootMaster:SetOff(false)
+		SK.LootTab:NextLine()
+		assert.equal(2, #sent)
+		SK.Compat.chat.autoBlocked = false
+	end)
+
+	it("refused on the press too: typed into the chat box, a line per press", function()
+		local SK, W, f = ready()
+		f.start:GetScript("OnClick")(f.start)
+		W.fire("CHAT_MSG_SYSTEM", "Pip rolls 70 (1-100)")
+		W.fire("CHAT_MSG_SYSTEM", "Cat Nip rolls 40 (1-100)")
+		SK.Compat.chat.blocked = true
+		W.advance(11)
+		f.next:GetScript("OnClick")(f.next)
+		assert.same({ "open", "/ra MS Roll - 70 for [Deathbringer] by Pip" }, W.chat[#W.chat])
+		f.next:GetScript("OnClick")(f.next)
+		assert.same({ "open", "/ra MS Roll - 40 for [Deathbringer] by Cat Nip" }, W.chat[#W.chat])
+		assert.equal(2, #sent)
+		SK.LootWindow:Refresh()
+		assert.is_false(f.next:IsShown())
+		SK.Compat.chat.blocked = false
 	end)
 
 	it("it opens again after a reload if it was open; not once you close it", function()
