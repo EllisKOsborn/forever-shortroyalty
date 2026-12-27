@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.19.2 (not released yet): roll results a line each
+## v0.19.2 (27 Dec 2026): roll results a line each
 
 - When the roll timer runs out, raid chat gets **one line per roll**, like the
   game's own Need rolls, best first:
