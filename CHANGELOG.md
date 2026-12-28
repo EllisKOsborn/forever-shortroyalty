@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.19.4 (not released yet): invite order for everyone, answers on the Groups page
+## v0.19.4 (28 Dec 2026): invite order for everyone, answers on the Groups page
 
 - Raids → Groups: every player on **Available** and **Bench** now shows
   their answer beside their role: **Signed up**, **Tentative** or **Can't
