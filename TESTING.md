@@ -990,6 +990,15 @@ addon read.
 237. [ ] As a member (or with `/sr officer` off): the list has no numbers and
      looks as before.
 
+## v0.19.4 Signed up or tentative on the Groups page
+
+242. [ ] Raids → Groups on a raid with sign-ups: **Available** shows
+     **Signed up (n)** with those players, then **Tentative (n)** with
+     theirs. Drag a name into a group and back: the counts follow. A click
+     on a heading picks nobody up; with a name picked up, a click on a
+     heading puts it back in Available. With two runs the boxes read "Run 1
+     · Grp 1" in full, and the line above the groups isn't cut off.
+
 ## v0.19.3 Tier tokens in the reserves menu
 
 241. [ ] Loot → Reserves on a Hyjal, Barrow or Onyxia raid: open the menu

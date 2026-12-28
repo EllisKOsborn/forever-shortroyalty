@@ -1499,6 +1499,7 @@ RT.GRP_SIDE_W = 200
 RT.GRP_W = S.contentW - RT.GRP_SIDE_W - SP.l
 RT.GRP_COLS = 4
 RT.GRP_ROW = 18
+RT.GRP_AVAIL_H = 274 -- v0.19.4: two rows more, for the headings
 local ROLE_LETTER = { TANK = "T", HEALER = "H", DPS = "D" }
 local MARK_TONE = { l = "spark", e = "spark", a = "bad" }
 
@@ -1513,8 +1514,8 @@ end
 -- What the line under the menu says. per/runs (v0.18.15): groups per run.
 function RT.GroupsHint(officer, mine, per, runs)
 	if officer then
-		return "Drag a name into a group, onto the Bench or back to Available (or click it, then click where it goes). " ..
-			"Right-click: late, leaving early, absent."
+		-- v0.19.4: shorter (it was cut off in game).
+		return "Drag a name to where it goes, or click it and then the place. Right-click: late, leaving early, absent."
 	end
 	if mine and mine > 0 and (runs or 1) > 1 then
 		local run, g = SK.RaidGroups.RunOf(mine, per)
@@ -1533,11 +1534,30 @@ function RT.FillText(what, placed, benched, out)
 		benched > 0 and (", " .. benched .. " on the bench") or "", short)
 end
 
--- v0.18.15: a group box's title. Pure.
+-- v0.19.4: the Available list: players who are In without a group, then
+-- who signed up, then who is tentative, each under a heading with a count
+-- (rows { section = true, text }). Empty headings are left out. Pure.
+function RT.AvailItems(L)
+	local out = {}
+	local function part(text, rows)
+		if #rows == 0 then return end
+		out[#out + 1] = { section = true, text = text .. " (" .. #rows .. ")" }
+		for _, r in ipairs(rows) do out[#out + 1] = r end
+	end
+	local signed, tentative = {}, {}
+	for _, r in ipairs(L.available) do table.insert(r.status == "t" and tentative or signed, r) end
+	part("In, no group yet", L.unplaced)
+	part(Board.STATUS_NAME.y, signed)
+	part(Board.STATUS_NAME.t, tentative)
+	return out
+end
+
+-- v0.18.15: a group box's title. Pure. "Grp" since v0.19.4: "Run 1 ·
+-- Group 1" was cut off in game.
 function RT.GroupTitle(g, L)
 	if (L.runs or 1) > 1 then
 		local run, n = SK.RaidGroups.RunOf(g, L.per)
-		return "Run " .. run .. " · Group " .. n
+		return "Run " .. run .. " · Grp " .. n
 	end
 	return "Group " .. g
 end
@@ -1746,13 +1766,30 @@ function RT:BuildGroups(page, top)
 	local function sideList(title, kind)
 		local l = W.List(side, {
 			columns = { { key = "name", title = title, width = RT.GRP_SIDE_W - SP.m } },
-			setCell = function(fs, r) fs:SetText(RT.SlotText(r)) end,
-			onClick = function(r, button) RT:SlotClick(r, { kind = kind }, button) end,
-			onEnter = function(row, r) RT:SlotTip(row, r) end,
+			setCell = function(fs, r) fs:SetText(r.section and "" or RT.SlotText(r)) end,
+			-- a heading (v0.19.4) is only a place to put a name down
+			onClick = function(r, button) RT:SlotClick(not r.section and r or nil, { kind = kind }, button) end,
+			onEnter = function(row, r) if not r.section then RT:SlotTip(row, r) end end,
 			decorate = function(row)
 				row:RegisterForDrag("LeftButton")
-				row:SetScript("OnDragStart", function(selfRow) if selfRow.item then RT:StartCarry(selfRow.item, true) end end)
+				row:SetScript("OnDragStart", function(selfRow)
+					local r = selfRow.item
+					if r and not r.section then RT:StartCarry(r, true) end
+				end)
 				row:SetScript("OnDragStop", function() RT:StopDrag() end)
+				row.head = Theme.Text(row, "smallStrong", "text")
+				row.head:SetPoint("BOTTOMLEFT", SP.s, SP.xs)
+				row.head:SetWordWrap(false)
+				row.head:Hide()
+				row.band = Theme.Rule(row, "lineStrong")
+				row.band:SetPoint("BOTTOMLEFT")
+				row.band:SetPoint("BOTTOMRIGHT")
+				row.band:Hide()
+			end,
+			update = function(row, r)
+				row.head:SetShown(r.section == true)
+				row.band:SetShown(r.section == true)
+				if r.section then row.head:SetText(r.text) end
 			end,
 		})
 		l:EnableMouse(true)
@@ -1763,7 +1800,7 @@ function RT:BuildGroups(page, top)
 	self.grpAvail = sideList("Available", "available")
 	self.grpAvail:SetPoint("TOPLEFT")
 	self.grpAvail:SetPoint("TOPRIGHT")
-	self.grpAvail:SetHeight(230)
+	self.grpAvail:SetHeight(RT.GRP_AVAIL_H)
 	self.grpBench = sideList("Bench", "bench")
 	self.grpBench:SetPoint("TOPLEFT", self.grpAvail, "BOTTOMLEFT", 0, -SP.s)
 	self.grpBench:SetPoint("BOTTOMRIGHT")
@@ -1994,10 +2031,7 @@ function RT:RefreshGroups(now)
 			b.hl:SetShown(r ~= nil and RT.carry ~= nil and r.guid == RT.carry.guid)
 		end
 	end
-	local avail = {}
-	for _, r in ipairs(L.unplaced) do avail[#avail + 1] = r end
-	for _, r in ipairs(L.available) do avail[#avail + 1] = r end
-	self.grpAvail:SetItems(avail)
+	self.grpAvail:SetItems(RT.AvailItems(L))
 	self.grpAvail:SetEmptyText(#rows == 0 and "Nobody has signed up yet." or "Everyone signed up is placed.")
 	self.grpAvail:SetSelected(function(r) return RT.carry ~= nil and r.guid == RT.carry.guid end)
 	self.grpBench:SetItems(L.bench)

@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.19.4 (not released yet): signed up or tentative on the Groups page
+
+- Raids → Groups: the **Available** list has a heading for who **signed
+  up** and who is **tentative** (owner, 28 Dec), each with a count. Players
+  who are In but have no group yet come first, under their own heading.
+- The list is two rows taller, so the headings don't push names out.
+- "Run 1 · Group 1" and the hint line above the groups were cut off: they
+  now read "Run 1 · Grp 1" and a shorter sentence.
+
 ## v0.19.3 (28 Dec 2026): Tier tokens in the reserves menu
 
 - Loot → Reserves: the kind menu beside the search box has **Tier tokens**
