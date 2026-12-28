@@ -14,10 +14,10 @@ local S, SP = Theme.SIZES, Theme.SPACE
 RT.VIEWS = { { "upcoming", "Raids" }, { "groups", "Groups" }, { "assign", "Assignments" }, { "calendar", "Calendar" },
 	{ "attendance", "Attendance" } }
 RT.OFFICER_VIEWS = { attendance = true }
--- v0.19.7 (an officer's screenshot, Normal window: "Heal…", "25 Nov, 00:…",
+-- v0.19.8 (an officer's screenshot, Normal window: "Heal…", "25 Nov, 00:…",
 -- "Wed 30 Dec 20:…"): the Raids view's widths are measured from the real
 -- fonts, 11 % wider (the game draws text about 10 % wider than the font file
--- says); tests/v0197_raid_columns_spec.lua checks every word. The gap is
+-- says); tests/v0198_raid_columns_spec.lua checks every word. The gap is
 -- small because the left list already keeps its scroll bar's room free.
 RT.LEFT_W = 276
 RT.GAP = SP.xs
@@ -62,7 +62,7 @@ RT.INVITE_COLUMNS = {
 -- The Rank column: the picking tier (Board.RankTier), not the rank's own name.
 RT.TIER_SHORT = { "Raider", "Trial", "Member" }
 RT.TIER_TONE = { "text", "dim", "faint" }
--- v0.19.7: the list's short words; the hover says them in full.
+-- v0.19.8: the list's short words; the hover says them in full.
 RT.ROLE_SHORT = { HEALER = "Heal" }
 RT.STATUS_SHORT = { n = "Can't", q = "No reply" }
 -- When they signed up, in the list: "4 Dec", and in a wider window
@@ -333,7 +333,7 @@ function RT.SignedCount(n, size)
 	return tostring(n) .. (size and (C("faint") .. "/" .. size .. "|r") or "")
 end
 
--- v0.19.7: the first wording that fits the cell, else the last one.
+-- v0.19.8: the first wording that fits the cell, else the last one.
 local function fitCell(fs, words)
 	for i, text in ipairs(words) do
 		fs:SetText(text)
@@ -393,7 +393,7 @@ local function setLineUpCell(fs, r, col)
 end
 RT.SetEventCell, RT.SetLineUpCell = setEventCell, setLineUpCell -- for the tests
 
--- v0.19.7: the hover's first line: the answer and the role in full, In or
+-- v0.19.8: the hover's first line: the answer and the role in full, In or
 -- Bench, and away that day. Pure.
 function RT.RowStatus(r)
 	if r.noAnswer then return "Hasn't answered yet (" .. (r.rank or "?") .. ")" end
@@ -890,8 +890,7 @@ end
 ---------------------------------------------------------------------------
 function RT:SignUp(status)
 	if not RT.selected then return end
-	local role = Board.MyRole()
-	local ok, why = Board:SignUp(RT.selected, status, role)
+	local ok, why = Board:SignUp(RT.selected, status, Board.MyRole())
 	if not ok then SK:Print("Couldn't answer: %s.", tostring(why)) end
 	RT:Refresh()
 end
@@ -2859,7 +2858,7 @@ Theme.OnWidth(function()
 	local left = math.floor(extra / 3)
 	RT.LEFT_W = 276 + left
 	RT.RIGHT_W = S.contentW - RT.LEFT_W - RT.GAP
-	RT.signedTime = extra > 0 -- v0.19.7: room for the sign-up's time too
+	RT.signedTime = extra > 0 -- v0.19.8: room for the sign-up's time too
 	local timeW = RT.signedTime and 46 or 0
 	RT.ATT_LEFT_W = 270 + left
 	RT.ATT_RIGHT_W = S.contentW - RT.ATT_LEFT_W - SP.xl

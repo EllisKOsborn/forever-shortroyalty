@@ -1,4 +1,4 @@
--- The real width of a text in one of our bundled fonts (v0.19.7). The stub's
+-- The real width of a text in one of our bundled fonts (v0.19.8). The stub's
 -- 7 px a letter is only a rough guide; this reads the letter widths from the
 -- font file itself (cmap format 4 + hmtx), so a test can say whether a word
 -- fits its column.

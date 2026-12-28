@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.19.7 (not released yet): the Raids lists read in full
+## v0.19.8 (not released yet): the Raids lists read in full
 
 - Raids: words were cut off at Normal window width ("Heal…", "25 Nov,
   00:…", "Wed 30 Dec 20:…", "Etay Summe…"; an officer's screenshot, 28 Dec).
@@ -15,6 +15,19 @@
     about 16 letters) are still cut, with the full name on the hover.
 - The hover on a sign-up now also says their role, and when they're away that
   day.
+
+## v0.19.7 (28 Dec 2026): Feral druids aren't taken for tanks
+
+- The addon guessed **Tank** for every Feral druid (owner, 28 Dec). It can't
+  tell a bear from a cat, so the guess is now **DPS**. A bear picks Tank once
+  in the role menu on the Raids page; it's remembered.
+- Signing up without picking a role no longer saves that guess as if you had
+  picked it. It stays greyed, like other guesses, and follows a respec.
+- **Invite order:** a player the officers marked DPS: Main no longer counts as
+  a DPS who can tank because they signed up as Tank. Only **Tank: Off** in
+  the roster planner does that.
+- Sign-ups made before this version keep the role they were saved with. Pick
+  the right role in the menu once on each raid you've signed up for.
 
 ## v0.19.6 (28 Dec 2026): attendance catches up both ways
 

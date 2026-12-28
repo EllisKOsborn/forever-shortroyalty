@@ -1,4 +1,4 @@
--- v0.19.7 (an officer's screenshot, 28 Dec, Normal window): "Heal…",
+-- v0.19.8 (an officer's screenshot, 28 Dec, Normal window): "Heal…",
 -- "25 Nov, 00:…", "Etay Summe…" and "Wed 30 Dec 20:…" cut off on the Raids
 -- page. Words are measured with the real fonts and made GAME times wider:
 -- in that screenshot "Healer" (38.6 px in the font file) didn't fit 42 px
@@ -54,7 +54,7 @@ end
 
 local WIDTHS = { "normal", "wide", "wider" }
 
-describe("v0.19.7 the sign-up list's columns", function()
+describe("v0.19.8 the sign-up list's columns", function()
 	local SK, RT
 	before_each(function()
 		SK = setup()
@@ -145,7 +145,7 @@ describe("v0.19.7 the sign-up list's columns", function()
 	end)
 end)
 
-describe("v0.19.7 the raid list's columns", function()
+describe("v0.19.8 the raid list's columns", function()
 	local SK, W, RT
 	before_each(function()
 		SK, W = setup()
@@ -204,7 +204,7 @@ describe("v0.19.7 the raid list's columns", function()
 	end)
 end)
 
-describe("v0.19.7 the page itself", function()
+describe("v0.19.8 the page itself", function()
 	it("opens without errors, both lists drawn with their own cell sides", function()
 		local SK, W = setup()
 		local e = SK.RaidBoard:Create({ "barrow" }, W.now + 2 * 86400)

@@ -1472,8 +1472,11 @@ function Board:Cancel(id)
 	return true
 end
 
--- status "y" | "t" | "n", role or nil.
-function Board:SignUp(id, status, role)
+-- status "y" | "t" | "n", role or nil. guess (MyRole's second result): the
+-- role is only guessed from talents. v0.19.7: then it isn't sent or saved as
+-- picked; every game makes the same guess and shows it greyed. Only someone
+-- who hides their talents sends it, since nobody else could guess it.
+function Board:SignUp(id, status, role, guess)
 	local board, guid, now = self:Get(), me(), Compat.Now()
 	local e = board and board.events[id]
 	if not e or e.x then return false, "unknown raid" end
@@ -1482,9 +1485,10 @@ function Board:SignUp(id, status, role)
 	board.signups[id] = list
 	local have = list[guid]
 	local u = math.max(now, have and have.u + 1 or 0)
+	if guess and SK.DB.settings.share.gear ~= false then role = nil end
 	list[guid] = { s = status, r = ROLE_ORDER[role or ""] and role or nil, u = u, w = Board.ChangedAt(have, status, u),
 		f = Board.FirstAt(have, status, u) }
-	if role and ROLE_ORDER[role] then SK.DB.raidRole[guid] = role end
+	if not guess and role and ROLE_ORDER[role] then SK.DB.raidRole[guid] = role end
 	changed({ "S:" .. id .. "|" .. guid })
 	return true
 end

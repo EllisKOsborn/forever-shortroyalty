@@ -159,7 +159,7 @@ describe("v0.18.14 the guild's picking order", function()
 		local rows = B.LineUp(B:Get(), e, B.Ctx())
 		local tip = RT.RowTipLines(rows[3])
 		assert.same({ "Signed up " .. B.When(W.now - 400) }, tip) -- the rank is in the list now
-		-- v0.19.7: the day in the list, with the time in a wider window
+		-- v0.19.8: the day in the list, with the time in a wider window
 		assert.equal(tonumber(date("%d", W.now - 400)) .. date(" %b", W.now - 400), RT.SignedDay(W.now - 400))
 		assert.equal(tonumber(date("%d", W.now - 400)) .. date(" %b, %H:%M", W.now - 400), RT.SignedDay(W.now - 400, true))
 		-- the number, then Name, Status, Raid, Role, Rank, Signed (no item level, attunement or spec)

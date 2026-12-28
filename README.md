@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/EllisKOsborn/forever-shortroyalty/actions/workflows/ci.yml"><img alt="Tests" src="https://github.com/EllisKOsborn/forever-shortroyalty/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <img alt="WoW Forever 1.60.1" src="https://img.shields.io/badge/WoW%20Forever-1.60.1%20%C2%B7%2016001-FFC000?labelColor=000000">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.19.6%20alpha-EBBD51?labelColor=000000">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.19.7%20alpha-EBBD51?labelColor=000000">
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-FF6A1A?labelColor=000000">
 </p>
 
@@ -141,7 +141,7 @@ Blizzard calendar). Everyone with Short Royalty sees them within a minute;
 people who were offline get them when they log in. `/sr raids` opens the page.
 
 - **Upcoming raids** on the left (when, which raid, how many signed up out of its size; a dot shows your own answer; a night with several raids can read "Hyjal +1", with every name on the hover).
-- **Sign up**, **Tentative** or **Can't come** with one click, and your **role** (Tank, Healer or DPS: remembered, and guessed from your talents until you pick).
+- **Sign up**, **Tentative** or **Can't come** with one click, and your **role** (Tank, Healer or DPS: remembered, and guessed from your talents until you pick; Feral counts as DPS, so bears pick Tank).
 - **Who's coming:** name (green dot = online), answer, In / Bench, role (greyed when guessed), **rank** (Raider, Trial or Member) and **when they signed up** (v0.18.14; the day, and the time too in a Wide window), in invite order (below). Hover a name for their answer and role in full, the weekday and time they signed up, whether they're away that day, and their real guild rank. **Role counts** ("Tanks 3 · Healers 6 · DPS 13 · 22 / 40") and a **readiness** line: no tanks or healers yet, tentatives, more sign-ups than the raid holds, not attuned, amulet not in bags, item-level range, missing enchants, old data, and anyone signed up on two characters.
 - **Invite order** (v0.19.0; for everyone since v0.19.4): the sign-ups are numbered in the order they should be invited, by the rules for the selected raid:
   1. **What the raid needs.** 10 players: a main tank, a DPS who can tank, 2 healers, 6 DPS and one of each class. 20 players: 2 tanks, 4 healers, 14 DPS, one of each class, a second Paladin, a DPS Druid and a DPS Priest. Onyxia: 4 tanks and 10 healers. Main spec comes first: what officers marked *Main* in the roster planner, or else the role signed up as. **A DPS who can tank** is *DPS: Main, Tank: Off* in the planner. With several groups (Barrow Deeps, v0.19.5), the first 10 in the list make a whole group with one of each class, and the first 20 have two of each.
