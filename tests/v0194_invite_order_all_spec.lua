@@ -65,7 +65,7 @@ describe("v0.19.4 invite order for everyone", function()
 		assert.same(order(SK, a, "barrow", 2), names(RT.lineup.items))
 		assert.equal(1, RT.lineup.items[1].invite.n)
 		assert.is_true(RT.inviteText:IsShown())
-		assert.truthy(RT.inviteText:GetText():find("Raid full after 20", 1, true))
+		assert.truthy(RT.inviteText:GetText():find("^Raid full. Missing: .*DPS Priest")) -- one of the two (v0.19.8)
 		RT.lineup.headerButtons[2]:GetScript("OnClick")()
 		assert.equal("Raider A", RT.lineup.items[1].name)
 		assert.is_true(RT.inviteBtn:IsShown())
@@ -146,13 +146,14 @@ describe("v0.19.4 the order follows the raid", function()
 	it("the hover says which raid's rules are used", function()
 		local SK = world("Officer")
 		local IO = SK.InviteOrder
-		assert.equal("Barrow Deeps, 2 groups of 10. Each needs 1 tank, 1 DPS who can tank, 2 healers and 6 DPS, with one of every class. " ..
+		assert.equal("Barrow Deeps, 2 groups of 10. Each needs 1 tank, 1 DPS who can tank, 2 healers and 6 DPS, with one of every class and " ..
+			"a DPS Priest. " ..
 			"The first 10 in the list make a whole group.",
 			IO.NeedsText("barrow", 2))
 		assert.equal("Hyjal Summit, 20 players: 2 tanks, 4 healers and 14 DPS, with one of every class, " ..
 			"2 Paladins, a DPS Priest and a DPS Druid.",
 			IO.NeedsText("hyjal", 1))
-		assert.equal("Onyxia's Lair, 40 players: 4 tanks, 10 healers and 26 DPS.", IO.NeedsText("ony", 1))
+		assert.equal("Onyxia's Lair, 40 players: 4 tanks, 10 healers and 26 DPS, with a DPS Priest.", IO.NeedsText("ony", 1))
 		local tip = SK.RaidsTab.InviteTip({ key = "hyjal", runs = 1, missing = {} }, true)
 		assert.equal(IO.NeedsText("hyjal", 1), tip[1])
 		local member = table.concat(SK.RaidsTab.InviteTip({ key = "hyjal", runs = 1, missing = {} }, false), " ")

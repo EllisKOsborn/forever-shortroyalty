@@ -498,11 +498,12 @@ function RG.AutoFill(L, raidKey, at, plan)
 	end
 	-- Each run's spots and classes so far.
 	local have = {}
-	for k = 1, runs do have[k] = { spot = {}, class = {} } end
+	for k = 1, runs do have[k] = { spot = {}, class = {}, dps = {} } end
 	local function add(k, r)
 		local spot, c = out.spots[r.guid] or "DPS", r.class or ""
 		have[k].spot[spot] = (have[k].spot[spot] or 0) + 1
 		have[k].class[c] = (have[k].class[c] or 0) + 1
+		if spot == "DPS" then have[k].dps[c] = (have[k].dps[c] or 0) + 1 end
 	end
 	local heals = {}
 	for n = 1, L.count do
@@ -512,33 +513,37 @@ function RG.AutoFill(L, raidKey, at, plan)
 			if out.spots[r.guid] == "HEALER" then heals[n] = heals[n] + 1 end
 		end
 	end
-	-- The run that needs them most: a spot open there, then fewest of their
-	-- class, then fewest in that spot.
+	-- The run that needs them most: a spot open there, then its DPS Priest
+	-- (v0.19.8), then fewest of their class, then fewest in that spot.
+	local kept, fixed = {}, {} -- DPS Priests' runs are picked before other DPS
 	local function runFor(r)
 		local spot, c = out.spots[r.guid] or "DPS", r.class or ""
 		local best, bk
 		for k = 1, runs do
-			local open = false
-			for n = (k - 1) * per + 1, k * per do open = open or filled[n] < RG.SIZE end
-			if open then
+			local free = -(kept[k] or 0)
+			for n = (k - 1) * per + 1, k * per do free = free + math.max(0, RG.SIZE - filled[n]) end
+			if free > 0 then
 				local s = have[k].spot[spot] or 0
 				local over = needs and s >= needs.spots[spot] / runs and 1 or 0
-				local score = over * 10000 + (have[k].class[c] or 0) * 100 + s
+				local want = needs and spot == "DPS" and needs.dps[c]
+				local got = want and (have[k].dps[c] or 0) >= want / runs and 1 or 0
+				local score = over * 100000 + got * 10000 + (have[k].class[c] or 0) * 100 + s
 				if not best or score < best then best, bk = score, k end
 			end
 		end
 		return bk
 	end
 	local function put(r, spread)
-		local k = runFor(r)
+		local k = fixed[r] or runFor(r)
 		if not k then return end
+		if fixed[r] then kept[k] = kept[k] - 1 end
 		local n
 		for g = (k - 1) * per + 1, k * per do
 			if filled[g] < RG.SIZE and (not n or (spread and heals[g] < heals[n])) then n = g end
 		end
 		filled[n] = filled[n] + 1
 		if spread then heals[n] = heals[n] + 1 end
-		add(k, r)
+		if not fixed[r] then add(k, r) end
 		moves[#moves + 1] = { guid = r.guid, kind = "group", n = n }
 	end
 	local order = { melee = 1, ranged = 2, caster = 3 }
@@ -557,6 +562,13 @@ function RG.AutoFill(L, raidKey, at, plan)
 		if a.class ~= b.class then return (a.class or "") < (b.class or "") end
 		return IO.Before(a, b, at)
 	end)
+	for _, r in ipairs(dps) do
+		local k = runs > 1 and needs and needs.dps[r.class or ""] and runFor(r)
+		if k then
+			fixed[r], kept[k] = k, (kept[k] or 0) + 1
+			add(k, r)
+		end
+	end
 	for _, r in ipairs(dps) do put(r) end
 	return moves, out
 end

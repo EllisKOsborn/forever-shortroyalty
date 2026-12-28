@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.19.8 (not released yet): a DPS Priest spot in every raid
+
+- **Invite order and Auto-fill:** every raid now keeps a DPS spot for a
+  Shadow Priest, one per group, as Hyjal Summit did (owner, 28 Dec). So
+  Barrow Deeps with two groups keeps two; UBRS and Onyxia keep one. Healer
+  Priests can't use it up. Auto-fill puts one in each group.
+- The spot is skipped only when filling it would cost the group a class, a
+  tank or a healer it could have had.
+- If no DPS Priest signed up, the page says so: "Missing: no DPS Priest".
+- **Fixed:** now and then the first 10 of a two-group raid missed a class it
+  could have had. Every pick now checks that first.
+
 ## v0.19.7 (28 Dec 2026): Feral druids aren't taken for tanks
 
 - The addon guessed **Tank** for every Feral druid (owner, 28 Dec). It can't

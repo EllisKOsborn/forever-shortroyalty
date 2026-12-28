@@ -989,6 +989,18 @@ addon read.
      and other officers see the same.
 237. (v0.19.4: members see the numbered list too, see 244.)
 
+## v0.19.8 A DPS Priest spot in every raid
+
+253. [ ] Raids, a Barrow Deeps raid with healer Priests and a Shadow Priest
+     signed up as **DPS**: the Shadow Priest is in the first 10, also when
+     other DPS signed up earlier. Hover: "The first 10 need: DPS Priest".
+     The first 10 still have every class that could be there.
+254. [ ] The same raid without a DPS Priest: the line above the list says
+     **Missing: … no DPS Priest** (with one of two: **1 more DPS Priest**),
+     and nothing is cut off. Hover it: the rules name the DPS Priest.
+255. [ ] Two DPS Priests signed up, Groups → **Auto-fill**: one in Run 1,
+     one in Run 2.
+
 ## v0.19.7 Feral druids aren't taken for tanks
 
 250. [ ] A Feral druid who never picked a role signs up: the list shows

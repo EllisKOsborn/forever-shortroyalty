@@ -32,6 +32,20 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.19.8 (not released yet; owner, 28 Dec, plays a Shadow Priest: "Add
+  DPS Priest spot to it all"):** `IO.COMP` 10 and 40 get `dps = { PRIEST =
+  1 }` (20 had it), × runs, so two Barrow groups keep two. A DPS-of-a-class
+  need is filled first (mains; others once nobody else is needed), unless
+  `costsClass` (pure matching `coverage(pool)`: class → player → spot, the
+  most class needs still possible) or `neededElsewhere` (too few others to
+  tank / heal). Every other pick also prefers one that costs no class: the
+  first 10 missed a possible class in 35 of 6000 random lists, now 0. One of
+  each class beats the DPS Priest (my call, from the officers' document;
+  43 of 3495 lists with one had none in the first 10). `missing` "n more DPS
+  Priest"; so "Raid full. Missing: …" shows often with one Shadow Priest for
+  two groups. `RG.AutoFill` picks DPS Priests' runs first (`fixed`, `kept`).
+  Tests `tests/v0198_dps_priest_spec.lua`. TESTING 253–255. The officers'
+  document only asks for a DPS Priest in the 20-player raid: the owner knows.
 - **v0.19.7 (released 28 Dec on `main`, owner: "Release v0.19.6", renumbered because another chat had just released that number; owner, 28 Dec: "Plopparn isn't actually a tank, I
   don't know why he's showing as tank. He's feral - DPS."):** three causes.
   `ROLE_GUESS.DRUID` Feral was TANK → DPS (never guess a tank).
@@ -42,9 +56,7 @@ bridged to the addon only by copy and paste.
   no backup tank (only Tank: Off does); Healer/DPS still do. Old sign-ups
   and `raidRole` keep a baked-in TANK: can't be told from a pick, so the
   player picks DPS on each raid. Tests `tests/v0197_feral_spec.lua`.
-  TESTING 250–252. Open question to the owner: 35 of 6000 random lists had a
-  class too few in the first 10 (greedy role choice, e.g. a Paladin healing
-  who could tank).
+  TESTING 250–252.
 - **v0.19.6 (released 28 Dec on `main`, owner: "Release v0.19.6"): attendance catches up both ways** (the OQ gap
   fixed in v0.19.5, now for AQ): `AS:HandleAQ` asks back with our own AQ
   when pure `AS.TheyHaveNewer(store, theirs, now)` (a record we lack, or

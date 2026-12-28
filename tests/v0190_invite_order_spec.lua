@@ -145,9 +145,11 @@ describe("v0.19.0 the invitation order", function()
 	it("says what's missing and when the raid is full", function()
 		local out = build({ row("Tank", "WARRIOR", "TANK", 100), row("Heal", "PRIEST", "HEALER", 100) }, "barrow")
 		assert.is_false(out.full)
-		assert.same({ "1 DPS who can tank", "1 healer", "6 DPS", "no Paladin", "no Hunter", "no Rogue", "no Mage", "no Warlock", "no Druid" },
+		assert.same({ "1 DPS who can tank", "1 healer", "6 DPS", "no Paladin", "no Hunter", "no Rogue", "no DPS Priest",
+			"no Mage", "no Warlock", "no Druid" },
 			out.missing)
-		local rows = { row("T1", "WARRIOR", "TANK"), row("T2", "DRUID", "TANK"), row("H1", "PRIEST", "HEALER"), row("H2", "PALADIN", "HEALER") }
+		local rows = { row("T1", "WARRIOR", "TANK"), row("T2", "DRUID", "TANK"), row("H1", "PRIEST", "HEALER"), row("H2", "PALADIN", "HEALER"),
+			row("Shadow", "PRIEST", "DPS") } -- v0.19.8: a DPS Priest in every raid
 		for i = 1, 8 do rows[#rows + 1] = row("D" .. i, DPS4[(i - 1) % 4 + 1], "DPS", 100 - i) end
 		out = build(rows, "barrow")
 		assert.is_true(out.full)
@@ -399,7 +401,8 @@ describe("v0.19.0 the Raids page in invite order", function()
 		RT.inviteBtn:GetScript("OnClick")(RT.inviteBtn)
 		assert.equal(want[1], RT.lineup.items[1].name)
 		assert.is_false(RT.inviteBtn:IsShown())
-		assert.truthy(RT.inviteText:GetText():find("Raid full after 20", 1, true))
+		-- v0.19.8: full, but no DPS Priest signed up
+		assert.truthy(RT.inviteText:GetText():find("^Raid full. Missing: .*DPS Priest"))
 		-- another raid starts in invite order again
 		RT.lineup.headerButtons[2]:GetScript("OnClick")()
 		local other = B:Create("hyjal", e.at + 86400)

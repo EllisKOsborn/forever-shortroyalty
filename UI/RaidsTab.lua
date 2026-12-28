@@ -1691,8 +1691,8 @@ function RT:BuildGroups(page, top)
 		RT:Refresh()
 	end)
 	self.grpFill:SetPoint("RIGHT", self.grpSetup, "LEFT", -SP.s, 0)
-	self.grpFill.tooltip = "Fills the empty spots in invite order: what the raid needs first (tanks, healers, one of each class; " ..
-		"main spec first), then guild rank for sign-ups at least 72 hours ahead, then who signed up first. Nobody marked away. " ..
+	self.grpFill.tooltip = "Fills the empty spots in invite order: what the raid needs first (tanks, healers, one of each class, " ..
+		"a DPS Priest; main spec first), then guild rank for sign-ups at least 72 hours ahead, then who signed up first. Nobody marked away. " ..
 		"What you've placed stays."
 	-- v0.19.0: undo moves by hand.
 	self.grpReset = W.Button(gp, "Reset order", nil, S.control, function(b)

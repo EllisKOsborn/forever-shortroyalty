@@ -1195,7 +1195,7 @@ function raids() {
     if (inv) {
       const take = (c, n) => M.filter((m) => m.cls === c).slice(0, n);
       const T4 = [...take("WARRIOR", 2), ...take("DRUID", 2)], H4 = [...take("PRIEST", 2), ...take("PALADIN", 2)];
-      const D = [...take("MAGE", 4), ...take("ROGUE", 4), ...take("HUNTER", 3), ...take("WARLOCK", 3)];
+      const D = [...take("MAGE", 3), ...take("ROGUE", 4), ...M.filter((m) => m.cls === "PRIEST").slice(2, 4), ...take("HUNTER", 3), ...take("WARLOCK", 2)];
       rest = [];
       L = [...T4.map((m) => [m, "Tank"]), ...H4.map((m) => [m, "Healer"]), ...D.map((m) => [m, "DPS"])].slice(0, 22).map(([m, role], i) => ({ m, role, st: ["Signed up", "good"], place: "",
         tier: i % 5 === 2 ? 2 : i % 7 === 3 ? 3 : i % 9 === 4 ? 0 : 1, signed: (5 + (i * 5) % 12) * 1440 + (i * 137) % 1440 }));
@@ -1228,7 +1228,7 @@ function raids() {
       .map(([f, x, c]) => `<div><b class="display">${f}</b>${x ? `<em>${x}</em>` : ""}<span>${c}</span></div>`).join("")}</div>
     <div class="abs dim small" style="left:${RX}px;right:0;top:${t0 + 194}px;line-height:1.4">${inv ? `0 can't come, <span class="spark">2 more than the raid holds (bench)</span>, Item level 54 to 66.` : `3 tentative, 4 can't come (<span class="bad">2 away</span>)${officer ? ', <span class="spark">4 raiders not answered</span>' : ""}, <span class="bad">3 not attuned</span>, <span class="spark">2 without the amulet in their bags</span>, Item level 52 to 75.`}</div>` +
     (S.multi ? `<div class="abs" style="right:0;top:${LT - 24}px;display:flex;gap:4px"><span class="chip">Hyjal</span><span class="chip on">Onyxia</span></div>` : "") +
-    `<div class="abs dim small" style="left:${RX}px;top:${LT - 20}px">${inv ? "Raid full after 20, 2 more would wait." : `Missing: <span class="spark">1 tank, ${10 - lineup.filter((r) => r.n && r.role === "Healer").length} healers, ${26 - lineup.filter((r) => r.n && r.role === "DPS").length} DPS</span>.`}</div>` +
+    `<div class="abs dim small" style="left:${RX}px;top:${LT - 20}px">${inv ? "Raid full after 20, 2 more would wait." : `Missing: <span class="spark">1 tank, ${10 - lineup.filter((r) => r.n && r.role === "Healer").length} healers, ${26 - lineup.filter((r) => r.n && r.role === "DPS").length} DPS, no DPS Priest</span>.`}</div>` +
     list([{ key: "i", t: "#", w: 26, r: 1 }, { key: "n", t: "Name", w: 100 }, { key: "s", t: "Status", w: 72 }, { key: "p", t: "Raid", w: 46 }, { key: "r", t: "Role", w: 50 }, { key: "k", t: "Rank", w: 60 }, { key: "d", t: "Signed", w: 88 }], lineup,
       (r, c) => c.key === "i" ? (r.n ? `<span class="${r.pick ? "" : "faint"}">${r.n}</span>` : "") : c.key === "n" ? (r.m.online ? dot("good") : "") + nm(r.m) : c.key === "s" ? `<span class="${r.st[1]}">${r.st[0]}</span>`
         : c.key === "p" ? (r.place === "i" ? '<span class="good">In</span>' : r.place === "b" ? '<span class="acc">Bench</span>' : DASH) : c.key === "r" ? `<span class="${r.guess ? "faint" : ""}">${r.role}</span>`

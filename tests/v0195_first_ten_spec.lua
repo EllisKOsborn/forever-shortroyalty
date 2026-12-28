@@ -60,7 +60,8 @@ describe("v0.19.5 the first 10 make a whole group", function()
 		for _, c in ipairs(IO.CLASSES) do assert.is_true(seen[c] >= 2, c) end
 		assert.same({ TANK = 2, OFFTANK = 2, HEALER = 4, DPS = 12 }, spots)
 		assert.is_true(out.full)
-		assert.same({}, out.missing)
+		-- Only Priests heal here: a DPS Priest would cost another class (v0.19.8).
+		assert.same({ "no DPS Priest" }, out.missing)
 	end)
 
 	it("a DPS main marked Tank: Off takes the first group's second tank spot, and the hover says so", function()

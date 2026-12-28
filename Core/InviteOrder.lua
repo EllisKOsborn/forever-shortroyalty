@@ -32,11 +32,12 @@ IO.SPOT_NAME = { TANK = "tank", OFFTANK = "DPS who can tank", HEALER = "healer",
 
 -- Per raid size, from the document. OFFTANK = a DPS main with a tank off
 -- spec. each = how many of every class; classes = more of some; dps = DPS
--- of a class. 40 isn't in the document: tanks and healers as before.
+-- of a class (v0.19.8: a DPS Priest in every raid, per group). 40 isn't in
+-- the document: tanks and healers as before.
 IO.COMP = {
-	[10] = { TANK = 1, OFFTANK = 1, HEALER = 2, each = 1 },
+	[10] = { TANK = 1, OFFTANK = 1, HEALER = 2, each = 1, dps = { PRIEST = 1 } },
 	[20] = { TANK = 2, OFFTANK = 0, HEALER = 4, each = 1, classes = { PALADIN = 2 }, dps = { DRUID = 1, PRIEST = 1 } },
-	[40] = { TANK = 4, OFFTANK = 0, HEALER = 10 },
+	[40] = { TANK = 4, OFFTANK = 0, HEALER = 10, dps = { PRIEST = 1 } },
 }
 
 -- What `runs` groups of an instance need; nil while it's to be decided.
@@ -239,46 +240,158 @@ function IO.Build(rows, needs, at, plan, seeds)
 		return total
 	end
 
+	-- v0.19.8: the most class needs the open spots and `pool` can still meet
+	-- (a small maximum matching: class -> player -> spot).
+	local function coverage(pool)
+		local byClass, there, count = {}, {}, {}
+		for s in pairs(open) do there[s], count[s] = {}, 0 end
+		for _, r in ipairs(pool) do
+			if (class[r.class or ""] or 0) > 0 and not taken[r.player or r.guid] then
+				byClass[r.class] = byClass[r.class] or {}
+				byClass[r.class][#byClass[r.class] + 1] = r
+			end
+		end
+		local seen, busy = nil, {}
+		-- Room in a spot: a free one, or someone there moves (or a player of
+		-- the same class plays another spot in their place).
+		local function room(s)
+			seen[s] = true
+			if count[s] < open[s] then return true end
+			for o in pairs(there[s]) do
+				for _, q in ipairs(byClass[o.class]) do
+					if q == o or not busy[q] then
+						busy[q] = true
+						for _, f in ipairs(fits[q]) do
+							if (open[f.spot] or 0) > 0 and not seen[f.spot] and room(f.spot) then
+								there[s][o], there[f.spot][q] = nil, true
+								count[s], count[f.spot] = count[s] - 1, count[f.spot] + 1
+								if q ~= o then busy[o] = nil end
+								return true
+							end
+						end
+						if q ~= o then busy[q] = nil end
+					end
+				end
+			end
+			return false
+		end
+		local n = 0
+		for _, c in ipairs(IO.CLASSES) do
+			for _ = 1, byClass[c] and class[c] or 0 do
+				seen = {}
+				local found = false
+				for _, q in ipairs(byClass[c]) do
+					if not found and not busy[q] then
+						busy[q] = true
+						for _, f in ipairs(fits[q]) do
+							if not found and (open[f.spot] or 0) > 0 and not seen[f.spot] and room(f.spot) then
+								there[f.spot][q], count[f.spot], found = true, count[f.spot] + 1, true
+							end
+						end
+						if not found then busy[q] = nil end
+					end
+				end
+				if not found then break end
+				n = n + 1
+			end
+		end
+		return math.min(n, free)
+	end
+	-- Would giving r this spot cost the raid a class it could have had?
+	local function costsClass(pool, r, spot, now)
+		local c, p = r.class or "", r.player or r.guid
+		local gain = (class[c] or 0) > 0 and 1 or 0
+		open[spot], free, taken[p] = open[spot] - 1, free - 1, r.name
+		if gain > 0 then class[c] = class[c] - 1 end
+		local after = coverage(pool)
+		open[spot], free, taken[p] = open[spot] + 1, free + 1, nil
+		if gain > 0 then class[c] = class[c] + 1 end
+		return after + gain < now
+	end
+
+	-- Is r needed to tank or heal (too few others for the open spots)?
+	local function neededElsewhere(pool, r)
+		for _, s in ipairs(fits[r]) do
+			if s.spot ~= "DPS" and (open[s.spot] or 0) > 0 then
+				local others = 0
+				for _, q in ipairs(pool) do
+					if q ~= r and not taken[q.player or q.guid] then
+						for _, f in ipairs(fits[q]) do if f.spot == s.spot then others = others + 1 end end
+					end
+				end
+				if others < open[s.spot] then return true end
+			end
+		end
+		return false
+	end
+
 	local count = 0
 	-- One stage: who's picked for it, those the raid needs first.
 	local function pickStage(pool)
 		local filled = {}
-		-- Rule 1: the need that's hardest to fill first.
+		local function candidates(k)
+			local cands, first = {}, nil
+			for i, r in ipairs(pool) do
+				if not taken[r.player or r.guid] then
+					local spot, tier = fills(r, k)
+					if spot then
+						cands[#cands + 1] = { r = r, spot = spot, tier = tier }
+						first = first or i
+					end
+				end
+			end
+			return cands, first
+		end
+		-- Rule 1: a DPS of a class first (mains, and only if it doesn't cost
+		-- another class, a tank or a healer), then the need that's hardest to
+		-- fill.
 		while free > 0 do
-			local best, hard
+			local cover = coverage(pool)
+			local best, hard, got, backup
 			for _, k in ipairs(kinds) do
-				local need = left(k)
-				if need > 0 then
-					local cands, first = {}, nil
-					for i, r in ipairs(pool) do
-						if not taken[r.player or r.guid] then
-							local spot, tier = fills(r, k)
-							if spot then
-								cands[#cands + 1] = { r = r, spot = spot, tier = tier }
-								first = first or i
+				if not got and left(k) > 0 then
+					local cands, first = candidates(k)
+					if k.dps then
+						for _, c in ipairs(cands) do
+							if not got and not costsClass(pool, c.r, c.spot, cover) then
+								if c.tier == 1 and not neededElsewhere(pool, c.r) then
+									got, best = c, { kind = k }
+								elseif not backup or c.tier < backup.got.tier then
+									backup = { kind = k, got = c }
+								end
 							end
 						end
-					end
-					-- Equally hard: the one whose first candidate comes first.
-					local spare = #cands - need
-					if first and (not hard or spare < hard or (spare == hard and first < best.first)) then
-						best, hard = { kind = k, cands = cands, first = first }, spare
+					else
+						-- Equally hard: the one whose first candidate comes first.
+						local spare = #cands - left(k)
+						if first and (not hard or spare < hard or (spare == hard and first < best.first)) then
+							best, hard = { kind = k, cands = cands, first = first }, spare
+						end
 					end
 				end
 			end
+			-- The others once nobody else is needed.
+			if not best and backup then best, got = backup, backup.got end
 			if not best then break end
-			-- Main spec, then rank and time (the pool is already sorted).
 			local k = best.kind
-			local reserve = k.class and onlyAsDps(pool, k.class) or 0
-			local got, spareGot
-			for _, c in ipairs(best.cands) do
-				if k.class and c.spot == "DPS" and open.DPS - 1 < reserve then
-					if not spareGot or c.tier < spareGot.tier then spareGot = c end
-				elseif not got or c.tier < got.tier then
-					got = c
+			if not got then
+				-- Someone who doesn't cost a class, then not a DPS spot others
+				-- need, then main spec, then rank and time (the pool's order).
+				local reserve = k.class and onlyAsDps(pool, k.class) or 0
+				for i, c in ipairs(best.cands) do
+					c.i = i
+					c.spare = k.class and c.spot == "DPS" and open.DPS - 1 < reserve and 1 or 0
 				end
+				table.sort(best.cands, function(x, y)
+					if x.spare ~= y.spare then return x.spare < y.spare end
+					if x.tier ~= y.tier then return x.tier < y.tier end
+					return x.i < y.i
+				end)
+				for _, c in ipairs(best.cands) do
+					if not costsClass(pool, c.r, c.spot, cover) then got = c break end
+				end
+				got = got or best.cands[1]
 			end
-			got = got or spareGot
 			take(got.r, got.spot)
 			local inv = got.r.invite
 			inv.picked, inv.spot, inv.need, inv.upto = true, got.spot, k, upto
@@ -357,7 +470,7 @@ function IO.Build(rows, needs, at, plan, seeds)
 			if k > 0 then
 				missing[#missing + 1] = k == needs.classes[c] and ("no " .. IO.CLASS_NAME[c]) or (k .. " more " .. IO.CLASS_NAME[c])
 			elseif (dps[c] or 0) > 0 then
-				missing[#missing + 1] = "no DPS " .. IO.CLASS_NAME[c]
+				missing[#missing + 1] = (dps[c] == needs.dps[c] and "no DPS " or (dps[c] .. " more DPS ")) .. IO.CLASS_NAME[c]
 			end
 		end
 	end
