@@ -160,10 +160,10 @@ describe("v0.18.14 the guild's picking order", function()
 		local tip = RT.RowTipLines(rows[3])
 		assert.same({ "Signed up " .. B.When(W.now - 400) }, tip) -- the rank is in the list now
 		assert.equal(tonumber(date("%d", W.now - 400)) .. date(" %b, %H:%M", W.now - 400), RT.SignedDay(W.now - 400))
-		-- Name, Status, Raid, Role, Rank, Signed (no item level, attunement or spec)
+		-- the number, then Name, Status, Raid, Role, Rank, Signed (no item level, attunement or spec)
 		local keys = {}
-		for _, c in ipairs(RT.LINEUP_COLUMNS) do keys[#keys + 1] = c.key end
-		assert.same({ "name", "status", "place", "role", "rank", "signed" }, keys)
+		for _, c in ipairs(RT.INVITE_COLUMNS) do keys[#keys + 1] = c.key end
+		assert.same({ "n", "name", "status", "place", "role", "rank", "signed" }, keys)
 		assert.same({ "Raider", "Trial", "Member" }, RT.TIER_SHORT)
 		-- an Alt-rank character counted as a Raider says so; an old sign-up says it's the last answer
 		local alt = { rank = "Alt", rankTier = 1, signedAt = W.now, signedExact = false }

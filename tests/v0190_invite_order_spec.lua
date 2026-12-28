@@ -423,23 +423,6 @@ describe("v0.19.0 the Raids page in invite order", function()
 		assert.equal("OFFTANK", r.invite.spot)
 	end)
 
-	it("members keep the old list, without numbers", function()
-		local SK, W, B, e = world()
-		SK.DB.officer[W.player.guid] = nil
-		open(SK)
-		local RT = SK.RaidsTab
-		RT.selected = e.id
-		RT:Refresh()
-		local rows = B.LineUp(B:Get(), e, B.Ctx())
-		for i, r in ipairs(rows) do
-			assert.equal(r.name, RT.lineup.items[i].name)
-			assert.is_nil(RT.lineup.items[i].invite)
-		end
-		assert.is_false(RT.inviteBtn:IsShown())
-		assert.is_false(RT.inviteText:IsShown())
-		assert.equal("name", RT.lineup.opts.columns[1].key)
-	end)
-
 	it("Reset order on Groups asks first", function()
 		local SK, _, B, e = world()
 		open(SK, "groups")

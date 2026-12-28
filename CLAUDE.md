@@ -50,6 +50,19 @@ bridged to the addon only by copy and paste.
   never were; `RG.InvitePlan` no longer adds `L.unplaced` (In without a
   group), returns `out, without` and Setup's sentence says how many. Tests in
   `v0110_groups_spec.lua`. TESTING 243.
+  Also (owner, 28 Dec: "It should be visible to all members and … updated
+  based on the selected raid?"; an officer: "doesn't automatically update
+  when I change the raid (the rules are different for 20 man and 10 man"):
+  one line-up list for everyone, `RT.lineup` with `RT.INVITE_COLUMNS`
+  (`lineupPlain`, `lineupInvite`, `LINEUP_COLUMNS` gone). `RG.PlanFor` is {}
+  unless `Board.IsLeadSelf()` (members: signed-up roles, numbers can
+  differ; the owner knows). Single raids did recalculate; a night with two
+  kept the first one's rules. Now `RT.inviteKeys` chips (share `RT.grpKey`
+  with Groups; adding an instance picks it), `RT:PlaceInvite()` (chips,
+  Invite order button and text room; run by the list's onSorted), sort reset
+  per raid + instance, `IO.NeedsText(key, runs)` first in `RT.InviteTip(inv,
+  lead)`, `RT.InviteText` picks a wording that fits; "Other group" has no
+  needs. Tests `tests/v0194_invite_order_all_spec.lua`. TESTING 244–245.
 - **v0.19.3 (released 28 Dec on `main`, owner: "Release v0.19.3"; owner, 28 Dec: "Add a drop-down option for
   'tier tokens' into the soft reserves section on Loot > Reserves"):**
   `LT.ITEM_KINDS` "tier" (second row), pure `LT.IsTierToken(name)`

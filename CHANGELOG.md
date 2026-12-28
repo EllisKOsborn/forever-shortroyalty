@@ -1,11 +1,19 @@
 # Changelog
 
-## v0.19.4 (not released yet): signed up or tentative on the Groups page
+## v0.19.4 (not released yet): invite order for everyone, answers on the Groups page
 
 - Raids → Groups: every player on **Available** and **Bench** now shows
   their answer beside their role: **Signed up**, **Tentative** or **Can't
   come** (owner, 28 Dec). Signed-up players come first. Someone who is In
   but has no group yet shows **No group**.
+- The **invite order** on the Raids page is now for **everyone**, not only
+  officers (owner, 28 Dec): the numbers, the "Missing" line and **Invite
+  order** after sorting. Members' games go by the role each player signed up
+  as (they don't have the roster planner), so numbers can differ a little.
+- The order follows the raid you pick. On a night with two raids it stayed on
+  the first one's rules; now there's a button per raid above the list, and
+  adding a raid to the night switches to it. Hover the "Missing" line for the
+  rules in use.
 - **Invite & arrange** invites only the players in the groups (owner, 28
   Dec). Someone marked In without a group used to be invited too; now the
   page says how many were left out. Bench and Available were never invited.

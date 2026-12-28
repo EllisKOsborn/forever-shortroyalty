@@ -561,8 +561,10 @@ function RG.AutoFill(L, raidKey, at, plan)
 	return moves, out
 end
 
--- The roster planner's marks for everyone on the raid.
+-- The roster planner's marks for everyone on the raid. {} for anyone who
+-- isn't an officer (v0.19.4: a former officer's game may still have some).
 function RG.PlanFor(rows)
+	if not SK.RaidBoard.IsLeadSelf() then return {} end
 	local plan, dir = {}, SK.OfficerDir:Get()
 	for _, r in ipairs(rows) do plan[r.guid] = { tiers = SK.OfficerDir.TiersOf(dir, r.guid) } end
 	return plan

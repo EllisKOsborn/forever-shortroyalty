@@ -52,6 +52,26 @@ function IO.Needs(key, runs)
 	return out
 end
 
+-- v0.19.4: the same in words, so the page can say whose rules it follows.
+function IO.NeedsText(key, runs)
+	local raid, n = key and SK.RaidBoard.Raid(key), IO.Needs(key, 1)
+	if not n then return "" end
+	local parts = {}
+	for _, s in ipairs(IO.SPOTS) do
+		local k = n.spots[s]
+		if k > 0 then parts[#parts + 1] = k .. " " .. IO.SPOT_NAME[s] .. ((k > 1 and (s == "TANK" or s == "HEALER")) and "s" or "") end
+	end
+	local function join(t) return #t > 1 and (table.concat(t, ", ", 1, #t - 1) .. " and " .. t[#t]) or t[1] or "" end
+	local classes = {}
+	if next(n.classes) then classes[1] = "one of every class" end
+	for _, c in ipairs(IO.CLASSES) do
+		if (n.classes[c] or 0) > 1 then classes[#classes + 1] = n.classes[c] .. " " .. IO.CLASS_NAME[c] .. "s" end
+	end
+	for _, c in ipairs(IO.CLASSES) do if n.dps[c] then classes[#classes + 1] = "a DPS " .. IO.CLASS_NAME[c] end end
+	return raid.name .. ", " .. ((runs or 1) > 1 and (runs .. " groups of " .. n.size .. ". Each needs ") or (n.size .. " players: ")) ..
+		join(parts) .. (#classes > 0 and (", with " .. join(classes)) or "") .. "."
+end
+
 function IO.Tier(r) return r.lead and 0 or r.rankTier or 3 end
 function IO.IsLate(r, at) return not (r.signedAt and at and r.signedAt <= at - IO.EARLY) end
 

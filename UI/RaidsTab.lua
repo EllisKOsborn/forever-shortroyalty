@@ -31,18 +31,10 @@ RT.EVENT_COLUMNS = {
 -- spec", "move the rank to be in that view instead of mouseover"): Name,
 -- Status, Raid, Role, Rank, Signed. Item level and attunement stay in the
 -- readiness line above.
-RT.LINEUP_COLUMNS = {
-	{ key = "name", title = "Name", width = 106, sort = function(a, b) return a.name:lower() < b.name:lower() end },
-	{ key = "status", title = "Status", width = 78 },
-	{ key = "place", title = "Raid", width = 44 },
-	{ key = "role", title = "Role", width = 56 },
-	{ key = "rank", title = "Rank", width = 68, sort = function(a, b) return Board.PickOrder(a, b) end },
-	{ key = "signed", title = "Signed", width = RT.RIGHT_W - 106 - 78 - 44 - 56 - 68 - SP.m,
-		sort = function(a, b) return (a.signedAt or math.huge) < (b.signedAt or math.huge) end },
-}
--- v0.19.0 (the officers' document): officers see the sign-ups numbered in
--- invite order (Core/InviteOrder.lua). Narrower cell sides (INVITE_PAD), so
--- the number fits and every word still reads in full.
+-- v0.19.0 (the officers' document): the sign-ups numbered in invite order
+-- (Core/InviteOrder.lua); v0.19.4 (owner): for everyone, not only officers.
+-- Narrower cell sides (INVITE_PAD), so the number fits and every word still
+-- reads in full.
 RT.INVITE_PAD = SP.xs
 local function inviteRank(r) return r.invite and r.invite.n or 999 end
 RT.INVITE_COLUMNS = {
@@ -345,7 +337,8 @@ local function setLineUpCell(fs, r, col)
 	local k = col.key
 	if k == "n" then
 		-- Bright = has a spot, faint = would wait.
-		fs:SetText(r.invite and r.invite.n and Theme.Paint(r.invite.picked and "text" or "faint", tostring(r.invite.n)) or "")
+		local bright = r.invite and (r.invite.picked or not (RT.invite and RT.invite.needs))
+		fs:SetText(r.invite and r.invite.n and Theme.Paint(bright and "text" or "faint", tostring(r.invite.n)) or "")
 	elseif k == "name" then
 		fs:SetText((r.online and (SK.RosterTab.DOT.addon .. " ") or "") .. Theme.ClassText(r.name, r.class) ..
 			(r.duplicateOf and (" " .. C("spark") .. "2x|r") or "") .. (r.away and (" " .. C("bad") .. "away|r") or ""))
@@ -544,6 +537,8 @@ function RT:Build(page)
 			if not ev then return end
 			local ok, why = Board:SetRaids(ev.id, RT.ToggleKey(Board.Keys(ev), r.key))
 			if not ok then SK:Print("Couldn't change it: %s.", tostring(why)) end
+			-- v0.19.4: the invite order for the raid just added.
+			if ok then RT.grpKey = r.key end
 			RT:Refresh()
 		end)
 		c.value = r.key
@@ -656,10 +651,9 @@ function RT:Build(page)
 		return l
 	end
 	self.rowMenu = W.PopMenu(d, 190)
-	self.lineupPlain = lineList(RT.LINEUP_COLUMNS)
-	self.lineupPlain:SetPoint("TOPLEFT", 0, -RT.LINEUP_Y)
-	-- v0.19.0: officers get the invite order, with what's missing above it.
-	self.lineupInvite = lineList(RT.INVITE_COLUMNS, {
+	-- v0.19.0: in invite order, with what's missing above it (v0.19.4: for
+	-- everyone; members had a plain list).
+	self.lineup = lineList(RT.INVITE_COLUMNS, {
 		pad = RT.INVITE_PAD,
 		-- A line under the last player with a spot, when the raid is full.
 		decorate = function(row)
@@ -669,18 +663,37 @@ function RT:Build(page)
 			row.fullRule:Hide()
 		end,
 		update = function(row, r)
-			row.fullRule:SetShown(RT.fullAt ~= nil and not RT.lineupInvite.sortCol and r.guid == RT.fullAt)
+			row.fullRule:SetShown(RT.fullAt ~= nil and not RT.lineup.sortCol and r.guid == RT.fullAt)
 		end,
-		onSorted = function(_, col) RT.inviteBtn:SetShown(col ~= nil and RT.lineupInvite:IsShown()) end,
+		onSorted = function(_, col)
+			RT.inviteBtn:SetShown(col ~= nil and RT.lineup:IsShown())
+			RT:PlaceInvite()
+		end,
 	})
-	self.lineupInvite:SetPoint("TOPLEFT", 0, -(RT.LINEUP_Y + RT.INVITE_H))
+	self.lineup:SetPoint("TOPLEFT", 0, -(RT.LINEUP_Y + RT.INVITE_H))
 	self.inviteBtn = W.Button(d, "Invite order", nil, S.controlSmall, function()
-		RT.lineupInvite.sortCol = nil
+		RT.lineup.sortCol = nil
 		RT:Refresh()
 	end)
 	self.inviteBtn:SetPoint("TOPRIGHT", 0, -RT.LINEUP_Y)
 	self.inviteBtn.tooltip = "Back to the invite order: what the raid needs first, then guild rank (sign-ups at least 72 hours " ..
 		"before the start), then who signed up first."
+	-- v0.19.4: a night with several raids: whose rules the order follows
+	-- (the same choice as on Groups).
+	self.inviteKeys = {}
+	for _, r in ipairs(Board.Instances()) do
+		if not r.noLoot then
+			local c = W.Chip(d, r.short or r.name, function()
+				RT.grpKey = r.key
+				RT:CancelCarry()
+				RT:Refresh()
+			end)
+			c.value = r.key
+			c.tooltip = "Show the invite order for " .. r.name .. " (this night has more than one raid)."
+			c:Hide()
+			self.inviteKeys[#self.inviteKeys + 1] = c
+		end
+	end
 	self.inviteText = Theme.Text(d, "small", "dim")
 	self.inviteText:SetPoint("TOPLEFT", 0, -(RT.LINEUP_Y + 4))
 	self.inviteText:SetJustifyH("LEFT")
@@ -691,11 +704,10 @@ function RT:Build(page)
 	self.inviteHover:SetScript("OnEnter", function(f)
 		GameTooltip:SetOwner(f, "ANCHOR_TOP")
 		Theme.TipLine(GameTooltip, "Invite order")
-		for _, line in ipairs(RT.InviteTip(RT.invite)) do Theme.TipLine(GameTooltip, line, "dim", true) end
+		for _, line in ipairs(RT.InviteTip(RT.invite, Board.IsLeadSelf())) do Theme.TipLine(GameTooltip, line, "dim", true) end
 		GameTooltip:Show()
 	end)
 	self.inviteHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
-	self.lineup = self.lineupPlain
 	self.empty = Theme.Text(d, "body", "dim")
 	self.empty:SetPoint("TOPLEFT", 0, -SP.xxs)
 	self.empty:SetPoint("RIGHT", 0, 0)
@@ -1000,26 +1012,40 @@ end
 function RT.InviteText(inv, room, measure)
 	if not inv then return "" end
 	if not inv.key then return "Invite order: by rank and sign-up time until the instance is picked." end
-	local head = ""
-	if inv.several then local r = Board.Raid(inv.key); head = (r.short or r.name) .. ": " end
+	if Board.Raid(inv.key).noLoot then return "Invite order: by rank and sign-up time." end
+	-- v0.19.4: the longest wording that fits (the buttons beside it take
+	-- room on a night with several raids).
+	local function fit(...)
+		local n = select("#", ...)
+		for i = 1, n do
+			local t = select(i, ...)
+			if i == n or measure(t) <= room then return t end
+		end
+	end
 	local waiting = 0
 	for _, r in ipairs(inv.list) do if r.invite and r.invite.n and not r.invite.picked then waiting = waiting + 1 end end
 	if #inv.missing > 0 then
-		head = head .. (inv.full and "Raid full. Missing: " or "Missing: ")
-		if head:sub(1, 1) == "m" then head = "M" .. head:sub(2) end
+		local head = inv.full and "Raid full. Missing: " or "Missing: "
 		return head .. Theme.Paint("spark", SK.LootTab.FitNames(inv.missing, room - measure(head) - 4, measure)) .. "."
 	end
-	if inv.full then
-		return head .. "Raid full after " .. inv.picked .. (waiting > 0 and (", " .. waiting .. " more would wait.") or ".")
+	if inv.full and waiting > 0 then
+		return fit("Raid full after " .. inv.picked .. ", " .. waiting .. " more would wait.",
+			"Raid full after " .. inv.picked .. ", " .. waiting .. " waiting.", "Raid full: " .. inv.picked .. " (+" .. waiting .. ")")
 	end
-	return head .. "Everything the raid needs is there."
+	if inv.full then return "Raid full after " .. inv.picked .. "." end
+	return fit("Everything the raid needs is there.", "Nothing missing.")
 end
 
--- Its hover: everything missing, then the rule.
-function RT.InviteTip(inv)
+-- Its hover: the raid's rules (v0.19.4), everything missing, then the
+-- order. lead = officers' games, which have the roster planner's marks.
+function RT.InviteTip(inv, lead)
 	local out = {}
+	local raid = inv and inv.key and Board.Raid(inv.key)
+	if raid and not raid.noLoot then out[1] = SK.InviteOrder.NeedsText(inv.key, inv.runs or 1) end
 	if inv and #inv.missing > 0 then out[#out + 1] = "Missing: " .. table.concat(inv.missing, ", ") .. "." end
-	out[#out + 1] = "1. What the raid needs: tanks, healers, DPS and classes. Main spec first (the roster planner's marks)."
+	out[#out + 1] = "1. What the raid needs: tanks, healers, DPS and classes. " ..
+		(lead and "Main spec first (the roster planner's marks)." or
+		"By the role everyone signed up as; officers also use main and off specs, so the officers' numbers can differ.")
 	out[#out + 1] = "2. Guild rank, for sign-ups at least 72 hours before the start: Officer, Raider, Trial Raider, Member."
 	out[#out + 1] = "3. Who signed up first. Later sign-ups go by time alone, tentative last."
 	out[#out + 1] = "A bright number has a spot, a faint one would wait. Hover a name for why."
@@ -1332,17 +1358,13 @@ function RT:RefreshUpcoming(board, now, me)
 
 	local ev = board and RT.selected and board.events[RT.selected]
 	local shown = ev ~= nil
-	for _, f in ipairs({ self.title, self.sub, self.options, self.role, self.mine, self.counts, self.ready, self.lineupPlain,
-		self.answerLabel }) do
+	for _, f in ipairs({ self.title, self.sub, self.options, self.role, self.mine, self.counts, self.ready, self.lineup,
+		self.answerLabel, self.inviteText, self.inviteHover }) do
 		f:SetShown(shown)
 	end
 	local officer = Board.OfficerView()
-	-- v0.19.0: officers see the invite order instead of the plain list (it
-	-- uses the roster planner, which members' games don't have).
-	self.lineup = officer and self.lineupInvite or self.lineupPlain
-	self.lineupPlain:SetShown(shown and not officer)
-	for _, f in ipairs({ self.lineupInvite, self.inviteText, self.inviteHover }) do f:SetShown(shown and officer) end
 	self.inviteBtn:SetShown(false)
+	for _, c in ipairs(self.inviteKeys) do c:SetShown(false) end
 	for _, c in ipairs(self.keyChips) do c:SetShown(shown and officer) end
 	self.officerLabel:SetShown(shown and officer)
 	self.reserveBtn:SetShown(false)
@@ -1393,16 +1415,22 @@ function RT:RefreshUpcoming(board, now, me)
 	self.mine:SetText(RT.MineText(mine, Board.PlaceOf(board, ev.id, me or ""), myGroup,
 		SK.RaidAssign.JobsOf(board, ev.id, me or ""), Board.IsVoluntary(ev)))
 	local rows2, sum = Board.LineUp(board, ev, RT.Ctx())
-	RT.invite, RT.fullAt = nil, nil
-	if officer then
-		-- v0.19.0: numbered in invite order; another raid starts unsorted.
-		local IO, G = SK.InviteOrder, SK.RaidGroups
-		local key = RT.InviteKey(keys, RT.grpKey)
-		local inv = IO.Build(rows2, IO.Needs(key, key and G.Runs(ev, key)), ev.at, G.PlanFor(rows2))
-		inv.key, inv.several = key, #keys > 1
-		rows2, RT.invite = inv.list, inv
-		for i = 1, inv.full and #rows2 or 0 do if rows2[i].invite.picked then RT.fullAt = rows2[i].guid end end
-		if RT.inviteFor ~= ev.id then RT.inviteFor, self.lineupInvite.sortCol = ev.id, nil end
+	-- v0.19.0: numbered in invite order, by the rules for the raid picked;
+	-- another raid (v0.19.4: or the night's other one) starts unsorted.
+	local IO, G = SK.InviteOrder, SK.RaidGroups
+	local key = RT.InviteKey(keys, RT.grpKey)
+	local runs = key and G.Runs(ev, key) or 1
+	-- "Other group": any size, so no fixed needs.
+	local needs = key and not Board.Raid(key).noLoot and IO.Needs(key, runs) or nil
+	local inv = IO.Build(rows2, needs, ev.at, G.PlanFor(rows2))
+	inv.key, inv.runs, inv.needs, inv.several = key, runs, needs, #keys > 1
+	rows2, RT.invite, RT.fullAt = inv.list, inv, nil
+	for i = 1, inv.full and #rows2 or 0 do if rows2[i].invite.picked then RT.fullAt = rows2[i].guid end end
+	local for_ = ev.id .. "@" .. (key or "")
+	if RT.inviteFor ~= for_ then RT.inviteFor, self.lineup.sortCol = for_, nil end
+	for _, c in ipairs(self.inviteKeys) do
+		c:SetShown(#keys > 1 and on[c.value] == true)
+		c:SetActive(c.value == key)
 	end
 	-- v0.16.2: players away that day who didn't answer, after everyone else.
 	local awayRows = Board.AwayRows(board, ev, RT.Ctx(), rows2, Board.OfficerView() and SK.OfficerDir:Get() or nil)
@@ -1414,15 +1442,30 @@ function RT:RefreshUpcoming(board, now, me)
 	end
 	self.counts:SetStats(RT.LineUpFigures(sum))
 	self.ready:SetText(RT.LineUpCaption(sum, rows2))
-	self.lineup:SetItems(rows2)
-	if officer then
-		local room = RT.RIGHT_W - (self.inviteBtn:IsShown() and (self.inviteBtn:GetWidth() + SP.s) or 0)
-		self.inviteText:SetWidth(room)
-		self.inviteText:SetText(RT.InviteText(RT.invite, room, function(t)
-			self.inviteText:SetText(t)
-			return W.TextWidth(self.inviteText)
-		end))
+	self.lineup:SetItems(rows2) -- sorting it also places the line above it
+end
+
+-- The line above the list: what's missing on the left; on the right the
+-- night's raids (several only) and Invite order (sorted by a column only).
+-- The text gets the room that's left.
+function RT:PlaceInvite()
+	if not RT.invite or not self.lineup:IsShown() then return end
+	local used, prev = 0, nil
+	local function put(b)
+		b:ClearAllPoints()
+		if prev then b:SetPoint("RIGHT", prev, "LEFT", -SP.xs, 0) else b:SetPoint("TOPRIGHT", 0, -RT.LINEUP_Y) end
+		used, prev = used + b:GetWidth() + SP.xs, b
 	end
+	if self.inviteBtn:IsShown() then put(self.inviteBtn) end
+	for i = #self.inviteKeys, 1, -1 do
+		if self.inviteKeys[i]:IsShown() then put(self.inviteKeys[i]) end
+	end
+	local room = RT.RIGHT_W - used - (prev and SP.xs or 0)
+	self.inviteText:SetWidth(room)
+	self.inviteText:SetText(RT.InviteText(RT.invite, room, function(t)
+		self.inviteText:SetText(t)
+		return W.TextWidth(self.inviteText)
+	end))
 end
 
 function RT:RefreshAttendance(now)
@@ -2776,7 +2819,6 @@ Theme.OnWidth(function()
 	RT.ATT_LEFT_W = 270 + left
 	RT.ATT_RIGHT_W = S.contentW - RT.ATT_LEFT_W - SP.xl
 	Theme.Grow(RT.EVENT_COLUMNS, "raid", left)
-	Theme.Grow(RT.LINEUP_COLUMNS, "name", extra - left)
 	Theme.Grow(RT.INVITE_COLUMNS, "name", extra - left)
 	Theme.Grow(RT.RECORD_COLUMNS, "raid", left)
 	Theme.Grow(RT.PEOPLE_COLUMNS, "name", extra - left)

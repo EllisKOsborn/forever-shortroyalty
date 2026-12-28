@@ -987,8 +987,7 @@ addon read.
 236. [ ] **Auto-fill**, move a few people by hand, then **Reset order** →
      Clear and fill in invite order: the groups are as Auto-fill made them,
      and other officers see the same.
-237. [ ] As a member (or with `/sr officer` off): the list has no numbers and
-     looks as before.
+237. (v0.19.4: members see the numbered list too, see 244.)
 
 ## v0.19.4 Signed up or tentative on the Groups page
 
@@ -1002,6 +1001,15 @@ addon read.
 243. [ ] **Invite & arrange**: only players shown in the groups get an
      invite, nobody from Bench or Available. With someone on **No group**,
      the line above the groups says they weren't invited.
+
+244. [ ] As a member (or with `/sr officer` off): Raids shows the numbered
+     list and the "Missing" line too. Sort by a column, then **Invite
+     order**: it's back. No officer buttons show.
+245. [ ] Click between a Barrow Deeps and a Hyjal raid: the order and the
+     "Missing" line change, and hovering that line starts with that raid's
+     own rules. On a night with **both**, buttons above the list switch
+     between them; an officer adding Hyjal to a Barrow night gets Hyjal's
+     order at once. Nothing is cut off, also after sorting by a column.
 
 ## v0.19.3 Tier tokens in the reserves menu
 
