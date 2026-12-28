@@ -32,6 +32,23 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.19.5 (built 28 Dec, NOT released; an officer's Raids screenshot at
+  Normal width: "Heal…", "25 Nov, 00:…", "Etay Summe…", "Wed 30 Dec 20:…"):**
+  Raids view columns measured with the real fonts: `tests/helpers/ttf.lua`
+  (`load(path)` → width(text, size) from the .ttf) × `GAME` 1.11 (from that
+  screenshot the game draws about 1.09–1.10 × the font file's widths). **Use
+  it for any new column**, not only the stub's 7 px a letter. `RT.LEFT_W` 276,
+  `RT.GAP` `SP.xs` (the left list keeps its scroll bar's 12 px free),
+  `RT.EVENT_PAD` 4, INVITE_COLUMNS n 26 / name 144 / status 73 / place 49 /
+  role 41 / rank 63 / signed 56: no px to spare at Normal. `RT.ROLE_SHORT`
+  Heal, `RT.STATUS_SHORT` Can't / No reply, `RT.SignedDay(at, time)` (day;
+  with the time when `RT.signedTime` = wider than Normal), `RT.RaidWords(r)`
+  + `fitCell` ("Hyjal +1"), pure `RT.RowStatus(r)` (hover: role, away).
+  Names over about 18 letters are still cut: **asked the owner** whether
+  that's fine or "Mazhoka P." is better. Not done: the Attendance view's
+  Name and Changed columns are too narrow too. Tests
+  `tests/v0195_raid_columns_spec.lua`; pictures raids, raids-signed,
+  raids-invite, raids-multi. TESTING 246–249.
 - **v0.19.4 (released 28 Dec on `main`, owner: "Release v0.19.4"; owner, 28 Dec, Groups screenshot: "it would be
   nice to see in the available list who signed up and who clicked
   tentative", then "It should show the status of them in the

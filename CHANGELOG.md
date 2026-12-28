@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.19.5 (not released yet): the Raids lists read in full
+
+- Raids: words were cut off at Normal window width ("Heal…", "25 Nov,
+  00:…", "Wed 30 Dec 20:…", "Etay Summe…"; an officer's screenshot, 28 Dec).
+  Every column is now measured to fit the game's own text:
+  - the raid list shows the whole day and time; a night with several raids
+    reads "Hyjal +1" when both names don't fit;
+  - **Signed** shows the day ("25 Nov"); the time is on the hover, and in the
+    list again in a Wide or Extra wide window;
+  - shorter words: **Heal**, **Can't** and **No reply**. Hover a name for the
+    full ones;
+  - names get half as much room again. Only very long ones (about 18
+    letters or more) are still cut, with the full name on the hover.
+- The hover on a sign-up now also says their role, and when they're away that
+  day.
+
 ## v0.19.4 (28 Dec 2026): invite order for everyone, answers on the Groups page
 
 - Raids → Groups: every player on **Available** and **Bench** now shows
