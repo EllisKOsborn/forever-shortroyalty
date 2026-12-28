@@ -1179,7 +1179,7 @@ function raids() {
           : c.key === "res" ? `<span class="${p.res[2]}">${p.res[1]}</span>` : c.key === "g" ? p.grp : c.key === "b" ? (p.bench ? '<span class="acc">yes</span>' : DASH) : p.ch ? `<span class="${p.ch[1]}">${p.ch[0]}</span>` : DASH,
         { click: true, style: `left:290px;right:0;top:${lt}px;bottom:0` });
   }
-  const events = [["Today 20:00", S.multi ? "Hyjal + Ony" : "Onyxia", 22, 40, "y"], ["Wed 16 Dec 19:30", "Hyjal", 14, 20, "t"], ["Fri 18 Dec 20:00", "Barrow", ...(S.invite === "1" ? [22, 20, "y"] : [6, 20, ""])], ["Wed 23 Dec 19:30", "Onyxia", 3, 40, ""]];
+  const events = [["Today 20:00", S.multi ? "Hyjal +1" : "Onyxia", 22, 40, "y"], ["Wed 16 Dec 19:30", "Hyjal", 14, 20, "t"], ["Fri 18 Dec 20:00", "Barrow", ...(S.invite === "1" ? [22, 20, "y"] : [6, 20, ""])], ["Wed 23 Dec 19:30", "Onyxia", 3, 40, ""]];
   const ROLE = { WARRIOR: "Tank", PRIEST: "Healer", PALADIN: "Healer", DRUID: "Healer", SHAMAN: "Healer" };
   const lineup = M.slice(0, 27).map((m, i) => ({ m, st: i < 22 ? ["Signed up", "good"] : i < 25 ? ["Tentative", ""] : ["Can't come", "faint"],
     role: ROLE[m.cls] || "DPS", guess: i % 4 === 3, att: i % 9 === 4 ? '<span class="bad">no</span>' : '<span class="good">yes</span>',
@@ -1207,14 +1207,14 @@ function raids() {
     lineup.splice(0, lineup.length, ...L.slice(inv ? 13 : 0), ...rest);
   }
   const DAYS = ["Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Mon"];
-  const signedDay = (m) => `${Math.floor(m / 1440)} Dec, ${String(Math.floor((m % 1440) / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  const signedDay = (m) => `${Math.floor(m / 1440)} Dec`; // v0.19.8: the time is on the hover (and in wider windows)
   const signedFull = (m) => { const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mi = m % 60;
     return `${DAYS[(d - 1) % 7]} ${String(d).padStart(2, "0")} Dec, ${String(h).padStart(2, "0")}:${String(mi).padStart(2, "0")}`; };
-  const LW = 270, RX = LW + 20, LT = t0 + 262;
+  const LW = 276, RX = LW + 4, LT = t0 + 262;
   const dotFor = (s) => s === "y" ? ' <span class="good">•</span>' : s === "t" ? " <span>•</span>" : "";
-  return head + list([{ key: "w", t: "When", w: 130 }, { key: "r", t: "Raid", w: 74 }, { key: "s", t: "Signed", w: 66, r: 1 }], events,
+  return head + list([{ key: "w", t: "When", w: 129 }, { key: "r", t: "Raid", w: 88 }, { key: "s", t: "Signed", w: 47, r: 1 }], events,
       (e, c) => c.key === "w" ? e[0] : c.key === "r" ? e[1] + dotFor(e[4]) : `${e[2]}<span class="faint">/${e[3]}</span>`,
-      { click: true, sel: (e) => e === events[inv ? 2 : 0], sort: { key: "w" }, style: `left:0;top:${t0}px;bottom:0;width:${LW}px` }) +
+      { click: true, sel: (e) => e === events[inv ? 2 : 0], sort: { key: "w" }, style: `--cellpad:4px;left:0;top:${t0}px;bottom:0;width:${LW}px` }) +
     `<div class="abs display" style="left:${RX}px;top:${t0 + 2}px;font-size:15px">${inv ? "Barrow Deeps (2 x 10)" : S.multi ? "Hyjal + Onyxia (40)" : "Onyxia's Lair (40)"}</div>
     ${officer ? `<div class="abs" style="right:0;top:${t0 + 26}px;display:flex;gap:2px;align-items:center"><span class="dim" style="font-size:12px;margin-right:8px">Officers</span><span class="chip ${inv ? "on" : ""}">Barrow</span><span class="chip ${S.multi ? "on" : ""}">Hyjal</span><span class="chip ${inv ? "" : "on"}">Onyxia</span><span class="chip">UBRS</span></div>` : ""}
     <div class="abs dim small ell" style="left:${RX}px;${officer ? "width:164px" : "right:0"};top:${t0 + 24}px">${inv ? "Fri 18 Dec" : "Fri 11 Dec"}, 20:00  ·  <span class="acc">Mandatory</span>  ·  made by ${nm(M[3])}</div>
@@ -1229,15 +1229,15 @@ function raids() {
     <div class="abs dim small" style="left:${RX}px;right:0;top:${t0 + 194}px;line-height:1.4">${inv ? `0 can't come, <span class="spark">2 more than the raid holds (bench)</span>, Item level 54 to 66.` : `3 tentative, 4 can't come (<span class="bad">2 away</span>)${officer ? ', <span class="spark">4 raiders not answered</span>' : ""}, <span class="bad">3 not attuned</span>, <span class="spark">2 without the amulet in their bags</span>, Item level 52 to 75.`}</div>` +
     (S.multi ? `<div class="abs" style="right:0;top:${LT - 24}px;display:flex;gap:4px"><span class="chip">Hyjal</span><span class="chip on">Onyxia</span></div>` : "") +
     `<div class="abs dim small" style="left:${RX}px;top:${LT - 20}px">${inv ? "Raid full after 20, 2 more would wait." : `Missing: <span class="spark">1 tank, ${10 - lineup.filter((r) => r.n && r.role === "Healer").length} healers, ${26 - lineup.filter((r) => r.n && r.role === "DPS").length} DPS</span>.`}</div>` +
-    list([{ key: "i", t: "#", w: 26, r: 1 }, { key: "n", t: "Name", w: 100 }, { key: "s", t: "Status", w: 72 }, { key: "p", t: "Raid", w: 46 }, { key: "r", t: "Role", w: 50 }, { key: "k", t: "Rank", w: 60 }, { key: "d", t: "Signed", w: 88 }], lineup,
-      (r, c) => c.key === "i" ? (r.n ? `<span class="${r.pick ? "" : "faint"}">${r.n}</span>` : "") : c.key === "n" ? (r.m.online ? dot("good") : "") + nm(r.m) : c.key === "s" ? `<span class="${r.st[1]}">${r.st[0]}</span>`
-        : c.key === "p" ? (r.place === "i" ? '<span class="good">In</span>' : r.place === "b" ? '<span class="acc">Bench</span>' : DASH) : c.key === "r" ? `<span class="${r.guess ? "faint" : ""}">${r.role}</span>`
+    list([{ key: "i", t: "#", w: 26, r: 1 }, { key: "n", t: "Name", w: 144 }, { key: "s", t: "Status", w: 73 }, { key: "p", t: "Raid", w: 49 }, { key: "r", t: "Role", w: 41 }, { key: "k", t: "Rank", w: 63 }, { key: "d", t: "Signed", w: 56 }], lineup,
+      (r, c) => c.key === "i" ? (r.n ? `<span class="${r.pick ? "" : "faint"}">${r.n}</span>` : "") : c.key === "n" ? (r.m.online ? dot("good") : "") + nm(r.m) : c.key === "s" ? `<span class="${r.st[1]}">${r.st[0] === "Can't come" ? "Can't" : r.st[0]}</span>`
+        : c.key === "p" ? (r.place === "i" ? '<span class="good">In</span>' : r.place === "b" ? '<span class="acc">Bench</span>' : DASH) : c.key === "r" ? `<span class="${r.guess ? "faint" : ""}">${r.role === "Healer" ? "Heal" : r.role}</span>`
         : c.key === "k" ? `<span class="${["", "", "dim", "faint"][r.tier]}">${["Officer", "Raider", "Trial", "Member"][r.tier]}</span>`
         : r.signed != null ? signedDay(r.signed) : DASH,
       { click: true, rowAttr: (r) => r.n === 20 && inv ? 'style="border-bottom:1px solid var(--accent)"' : "", style: `--cellpad:4px;left:${RX}px;right:0;top:${LT}px;bottom:0` }) +
     (S.lineTip ? (() => { const r = lineup.slice(0, 9).find((x) => x.tier > 1 && x.signed != null) || lineup[5]; const at = lineup.indexOf(r);
       return `<div class="tip" style="display:block;position:absolute;background:#0c0a10;left:${RX + 110}px;top:${LT + 22 + at * 22 - 112}px;width:300px">
-        <div>${nm(r.m)}</div><div class="dim">${r.st[0]}${r.place ? "  ·  " + (r.place === "i" ? "In" : "Bench") : ""}</div>
+        <div>${nm(r.m)}</div><div class="dim">${r.st[0]} as ${r.role}${r.place ? "  ·  " + (r.place === "i" ? "In" : "Bench") : ""}</div>
 <div class="dim">Signed up ${signedFull(r.signed)}</div>
         <div class="acc">Click: In, then Bench, then undecided. Right-click: their character, or remove them.</div></div>`; })() : "");
 }

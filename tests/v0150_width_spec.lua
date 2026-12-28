@@ -40,8 +40,8 @@ describe("v0.15.0 window width", function()
 		local sum = 0
 		for _, c in ipairs(SK.RosterTab.PLAN_COLUMNS) do sum = sum + c.width end
 		assert.equal(Theme.SIZES.contentW - Theme.SPACE.m, sum)
-		assert.equal(270 + 160, SK.RaidsTab.LEFT_W)
-		assert.equal(Theme.SIZES.contentW - SK.RaidsTab.LEFT_W - Theme.SPACE.xl, SK.RaidsTab.RIGHT_W)
+		assert.equal(276 + 160, SK.RaidsTab.LEFT_W)
+		assert.equal(Theme.SIZES.contentW - SK.RaidsTab.LEFT_W - SK.RaidsTab.GAP, SK.RaidsTab.RIGHT_W)
 		Theme.SetWidth("wide")
 		assert.equal(116 + math.floor(240 * 0.18), col(SK.RosterTab.PLAN_COLUMNS, "name"))
 		Theme.SetWidth("bogus")

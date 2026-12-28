@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.19.8 (not released yet): the Raids lists read in full
+
+- Raids: words were cut off at Normal window width ("Heal…", "25 Nov,
+  00:…", "Wed 30 Dec 20:…", "Etay Summe…"; an officer's screenshot, 28 Dec).
+  Every column is now measured to fit the game's own text:
+  - the raid list shows the whole day and time; a night with several raids
+    reads "Hyjal +1" when both names don't fit;
+  - **Signed** shows the day ("25 Nov"); the time is on the hover, and in the
+    list again in a Wide or Extra wide window;
+  - shorter words: **Heal**, **Can't** and **No reply**. Hover a name for the
+    full ones;
+  - names get half as much room again. Only very long ones (more than
+    about 16 letters) are still cut, with the full name on the hover.
+- The hover on a sign-up now also says their role, and when they're away that
+  day.
+
 ## v0.19.7 (28 Dec 2026): Feral druids aren't taken for tanks
 
 - The addon guessed **Tank** for every Feral druid (owner, 28 Dec). It can't

@@ -989,6 +989,19 @@ addon read.
      and other officers see the same.
 237. (v0.19.4: members see the numbered list too, see 244.)
 
+## v0.19.8 The Raids lists read in full
+
+253. [ ] Raids at **Normal** window width: nothing in either list ends in
+     "…": the day and time on the left ("Wed 30 Dec 20:00"), and Status,
+     Raid, Role ("Heal"), Rank and Signed ("25 Nov") on the right. Only a
+     very long name may be cut. If a word still is, send a screenshot.
+254. [ ] Hover a name: the role in full ("Signed up as Healer"), the day and
+     time they signed up, and "away that day" if they marked it.
+255. [ ] Settings → Display → Window width **Wide**, reload: Signed shows the
+     day and the time.
+256. [ ] A night with two raids reads "Hyjal +1" in the raid list; hover it
+     for both names.
+
 ## v0.19.7 Feral druids aren't taken for tanks
 
 250. [ ] A Feral druid who never picked a role signs up: the list shows
