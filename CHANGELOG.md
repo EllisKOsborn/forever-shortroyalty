@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.19.5 (not released yet): the first 10 make a whole group
+## v0.19.5 (28 Dec 2026): the first 10 make a whole group
 
 - **Invite order** for raids with two groups (Barrow Deeps): the first 10 in
   the list now make a whole group, with one of each class. The next 10 bring
