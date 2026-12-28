@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.19.12 (not released yet): a reserved item is rolled for by its reservers only
+## v0.19.12 (28 Dec 2026): a reserved item is rolled for by its reservers only
 
 - **The roll pop-up only comes up for the players who reserved the item.**
   Before, everyone in the raid got it and could press Main spec, although
