@@ -1160,24 +1160,24 @@ function raids() {
         changed: i % 7 === 3 ? 2 : i % 7 === 5 ? 1 : 0, cl: i % 7 === 3 ? 1 : 0 }))
         .map((r) => Object.assign(r, { raids: r.full + r.late + r.missed + r.maybe + r.declined,
           pct: Math.round(r.full / 7 * 100), su: r.full + r.late + r.missed + (r.changed ? 1 : 0) }));
-      const PCT = 744 - 12 - 100 - 52 - 66 - 46 - 66 - 80 - 86 - 52 - 66 - 46;
-      return head + top + list([{ key: "n", t: "Name", w: 100 }, { key: "raids", t: "Raids", w: 52, r: 1 }, { key: "full", t: "On time", w: 66, r: 1 }, { key: "late", t: "Late", w: 46, r: 1 },
-        { key: "missed", t: "No-show", w: 66, r: 1 }, { key: "maybe", t: "Tentative", w: 80, r: 1 }, { key: "declined", t: "Can't come", w: 86, r: 1 },
-        { key: "bench", t: "Bench", w: 52, r: 1 }, { key: "changed", t: "Changed", w: 66, r: 1 }, { key: "cl", t: "<24h", w: 46, r: 1 }, { key: "pct", t: "Attended", w: PCT, r: 1 }], rows,
+      const NAME = 744 - 12 - 46 - 61 - 40 - 66 - 71 - 81 - 51 - 67 - 43 - 69; // v0.19.8
+      return head + top + list([{ key: "n", t: "Name", w: NAME }, { key: "raids", t: "Raids", w: 46, r: 1 }, { key: "full", t: "On time", w: 61, r: 1 }, { key: "late", t: "Late", w: 40, r: 1 },
+        { key: "missed", t: "No-show", w: 66, r: 1 }, { key: "maybe", t: "Tentative", w: 71, r: 1 }, { key: "declined", t: "Can't come", w: 81, r: 1 },
+        { key: "bench", t: "Bench", w: 51, r: 1 }, { key: "changed", t: "Changed", w: 67, r: 1 }, { key: "cl", t: "<24h", w: 43, r: 1 }, { key: "pct", t: "Attended", w: 69, r: 1 }], rows,
         (r, c) => c.key === "n" ? nm(r.m) : c.key === "pct" ? r.pct + "%" : c.key === "missed" ? (r.missed ? `<span class="bad">${r.missed}</span>` : "0")
           : c.key === "changed" ? (r.changed ? `${r.changed}<span class="faint"> / ${r.su}</span>` : "0") : c.key === "cl" ? (r.cl ? `<span class="spark">${r.cl}</span>` : "0") : r[c.key],
-        { sort: { key: "n" }, style: `left:0;right:0;top:${lt}px;bottom:0` });
+        { sort: { key: "n" }, style: `--cellpad:4px;left:0;right:0;top:${lt}px;bottom:0` });
     }
     // v0.18.46: "Came" is now Online; Group = in the raid group, pugs included (– = no officer in the group).
-    const recs = [["11 Dec", "Onyxia", 13, 12], ["9 Dec", "Hyjal + Ony", 18, null], ["7 Dec", "Barrow", 10, 10]];
-    return head + top + list([{ key: "d", t: "Date", w: 70 }, { key: "r", t: "Raid", w: 78 }, { key: "c", t: "Online", w: 58, r: 1 }, { key: "g", t: "Group", w: 52, r: 1 }], recs,
+    const recs = [["11 Dec", "Onyxia", 13, 12], ["9 Dec", "Hyjal + Onyxia", 18, null], ["7 Dec", "Barrow", 10, 10]];
+    return head + top + list([{ key: "d", t: "Date", w: 56 }, { key: "r", t: "Raid", w: 101 }, { key: "c", t: "Online", w: 51, r: 1 }, { key: "g", t: "Group", w: 50, r: 1 }], recs,
       (r, c) => c.key === "d" ? r[0] : c.key === "r" ? r[1] : c.key === "c" ? r[2] : r[3] === null ? `<span class="faint">${DASH}</span>` : r[3],
-      { click: true, sel: (r) => r === recs[0], style: `left:0;top:${lt}px;bottom:0;width:270px` }) +
-      list([{ key: "n", t: "Name", w: 108 }, { key: "s", t: "Signed up", w: 92 }, { key: "res", t: "Result", w: 92 }, { key: "g", t: "Group", w: 60 },
-        { key: "m", t: "Changed", w: 90, r: 1 }], people,
+      { click: true, sel: (r) => r === recs[0], style: `--cellpad:4px;left:0;top:${lt}px;bottom:0;width:270px` }) +
+      list([{ key: "n", t: "Name", w: 140 }, { key: "s", t: "Signed up", w: 81 }, { key: "res", t: "Result", w: 91 }, { key: "g", t: "Group", w: 48 },
+        { key: "m", t: "Changed", w: 98, r: 1 }], people,
         (p, c) => c.key === "n" ? nm(p.m) : c.key === "s" ? `<span class="${p.signed === "Yes" ? "good" : p.signed === "No" || p.signed === "Can't come" ? "faint" : ""}">${p.signed}</span>`
           : c.key === "res" ? `<span class="${p.res[2]}">${p.res[1]}</span>` : c.key === "g" ? p.grp : c.key === "b" ? (p.bench ? '<span class="acc">yes</span>' : DASH) : p.ch ? `<span class="${p.ch[1]}">${p.ch[0]}</span>` : DASH,
-        { click: true, style: `left:290px;right:0;top:${lt}px;bottom:0` });
+        { click: true, style: `--cellpad:4px;left:274px;right:0;top:${lt}px;bottom:0` });
   }
   const events = [["Today 20:00", S.multi ? "Hyjal +1" : "Onyxia", 22, 40, "y"], ["Wed 16 Dec 19:30", "Hyjal", 14, 20, "t"], ["Fri 18 Dec 20:00", "Barrow", ...(S.invite === "1" ? [22, 20, "y"] : [6, 20, ""])], ["Wed 23 Dec 19:30", "Onyxia", 3, 40, ""]];
   const ROLE = { WARRIOR: "Tank", PRIEST: "Healer", PALADIN: "Healer", DRUID: "Healer", SHAMAN: "Healer" };

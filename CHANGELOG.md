@@ -15,6 +15,13 @@
     about 16 letters) are still cut, with the full name on the hover.
 - The hover on a sign-up now also says their role, and when they're away that
   day.
+- **Attendance** had the same trouble at Normal width and is measured the same
+  way: names, "23h before" and "after the start" under **Changed**, "Didn't
+  attend" in old records, and a night with two raids ("Hyjal + Onyxia", or
+  "Barrow +1" when both don't fit) all read in full in *By raid* and *Totals*.
+  *Players* already fitted.
+- Hover a row in Attendance → Totals for the full name and how many raids
+  **Attended** counts.
 
 ## v0.19.7 (28 Dec 2026): Feral druids aren't taken for tanks
 

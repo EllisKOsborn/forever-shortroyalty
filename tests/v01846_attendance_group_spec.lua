@@ -200,7 +200,7 @@ describe("v0.18.46 attendance counts the raid group", function()
 				local total = 0
 				for _, c in ipairs(cols[1]) do
 					total = total + c.width
-					assert.is_true(c.width - 16 >= #c.title * W.STUB_CHAR_W, w .. " " .. c.title)
+					assert.is_true(c.width - 2 * RT.ATT_PAD >= #c.title * W.STUB_CHAR_W, w .. " " .. c.title)
 				end
 				assert.equal(cols[2] - Theme.SPACE.m, total, w)
 			end

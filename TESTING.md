@@ -1001,6 +1001,12 @@ addon read.
      day and the time.
 256. [ ] A night with two raids reads "Hyjal +1" in the raid list; hover it
      for both names.
+257. [ ] Raids → Attendance at **Normal** width, *By raid* and *Totals*: no
+     name of normal length, date, raid, result or "23h before" ends in "…",
+     and no header touches the one beside it, also with the sort arrow on it
+     (click each Totals header).
+258. [ ] Hover a row in *Totals*: the full name and "Attendance credit for 5
+     of 7 raids (71%)".
 
 ## v0.19.7 Feral druids aren't taken for tanks
 

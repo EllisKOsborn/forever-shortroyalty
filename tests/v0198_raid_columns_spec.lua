@@ -218,3 +218,154 @@ describe("v0.19.8 the page itself", function()
 		assert.equal(RT.INVITE_PAD, RT.lineup.opts.pad)
 	end)
 end)
+
+-- The Attendance view (By raid, Totals, Players), measured the same way.
+describe("v0.19.8 the attendance lists' columns", function()
+	local SK, W, RT
+	before_each(function()
+		SK, W = setup()
+		RT = SK.RaidsTab
+	end)
+	after_each(function() SK.Theme.SetWidth("normal") end)
+
+	-- What a cell shows, picked with the real font's widths.
+	local function shown(columns, pad, setCell, row, key)
+		local col = column(columns, key)
+		local fs = cell(SK, col, pad)
+		fs.GetUnboundedStringWidth = function(f) return wide(SK, f:GetText()) end
+		setCell(fs, row, col)
+		return plain(fs:GetText()), col
+	end
+	local function fits(columns, pad, setCell, row, key)
+		local text, col = shown(columns, pad, setCell, row, key)
+		assertFits(SK, col, pad, text)
+		return text
+	end
+	-- setup() makes W.now 28 Dec 2026, 12:00.
+	local function record(keys, t)
+		local r = { id = "R:1", v = 2, at = W.now, began = W.now, s = {}, o = {}, names = {},
+			rs = table.concat(keys, ","), raid = keys[1] }
+		for k, v in pairs(t or {}) do r[k] = v end
+		return r
+	end
+
+	it("has room for names like Etay Summermoon and Mazhoka Plumpfoot in every list", function()
+		for _, width in ipairs(WIDTHS) do
+			SK.Theme.SetWidth(width)
+			for _, name in ipairs({ "Etay Summermoon", "Mazhoka Plumpfoot" }) do
+				local r = { name = name, class = "WARRIOR" }
+				assert.equal(name, fits(RT.PEOPLE_COLUMNS, RT.ATT_PAD, RT.SetPersonCell, r, "name"))
+				assert.equal(name, fits(RT.TOTAL_COLUMNS, RT.ATT_PAD, RT.SetTotalCell, r, "name"))
+				assert.equal(name, fits(RT.PLAYER_COLUMNS, RT.PLAYER_PAD, RT.SetPlayerCell, r, "name"))
+			end
+		end
+	end)
+
+	it("fits when an answer changed, from a minute before to after the start", function()
+		for _, ago in ipairs({ 59 * 60, 23 * 3600, 29 * 86400, 60 * 86400, -60 }) do
+			local r = { v = 2, recAt = W.now, changed = W.now - ago, changedLate = true }
+			fits(RT.PEOPLE_COLUMNS, RT.ATT_PAD, RT.SetPersonCell, r, "mins")
+		end
+		assert.equal("after the start", (shown(RT.PEOPLE_COLUMNS, RT.ATT_PAD, RT.SetPersonCell,
+			{ v = 2, recAt = W.now, changed = W.now + 60 }, "mins")))
+		fits(RT.PEOPLE_COLUMNS, RT.ATT_PAD, RT.SetPersonCell, { v = 1, inS = 999 * 60 }, "mins")
+	end)
+
+	it("fits every answer, result and group word, in old records too", function()
+		for _, s in ipairs({ { "y", "Yes" }, { "t", "Tentative" }, { "n", "Can't come" }, { nil, "No" } }) do
+			fits(RT.PEOPLE_COLUMNS, RT.ATT_PAD, RT.SetPersonCell, { signed = s[1], signedName = s[2] }, "signed")
+		end
+		for result in pairs(SK.Attendance.RESULT_SHORT2) do
+			fits(RT.PEOPLE_COLUMNS, RT.ATT_PAD, RT.SetPersonCell, { v = 2, result = result }, "result")
+		end
+		for result in pairs(RT.RESULT_SHORT) do
+			fits(RT.PEOPLE_COLUMNS, RT.ATT_PAD, RT.SetPersonCell, { v = 1, result = result }, "result")
+		end
+		for _, r in ipairs({ { inGroup = true }, { bench = true }, { inGroup = false, result = "full" }, {} }) do
+			fits(RT.PEOPLE_COLUMNS, RT.ATT_PAD, RT.SetPersonCell, r, "group")
+		end
+	end)
+
+	it("a night with two raids reads in full, or \"Barrow +1\" when it doesn't fit", function()
+		local function words(keys)
+			return fits(RT.RECORD_COLUMNS, RT.ATT_PAD, RT.SetRecordCell, record(keys), "raid")
+		end
+		for _, key in ipairs({ "barrow", "hyjal", "ony" }) do
+			assert.equal(SK.RaidBoard.Raid(key).short, words({ key }))
+		end
+		assert.equal("Hyjal + Onyxia", words({ "hyjal", "ony" }))
+		assert.equal("Barrow +1", words({ "barrow", "ony" }))
+		assert.equal("Barrow +2", words({ "barrow", "hyjal", "ony" }))
+		SK.Theme.SetWidth("wider")
+		assert.equal("Barrow + Onyxia", words({ "barrow", "ony" }))
+	end)
+
+	it("keeps the green dot of the raid being checked", function()
+		local r = record({ "barrow", "hyjal", "ony" })
+		SK.Attendance.checking = r
+		assert.equal("Barrow +2 •", fits(RT.RECORD_COLUMNS, RT.ATT_PAD, RT.SetRecordCell, r, "raid"))
+		SK.Attendance.checking = nil
+	end)
+
+	it("fits every date of the year", function()
+		for d = 0, 364 do
+			fits(RT.RECORD_COLUMNS, RT.ATT_PAD, RT.SetRecordCell, record({ "ony" }, { at = W.now + d * 86400 }), "date")
+		end
+	end)
+
+	it("fits the biggest numbers in Totals and Players", function()
+		local t = { raids = 99, full = 99, late = 99, missed = 99, maybe = 99, declined = 99, bench = 99,
+			changed = 99, signedUp = 99, changedLate = 99, pct = 100, name = "x" }
+		for _, c in ipairs(RT.TOTAL_COLUMNS) do fits(RT.TOTAL_COLUMNS, RT.ATT_PAD, RT.SetTotalCell, t, c.key) end
+		local p = { name = "x", rank = "Raid Leader", recent = { attended = 99, raids = 99, pct = 100 },
+			all = { attended = 199, raids = 199, pct = 100 } }
+		for step in pairs(SK.Promotion.STEP_TEXT) do
+			p.promo = { next = step }
+			for _, c in ipairs(RT.PLAYER_COLUMNS) do fits(RT.PLAYER_COLUMNS, RT.PLAYER_PAD, RT.SetPlayerCell, p, c.key) end
+		end
+	end)
+
+	it("fits every header, with room for the sort arrow, and fills each list", function()
+		local arrow = SK.Theme.SPACE.xs + 8
+		for _, width in ipairs(WIDTHS) do
+			SK.Theme.SetWidth(width)
+			for _, l in ipairs({ { RT.RECORD_COLUMNS, RT.ATT_LEFT_W, RT.ATT_PAD }, { RT.PEOPLE_COLUMNS, RT.ATT_RIGHT_W, RT.ATT_PAD },
+				{ RT.TOTAL_COLUMNS, SK.Theme.SIZES.contentW, RT.ATT_PAD }, { RT.PLAYER_COLUMNS, SK.Theme.SIZES.contentW, RT.PLAYER_PAD } }) do
+				local total = 0
+				for _, c in ipairs(l[1]) do
+					total = total + c.width
+					local title = math.max(fonts.hanken(c.title, 12), fonts.inter(c.title, SK.Theme.INTER_SIZE[12])) * GAME
+					assert.is_true(title <= c.width - 2 * l[3], c.title)
+					-- The arrow of a right-aligned header may use the empty side
+					-- of the column before it, never its words.
+					if c.sort and c.align == "RIGHT" then assert.is_true(title + arrow <= c.width, c.title .. " arrow") end
+				end
+				assert.equal(l[2] - SK.Theme.SPACE.m, total, width)
+			end
+			assert.is_true(RT.ATT_LEFT_W + RT.ATT_RIGHT_W < SK.Theme.SIZES.contentW, width)
+		end
+	end)
+
+	it("draws the lists with those cell sides, and a hover on Totals", function()
+		SK.RaidBoard.OfficerView = function() return true end
+		SK.DB.settings.raidsView = "attendance"
+		SK.MainFrame:Open("raids")
+		for _, mode in ipairs({ "players", "raids", "totals" }) do
+			SK.DB.settings.attView = mode
+			RT:Refresh()
+		end
+		assert.equal(0, #SK.errors, tostring(SK.errors[1] and SK.errors[1].msg))
+		assert.equal(RT.ATT_PAD, RT.records.opts.pad)
+		assert.equal(RT.ATT_PAD, RT.people.opts.pad)
+		assert.equal(RT.ATT_PAD, RT.totals.opts.pad)
+		assert.equal(RT.PLAYER_PAD, RT.players.opts.pad)
+		assert.is_function(RT.totals.opts.onEnter)
+	end)
+
+	it("says a Totals row's full name and what Attended counts", function()
+		local r = { name = "Mazhoka Plumpfootington", class = "WARRIOR", credit = 2, counted = 3, pct = 67 }
+		local lines = RT.TotalTipLines(r)
+		assert.equal("Mazhoka Plumpfootington", plain(lines[1]))
+		assert.equal("Attendance credit for 2 of 3 raids (67%)", lines[2])
+	end)
+end)

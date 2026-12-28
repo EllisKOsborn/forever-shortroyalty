@@ -45,10 +45,17 @@ bridged to the addon only by copy and paste.
   with the time when `RT.signedTime` = wider than Normal), `RT.RaidWords(r)`
   + `fitCell` ("Hyjal +1"), pure `RT.RowStatus(r)` (hover: role, away).
   Names over about 16 letters are still cut: **asked the owner** whether
-  that's fine or "Mazhoka P." is better. Not done: the Attendance view's
-  Name and Changed columns are too narrow too. Tests
+  that's fine or "Mazhoka P." is better. Tests
   `tests/v0198_raid_columns_spec.lua`; pictures raids, raids-signed,
   raids-invite, raids-multi. TESTING 253–256.
+  Also the **Attendance view**, measured the same way: `RT.ATT_PAD` 4 (By
+  raid, Totals), `RT.PLAYER_PAD` 8 (Players: already fitted, unchanged), the
+  gap between the By raid lists is `RT.GAP`. Name = the rest: 140 By raid,
+  137 Totals (room for "Mazhoka Plumpfoot", no px to spare). No words
+  shortened. `RT.ShortRaids(ev)` ("Hyjal +1", shared with RaidWords),
+  `RT.RecordWords(rec, checking)`, `RT.TotalTipLines(r)` (Totals had no
+  hover). A right-aligned header's sort arrow needs title + 12 px ≤ width.
+  Pictures raids-attendance, raids-totals. TESTING 257–258.
 - **v0.19.7 (released 28 Dec on `main`, owner: "Release v0.19.6", renumbered because another chat had just released that number; owner, 28 Dec: "Plopparn isn't actually a tank, I
   don't know why he's showing as tank. He's feral - DPS."):** three causes.
   `ROLE_GUESS.DRUID` Feral was TANK → DPS (never guess a tank).

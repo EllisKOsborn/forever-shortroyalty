@@ -227,7 +227,7 @@ make or cancel one.
 
 <p align="center"><img src="docs/images/raids-totals.png" alt="Attendance totals per person" width="100%"></p>
 
-- **Totals** per person over 30, 60 or 90 days, or all: raids, on time, late, **no-shows**, bench, **changed** (sign-ups changed away from Signed up, out of the raids they signed up for), **<24h** (of those, changed in the last 24 hours) and attended % (since v0.19.0: raids with credit out of all counted raids in the period).
+- **Totals** per person over 30, 60 or 90 days, or all: raids, on time, late, **no-shows**, bench, **changed** (sign-ups changed away from Signed up, out of the raids they signed up for), **<24h** (of those, changed in the last 24 hours) and attended % (since v0.19.0: raids with credit out of all counted raids in the period). Hover a row for the full name and the raids behind the percentage.
 - **Every officer sees it** (v0.8.1): when a raid's check ends, or Bench is ticked or unticked, the record goes by whisper to the officers and raid leaders online with the addon; officers who were offline get it when they log in (since v0.19.0 everything saved, up to 200 raids, not just 90 days), and since v0.19.6 an officer already online also gets what the one logging in brings. The tab says who recorded each raid. Members never receive attendance. Everything stays in the addon: there's no spreadsheet export.
 
 ### 🎲 Loot (Reserve+)
