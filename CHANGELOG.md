@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.19.6 (not released yet): Feral druids aren't taken for tanks
+## v0.19.7 (28 Dec 2026): Feral druids aren't taken for tanks
 
 - The addon guessed **Tank** for every Feral druid (owner, 28 Dec). It can't
   tell a bear from a cat, so the guess is now **DPS**. A bear picks Tank once
@@ -12,6 +12,14 @@
   the roster planner does that.
 - Sign-ups made before this version keep the role they were saved with. Pick
   the right role in the menu once on each raid you've signed up for.
+
+## v0.19.6 (28 Dec 2026): attendance catches up both ways
+
+- **Attendance:** an officer who logged in first never got the raids another
+  officer brought when they logged in later, or newer changes to them
+  (Bench, Doesn't count), until they logged in again. Now their game asks
+  for them. (The officer who was already online needs this version.) The
+  roster planner got the same fix in v0.19.5.
 
 ## v0.19.5 (28 Dec 2026): the first 10 make a whole group
 

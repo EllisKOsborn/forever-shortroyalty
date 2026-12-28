@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/EllisKOsborn/forever-shortroyalty/actions/workflows/ci.yml"><img alt="Tests" src="https://github.com/EllisKOsborn/forever-shortroyalty/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <img alt="WoW Forever 1.60.1" src="https://img.shields.io/badge/WoW%20Forever-1.60.1%20%C2%B7%2016001-FFC000?labelColor=000000">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.19.5%20alpha-EBBD51?labelColor=000000">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.19.7%20alpha-EBBD51?labelColor=000000">
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-FF6A1A?labelColor=000000">
 </p>
 
@@ -228,7 +228,7 @@ make or cancel one.
 <p align="center"><img src="docs/images/raids-totals.png" alt="Attendance totals per person" width="100%"></p>
 
 - **Totals** per person over 30, 60 or 90 days, or all: raids, on time, late, **no-shows**, bench, **changed** (sign-ups changed away from Signed up, out of the raids they signed up for), **<24h** (of those, changed in the last 24 hours) and attended % (since v0.19.0: raids with credit out of all counted raids in the period).
-- **Every officer sees it** (v0.8.1): when a raid's check ends, or Bench is ticked or unticked, the record goes by whisper to the officers and raid leaders online with the addon; officers who were offline get it when they log in (since v0.19.0 everything saved, up to 200 raids, not just 90 days). The tab says who recorded each raid. Members never receive attendance. Everything stays in the addon: there's no spreadsheet export.
+- **Every officer sees it** (v0.8.1): when a raid's check ends, or Bench is ticked or unticked, the record goes by whisper to the officers and raid leaders online with the addon; officers who were offline get it when they log in (since v0.19.0 everything saved, up to 200 raids, not just 90 days), and since v0.19.6 an officer already online also gets what the one logging in brings. The tab says who recorded each raid. Members never receive attendance. Everything stays in the addon: there's no spreadsheet export.
 
 ### 🎲 Loot (Reserve+)
 <p align="center"><img src="docs/images/loot.png" alt="Loot page: tonight's raid, its loot with your points, and who reserved what" width="100%"></p>

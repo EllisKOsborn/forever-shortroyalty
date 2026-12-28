@@ -7,7 +7,9 @@
 --                online when a recording ends or a Bench tick changes, and
 --                in answer to AQ
 --   AQ  WHISPER  "the records I hold" { k = { [id] = { s = checks, u = changed } } },
---                once per session to each officer online, ~90 s after login
+--                once per session to each officer online, ~90 s after login;
+--                answered with the records the asker lacks or holds older,
+--                and (v0.19.6) asked back when the asker holds newer ones
 --
 -- Sync's queue, pause rules (not in instances, combat, chat lockdown) and
 -- limits apply. Older versions ignore both message types.
@@ -20,6 +22,9 @@ local Board, Att = SK.RaidBoard, SK.Attendance
 AS.SHARE_DELAY = 5         -- seconds after a change before sending
 AS.QUERY_DELAY = 90        -- AQ this long after login
 AS.MAX_ANSWER = 30         -- records sent in answer to one AQ (newest first; the rest next login)
+AS.MAX_ASK = 2000          -- records read from one AQ
+AS.ASK_BACK = 600          -- seconds before asking an officer back who was asked already
+AS.asked = {}              -- [guid] = when we last sent them an AQ
 AS.pending = {}            -- record ids waiting to be sent
 AS.stats = { sentAR = 0, sentAQ = 0, gotAR = 0, gotAQ = 0, accepted = 0, rejected = 0 }
 AS.lastReject = nil
@@ -81,21 +86,52 @@ function AS.Summary(store)
 	return k
 end
 
+local function ask(target, k, now)
+	local name = SK.Identity:WhisperTarget(target)
+	if not name then return 0 end
+	AS.asked[target] = now
+	AS.stats.sentAQ = AS.stats.sentAQ + 1
+	SK.Sync:Enqueue("AQ:" .. target, "WHISPER", name, "NORMAL", { t = "AQ", k = k })
+	return 1
+end
+
 function AS:SendQuery()
 	if not Board.IsLeadSelf() then return 0 end
 	local guild = SK.DBM:Guild()
 	local now = Compat.Now()
 	local k = AS.Summary(Att:Store(guild))
 	local n = 0
-	for _, target in ipairs(AS.Targets(guild, now)) do
-		local name = SK.Identity:WhisperTarget(target)
-		if name then
-			self.stats.sentAQ = self.stats.sentAQ + 1
-			SK.Sync:Enqueue("AQ:" .. target, "WHISPER", name, "NORMAL", { t = "AQ", k = k })
-			n = n + 1
+	for _, target in ipairs(AS.Targets(guild, now)) do n = n + ask(target, k, now) end
+	return n
+end
+
+local function sane(v) return type(v) == "number" and v >= 0 and v < math.huge end
+
+-- Does the asker (their Summary, untrusted) hold a record we lack, or a
+-- copy with more checks or a later change? Without this, an officer already
+-- online never got the records another one brought (v0.19.6). Att.Merge
+-- decides what's kept when they arrive. Pure; tested.
+function AS.TheyHaveNewer(store, theirs, now)
+	-- When full, HandleAR refuses raids older than everything we keep. An AQ
+	-- has no raid start, but a record is never changed before its raid
+	-- starts, so one last changed before our oldest raid is older.
+	local list = Att.Sorted(store)
+	local oldest = #list >= Att.MAX_RECORDS and list[#list].at or 0
+	local n = 0
+	for id, t in pairs(theirs) do
+		n = n + 1
+		if n > AS.MAX_ASK then break end
+		if type(id) == "string" and #id > 0 and #id <= 80 and type(t) == "table"
+			and sane(t.s) and sane(t.u) and t.u <= now + Board.MAX_FUTURE then
+			local have = store[id]
+			if have then
+				if t.s > have.snaps or t.u > (have.u or 0) then return true end
+			elseif t.u >= oldest then
+				return true
+			end
 		end
 	end
-	return n
+	return false
 end
 
 ---------------------------------------------------------------------------
@@ -133,7 +169,8 @@ end
 function AS:HandleAQ(msg, from, dist)
 	if not allowed(from, dist) or type(msg.k) ~= "table" then return end
 	self.stats.gotAQ = self.stats.gotAQ + 1
-	local list = Att.Sorted(Att:Store() or {})
+	local store = Att:Store() or {}
+	local list = Att.Sorted(store)
 	local n = 0
 	for _, rec in ipairs(list) do
 		local theirs = msg.k[rec.id]
@@ -143,6 +180,11 @@ function AS:HandleAQ(msg, from, dist)
 			if sendRecord(from, rec) then n = n + 1 end
 			if n >= AS.MAX_ANSWER then break end
 		end
+	end
+	-- Our own login AQ counts as asking too: its answer may still be on the way.
+	local now = Compat.Now()
+	if now - (self.asked[from] or -math.huge) >= AS.ASK_BACK and AS.TheyHaveNewer(store, msg.k, now) then
+		ask(from, AS.Summary(store), now)
 	end
 end
 

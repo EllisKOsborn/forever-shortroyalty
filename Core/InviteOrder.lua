@@ -104,7 +104,7 @@ end
 -- { TANK | HEALER | DPS = 1 main, 2 backup }. The officers' marks in the
 -- roster planner; with no main marked, the role they signed up as. With a
 -- main marked, signing up as Tank doesn't make someone a tank: officers mark
--- that (Tank: Off), v0.19.6.
+-- that (Tank: Off), v0.19.7.
 local function rolesOf(r, plan)
 	local p = plan and plan[r.guid]
 	local out, main = {}, false

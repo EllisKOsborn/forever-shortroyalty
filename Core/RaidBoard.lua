@@ -1473,7 +1473,7 @@ function Board:Cancel(id)
 end
 
 -- status "y" | "t" | "n", role or nil. guess (MyRole's second result): the
--- role is only guessed from talents. v0.19.6: then it isn't sent or saved as
+-- role is only guessed from talents. v0.19.7: then it isn't sent or saved as
 -- picked; every game makes the same guess and shows it greyed. Only someone
 -- who hides their talents sends it, since nobody else could guess it.
 function Board:SignUp(id, status, role, guess)

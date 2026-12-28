@@ -989,17 +989,24 @@ addon read.
      and other officers see the same.
 237. (v0.19.4: members see the numbered list too, see 244.)
 
-## v0.19.6 Feral druids aren't taken for tanks
+## v0.19.7 Feral druids aren't taken for tanks
 
-249. [ ] A Feral druid who never picked a role signs up: the list shows
+250. [ ] A Feral druid who never picked a role signs up: the list shows
      **DPS**, greyed. After picking Tank in the role menu it shows Tank in
      normal text, and the next sign-up is Tank too.
-250. [ ] A druid who already shows as Tank picks **DPS** on each raid they
+251. [ ] A druid who already shows as Tank picks **DPS** on each raid they
      signed up for: every one changes, for everyone.
-251. [ ] Roster → Officers → Tanks: Feral druids nobody has marked aren't
+252. [ ] Roster → Officers → Tanks: Feral druids nobody has marked aren't
      listed there any more. A player marked DPS: Main, Tank: No who signed up
      as Tank isn't the second tank; the hover says "as DPS (signed up as
      Tank)".
+
+## v0.19.6 Attendance catches up both ways
+
+249. [ ] Two officers: the first is offline during a raid's start that the
+     second one records. Next time, the first is online before the second
+     logs in. Within about 3 minutes the raid shows under Raids →
+     Attendance → By raid for the first officer, without a reload.
 
 ## v0.19.5 The first 10 make a whole group
 

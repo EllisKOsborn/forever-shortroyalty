@@ -1,4 +1,4 @@
--- v0.19.6 (owner, 28 Dec: "Plopparn isn't actually a tank, I don't know why
+-- v0.19.7 (owner, 28 Dec: "Plopparn isn't actually a tank, I don't know why
 -- he's showing as tank. He's feral - DPS."). The addon guessed Tank for
 -- every Feral druid, saved the guess as if they'd picked it, and an
 -- officer's "DPS: Main" didn't stop it from counting as an off-tank.
@@ -27,7 +27,7 @@ local function world(talents)
 	return SK, W, B, e, mine, wear
 end
 
-describe("v0.19.6 a Feral druid isn't taken for a tank", function()
+describe("v0.19.7 a Feral druid isn't taken for a tank", function()
 	it("the guess is DPS; Restoration is still a healer", function()
 		local SK = H.load()
 		assert.equal("DPS", (SK.Data.GuessRole("DRUID", FERAL)))
@@ -76,7 +76,7 @@ describe("v0.19.6 a Feral druid isn't taken for a tank", function()
 	end)
 end)
 
-describe("v0.19.6 officers decide who can tank", function()
+describe("v0.19.7 officers decide who can tank", function()
 	local SK, IO
 	before_each(function() SK = H.load(); IO = SK.InviteOrder end)
 	local function row(name, class, role, h)
