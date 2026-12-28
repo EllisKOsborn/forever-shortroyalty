@@ -1020,6 +1020,14 @@ addon read.
      (click each Totals header).
 261. [ ] Hover a row in *Totals*: the full name and "Attendance credit for 5
      of 7 raids (71%)".
+262. [ ] Raids page as an officer, at Normal, Wide and Extra wide: the line
+     under the raid's title reads in full (date, Mandatory or Voluntary,
+     "made by" and the whole name). The **Officers** chips sit just above
+     the role menu, touch nothing, and clicking one still changes the raid.
+263. [ ] A raid that was **moved**, at Normal, as an officer and as a member:
+     "Moved from …" reads in full, on its own line under the date if there's
+     no room, clear of **Your answer** and the chips. Send a screenshot if
+     the lines look squeezed.
 
 ## v0.19.7 Feral druids aren't taken for tanks
 

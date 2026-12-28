@@ -72,6 +72,16 @@ bridged to the addon only by copy and paste.
   `RT.RecordWords(rec, checking)`, `RT.TotalTipLines(r)` (Totals had no
   hover). A right-aligned header's sort arrow needs title + 12 px ≤ width.
   Pictures raids-attendance, raids-totals. TESTING 260–261.
+  **Raid header (v0.19.8, from the 22 Dec chat; owner: "no text may ever be cut off"):** the
+  officers' `keyChips` + `officerLabel` moved from the date line to the
+  "Your answer" row (`RT.CHIPS_Y` = `SIGN_Y` - xs - chip height; buttons
+  still at `SIGN_Y` 66), so `RT.sub` has all of `RT.RIGHT_W`. A moved raid
+  (up to 592 px, Normal has 454) puts "Moved from …" in `RT.movedText` below
+  it when `W.TextWidth` says one line is too short (then no gap under the
+  title). Don't anchor texts TOPLEFT + RIGHT here: it pins the height. Test
+  stub remembers anchors (`f.anchors`); `tests/v0198_raid_header_spec.lua`
+  works out rectangles and checks cut and overlap at all three widths.
+  Preview `moved=1`. TESTING 262–263.
 - **v0.19.7 (released 28 Dec on `main`, owner: "Release v0.19.6", renumbered because another chat had just released that number; owner, 28 Dec: "Plopparn isn't actually a tank, I
   don't know why he's showing as tank. He's feral - DPS."):** three causes.
   `ROLE_GUESS.DRUID` Feral was TANK → DPS (never guess a tank).

@@ -32,6 +32,11 @@
   "Mazhoka P." here too.
 - Hover a row in Attendance → Totals for the full name and how many raids
   **Attended** counts.
+- **A raid's date line reads in full for officers**: date, Mandatory or
+  Voluntary and who made it used to stop at "Mandator…". The Officers chips
+  (Barrow, Hyjal, Onyxia, UBRS) moved down a little, beside "Your answer".
+  For a moved raid, "Moved from …" gets a line of its own when there's no
+  room, for members too.
 
 ## v0.19.7 (28 Dec 2026): Feral druids aren't taken for tanks
 
