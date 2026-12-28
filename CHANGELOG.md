@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.19.6 (not released yet): Feral druids aren't taken for tanks
+
+- The addon guessed **Tank** for every Feral druid (owner, 28 Dec). It can't
+  tell a bear from a cat, so the guess is now **DPS**. A bear picks Tank once
+  in the role menu on the Raids page; it's remembered.
+- Signing up without picking a role no longer saves that guess as if you had
+  picked it. It stays greyed, like other guesses, and follows a respec.
+- **Invite order:** a player the officers marked DPS: Main no longer counts as
+  a DPS who can tank because they signed up as Tank. Only **Tank: Off** in
+  the roster planner does that.
+- Sign-ups made before this version keep the role they were saved with. Pick
+  the right role in the menu once on each raid you've signed up for.
+
 ## v0.19.5 (28 Dec 2026): the first 10 make a whole group
 
 - **Invite order** for raids with two groups (Barrow Deeps): the first 10 in

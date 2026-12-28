@@ -102,7 +102,9 @@ function IO.Before(a, b, at)
 end
 
 -- { TANK | HEALER | DPS = 1 main, 2 backup }. The officers' marks in the
--- roster planner; with no main marked, the role they signed up as.
+-- roster planner; with no main marked, the role they signed up as. With a
+-- main marked, signing up as Tank doesn't make someone a tank: officers mark
+-- that (Tank: Off), v0.19.6.
 local function rolesOf(r, plan)
 	local p = plan and plan[r.guid]
 	local out, main = {}, false
@@ -111,7 +113,7 @@ local function rolesOf(r, plan)
 		main = main or v == "m"
 	end
 	local signed = r.role or "DPS"
-	if not main then out[signed] = 1 elseif not out[signed] then out[signed] = 2 end
+	if not main then out[signed] = 1 elseif not out[signed] and signed ~= "TANK" then out[signed] = 2 end
 	return out, signed
 end
 

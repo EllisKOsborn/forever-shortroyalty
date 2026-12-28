@@ -32,6 +32,19 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.19.6 (not released; owner, 28 Dec: "Plopparn isn't actually a tank, I
+  don't know why he's showing as tank. He's feral - DPS."):** three causes.
+  `ROLE_GUESS.DRUID` Feral was TANK → DPS (never guess a tank).
+  `Board:SignUp(id, status, role, guess)`: a guess (MyRole's 2nd result) is
+  sent as `r = nil` and not saved in `SK.DB.raidRole`, unless
+  `settings.share.gear` is false (talents hidden); `LineUp` guesses it,
+  greyed. `InviteOrder` rolesOf: with a planner main, signing up as TANK adds
+  no backup tank (only Tank: Off does); Healer/DPS still do. Old sign-ups
+  and `raidRole` keep a baked-in TANK: can't be told from a pick, so the
+  player picks DPS on each raid. Tests `tests/v0196_feral_spec.lua`.
+  TESTING 249–251. Open question to the owner: 35 of 6000 random lists had a
+  class too few in the first 10 (greedy role choice, e.g. a Paladin healing
+  who could tank).
 - **v0.19.5 (released 28 Dec on `main`, owner: "Release v0.19.5"; an officer, 28 Dec, screenshot of the 30 Dec Barrow
   list: "both Dawn and Mazhoka should be higher in the list than Etay"; the
   document now says one of each class in the first 10, a grand total of two

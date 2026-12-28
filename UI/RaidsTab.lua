@@ -847,8 +847,7 @@ end
 ---------------------------------------------------------------------------
 function RT:SignUp(status)
 	if not RT.selected then return end
-	local role = Board.MyRole()
-	local ok, why = Board:SignUp(RT.selected, status, role)
+	local ok, why = Board:SignUp(RT.selected, status, Board.MyRole())
 	if not ok then SK:Print("Couldn't answer: %s.", tostring(why)) end
 	RT:Refresh()
 end

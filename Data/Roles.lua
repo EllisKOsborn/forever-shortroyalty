@@ -22,7 +22,9 @@ SK.Data.ROLE_GUESS = {
 	SHAMAN  = { "DPS", "DPS", "HEALER" },      -- Elemental, Enhancement, Restoration
 	MAGE    = { "DPS", "DPS", "DPS" },
 	WARLOCK = { "DPS", "DPS", "DPS" },
-	DRUID   = { "DPS", "TANK", "HEALER" },     -- Balance, Feral (tank or cat), Restoration
+	-- Balance, Feral, Restoration. Points can't tell a bear from a cat: DPS
+	-- since v0.19.6 (owner), so a raid never counts a tank it doesn't have.
+	DRUID   = { "DPS", "DPS", "HEALER" },
 }
 
 -- Guess from a profile's talents: (role, treeIndex) or nil.
