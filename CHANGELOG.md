@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.19.3 (not released yet): Tier tokens in the reserves menu
+## v0.19.3 (28 Dec 2026): Tier tokens in the reserves menu
 
 - Loot → Reserves: the kind menu beside the search box has **Tier tokens**
   (owner, 28 Dec), right under All items: Corrupted Helm / Chestguard /
