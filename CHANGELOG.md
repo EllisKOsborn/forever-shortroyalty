@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.19.8 (not released yet): a DPS Priest spot in every raid
+## v0.19.8 (not released yet): a DPS Priest spot, and raid lists that read in full
 
 - **Invite order and Auto-fill:** every raid now keeps a DPS spot for a
   Shadow Priest, one per group, as Hyjal Summit did (owner, 28 Dec). So
@@ -11,6 +11,27 @@
 - If no DPS Priest signed up, the page says so: "Missing: no DPS Priest".
 - **Fixed:** now and then the first 10 of a two-group raid missed a class it
   could have had. Every pick now checks that first.
+- Raids: words were cut off at Normal window width ("Heal…", "25 Nov,
+  00:…", "Wed 30 Dec 20:…", "Etay Summe…"; an officer's screenshot, 28 Dec).
+  Every column is now measured to fit the game's own text:
+  - the raid list shows the whole day and time; a night with several raids
+    reads "Hyjal +1" when both names don't fit;
+  - **Signed** shows the day ("25 Nov"); the time is on the hover, and in the
+    list again in a Wide or Extra wide window;
+  - shorter words: **Heal**, **Can't** and **No reply**. Hover a name for the
+    full ones;
+  - names get half as much room again, and one that still doesn't fit is
+    shortened: "Mazhoka P." for Mazhoka Plainstrider (full name on the hover).
+- The hover on a sign-up now also says their role, and when they're away that
+  day.
+- **Attendance** had the same trouble at Normal width and is measured the same
+  way: names, "23h before" and "after the start" under **Changed**, "Didn't
+  attend" in old records, and a night with two raids ("Hyjal + Onyxia", or
+  "Barrow +1" when both don't fit) all read in full in *By raid* and *Totals*.
+  *Players* already fitted. A name that still doesn't fit is shortened to
+  "Mazhoka P." here too.
+- Hover a row in Attendance → Totals for the full name and how many raids
+  **Attended** counts.
 
 ## v0.19.7 (28 Dec 2026): Feral druids aren't taken for tanks
 

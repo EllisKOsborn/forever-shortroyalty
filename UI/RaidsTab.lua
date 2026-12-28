@@ -14,17 +14,24 @@ local S, SP = Theme.SIZES, Theme.SPACE
 RT.VIEWS = { { "upcoming", "Raids" }, { "groups", "Groups" }, { "assign", "Assignments" }, { "calendar", "Calendar" },
 	{ "attendance", "Attendance" } }
 RT.OFFICER_VIEWS = { attendance = true }
-RT.LEFT_W = 270
-RT.RIGHT_W = S.contentW - RT.LEFT_W - SP.xl
+-- v0.19.8 (an officer's screenshot, Normal window: "Heal…", "25 Nov, 00:…",
+-- "Wed 30 Dec 20:…"): the Raids view's widths are measured from the real
+-- fonts, 11 % wider (the game draws text about 10 % wider than the font file
+-- says); tests/v0198_raid_columns_spec.lua checks every word. The gap is
+-- small because the left list already keeps its scroll bar's room free.
+RT.LEFT_W = 276
+RT.GAP = SP.xs
+RT.RIGHT_W = S.contentW - RT.LEFT_W - RT.GAP
 RT.ATT_LEFT_W = 270
-RT.ATT_RIGHT_W = S.contentW - RT.ATT_LEFT_W - SP.xl
+RT.ATT_RIGHT_W = S.contentW - RT.ATT_LEFT_W - RT.GAP
 RT.DAYS = { { 30, "30 days" }, { 60, "60 days" }, { 90, "90 days" }, { 0, "All" } }
 
+RT.EVENT_PAD = SP.xs
 RT.EVENT_COLUMNS = {
-	{ key = "when", title = "When", width = 130, sort = function(a, b) return a.at < b.at end },
-	{ key = "raid", title = "Raid", width = 74 },
+	{ key = "when", title = "When", width = 129, sort = function(a, b) return a.at < b.at end },
+	{ key = "raid", title = "Raid", width = 88 },
 	-- v0.18.16 (owner's screenshot: "signed is cut off"): room for "40/40".
-	{ key = "signed", title = "Signed", width = RT.LEFT_W - 130 - 74, align = "RIGHT" },
+	{ key = "signed", title = "Signed", width = RT.LEFT_W - 129 - 88 - SP.m, align = "RIGHT" },
 }
 -- v0.18.14 (owner: "add date and time a person signed to a raid", then
 -- "we don't need ilvl or attune in this part, also only need role not
@@ -39,33 +46,41 @@ RT.INVITE_PAD = SP.xs
 local function inviteRank(r) return r.invite and r.invite.n or 999 end
 RT.INVITE_COLUMNS = {
 	{ key = "n", title = "#", width = 26, align = "RIGHT", sort = function(a, b) return inviteRank(a) < inviteRank(b) end },
-	{ key = "name", title = "Name", width = 100, sort = function(a, b) return a.name:lower() < b.name:lower() end },
-	{ key = "status", title = "Status", width = 72, sort = function(a, b) return a.statusName < b.statusName end },
-	{ key = "place", title = "Raid", width = 46, sort = function(a, b) return (a.place or "z") > (b.place or "z") end },
-	{ key = "role", title = "Role", width = 50, sort = function(a, b) return (a.role or "") > (b.role or "") end },
-	{ key = "rank", title = "Rank", width = 60, sort = function(a, b)
+	{ key = "name", title = "Name", width = RT.RIGHT_W - 26 - 73 - 49 - 41 - 63 - 56 - SP.m,
+		sort = function(a, b) return a.name:lower() < b.name:lower() end },
+	{ key = "status", title = "Status", width = 73, sort = function(a, b) return a.statusName < b.statusName end },
+	{ key = "place", title = "Raid", width = 49, sort = function(a, b) return (a.place or "z") > (b.place or "z") end },
+	{ key = "role", title = "Role", width = 41, sort = function(a, b) return (a.role or "") > (b.role or "") end },
+	{ key = "rank", title = "Rank", width = 63, sort = function(a, b)
 		local ta, tb = SK.InviteOrder.Tier(a), SK.InviteOrder.Tier(b)
 		if ta ~= tb then return ta < tb end
 		return (a.signedAt or math.huge) < (b.signedAt or math.huge)
 	end },
-	{ key = "signed", title = "Signed", width = RT.RIGHT_W - 26 - 100 - 72 - 46 - 50 - 60 - SP.m,
+	{ key = "signed", title = "Signed", width = 56,
 		sort = function(a, b) return (a.signedAt or math.huge) < (b.signedAt or math.huge) end },
 }
 -- The Rank column: the picking tier (Board.RankTier), not the rank's own name.
 RT.TIER_SHORT = { "Raider", "Trial", "Member" }
 RT.TIER_TONE = { "text", "dim", "faint" }
--- "4 Dec, 19:42" in the list.
-function RT.SignedDay(at)
-	return at and (tonumber(date("%d", at)) .. date(" %b, %H:%M", at)) or nil
+-- v0.19.8: the list's short words; the hover says them in full.
+RT.ROLE_SHORT = { HEALER = "Heal" }
+RT.STATUS_SHORT = { n = "Can't", q = "No reply" }
+-- When they signed up, in the list: "4 Dec", and in a wider window
+-- (RT.signedTime) "4 Dec, 19:42".
+function RT.SignedDay(at, time)
+	return at and (tonumber(date("%d", at)) .. date(time and " %b, %H:%M" or " %b", at)) or nil
 end
 -- v0.18.46 (owner, 21 Dec: "why does it say 20 ppl for BD … when we had to
 -- take 2 pugs?"): "Came" was signed up and online at the start; it's now
 -- called Online, and Group = who was in the raid group (pugs included).
+-- v0.19.8: the attendance lists' widths are measured like the Raids view's
+-- (tests/v0198_raid_columns_spec.lua); tight cell sides give names the room.
+RT.ATT_PAD, RT.PLAYER_PAD = SP.xs, SP.s
 RT.RECORD_COLUMNS = {
-	{ key = "date", title = "Date", width = 70 },
-	{ key = "raid", title = "Raid", width = 78 },
-	{ key = "online", title = "Online", width = 58, align = "RIGHT" },
-	{ key = "group", title = "Group", width = RT.ATT_LEFT_W - 70 - 78 - 58 - SP.m, align = "RIGHT" },
+	{ key = "date", title = "Date", width = 56 },
+	{ key = "raid", title = "Raid", width = RT.ATT_LEFT_W - 56 - 51 - 50 - SP.m },
+	{ key = "online", title = "Online", width = 51, align = "RIGHT" },
+	{ key = "group", title = "Group", width = 50, align = "RIGHT" },
 }
 -- v0.14.0: "Changed" = when they moved from Signed up to Tentative or
 -- Can't come (v0.8.0 group records show minutes in the group there).
@@ -74,12 +89,13 @@ RT.RECORD_COLUMNS = {
 -- still ticks Bench) so every word fits. Order: –, no, Bench, yes.
 function RT.GroupRank(r) return r.inGroup and 3 or r.bench and 2 or r.inGroup == false and 1 or 0 end
 RT.PEOPLE_COLUMNS = {
-	{ key = "name", title = "Name", width = 108, sort = function(a, b) return a.name:lower() < b.name:lower() end },
-	{ key = "signed", title = "Signed up", width = 92 },
-	{ key = "result", title = "Result", width = 92 },
-	{ key = "group", title = "Group", width = 60, align = "CENTER",
+	{ key = "name", title = "Name", width = RT.ATT_RIGHT_W - 81 - 91 - 48 - 98 - SP.m,
+		sort = function(a, b) return a.name:lower() < b.name:lower() end },
+	{ key = "signed", title = "Signed up", width = 81 },
+	{ key = "result", title = "Result", width = 91 },
+	{ key = "group", title = "Group", width = 48, align = "CENTER",
 		sort = function(a, b) return RT.GroupRank(a) < RT.GroupRank(b) end },
-	{ key = "mins", title = "Changed", width = RT.ATT_RIGHT_W - 108 - 92 - 92 - 60 - SP.m, align = "RIGHT",
+	{ key = "mins", title = "Changed", width = 98, align = "RIGHT",
 		sort = function(a, b) return (a.changed or a.inS) < (b.changed or b.inS) end },
 }
 local function pctSort(a, b) return (a.pct or -1) < (b.pct or -1) end
@@ -87,24 +103,24 @@ local function by(k) return function(a, b) return (a[k] or 0) < (b[k] or 0) end 
 -- v0.18.45 (owner, 20 Dec: "how can someone have signed for 3 raids …
 -- turned up to 1, but not have another reason in the other columns?"):
 -- Tentative and Can't come have their own columns, so On time + Late +
--- No-show + Tentative + Can't come = Raids on every row. Narrower columns
--- make room at Normal width (each header fits; the name gets the extra).
+-- No-show + Tentative + Can't come = Raids on every row. Each header fits
+-- with its sort arrow; the name gets the rest (v0.19.8).
 RT.TOTAL_COLUMNS = {
-	{ key = "name", title = "Name", width = 100, sort = function(a, b) return a.name:lower() < b.name:lower() end },
-	{ key = "raids", title = "Raids", width = 52, align = "RIGHT", sort = by("raids") },
-	{ key = "full", title = "On time", width = 66, align = "RIGHT", sort = by("full") },
-	{ key = "late", title = "Late", width = 46, align = "RIGHT", sort = by("late") },
+	{ key = "name", title = "Name", width = 0, sort = function(a, b) return a.name:lower() < b.name:lower() end },
+	{ key = "raids", title = "Raids", width = 46, align = "RIGHT", sort = by("raids") },
+	{ key = "full", title = "On time", width = 61, align = "RIGHT", sort = by("full") },
+	{ key = "late", title = "Late", width = 40, align = "RIGHT", sort = by("late") },
 	{ key = "missed", title = "No-show", width = 66, align = "RIGHT", sort = by("missed") },
-	{ key = "maybe", title = "Tentative", width = 80, align = "RIGHT", sort = by("maybe") },
-	{ key = "declined", title = "Can't come", width = 86, align = "RIGHT", sort = by("declined") },
-	{ key = "bench", title = "Bench", width = 52, align = "RIGHT", sort = by("bench") },
-	{ key = "changed", title = "Changed", width = 66, align = "RIGHT", sort = by("changed") },
-	{ key = "late24", title = "<24h", width = 46, align = "RIGHT", sort = by("changedLate") },
-	{ key = "pct", title = "Attended", width = 0, align = "RIGHT", sort = pctSort },
+	{ key = "maybe", title = "Tentative", width = 71, align = "RIGHT", sort = by("maybe") },
+	{ key = "declined", title = "Can't come", width = 81, align = "RIGHT", sort = by("declined") },
+	{ key = "bench", title = "Bench", width = 51, align = "RIGHT", sort = by("bench") },
+	{ key = "changed", title = "Changed", width = 67, align = "RIGHT", sort = by("changed") },
+	{ key = "late24", title = "<24h", width = 43, align = "RIGHT", sort = by("changedLate") },
+	{ key = "pct", title = "Attended", width = 69, align = "RIGHT", sort = pctSort },
 }
--- The last column takes what's left of the page.
-RT.TOTAL_COLUMNS[#RT.TOTAL_COLUMNS].width = Theme.BASE_CONTENT_W - SP.m
-	- 100 - 52 - 66 - 46 - 66 - 80 - 86 - 52 - 66 - 46
+-- The name takes what's left of the page.
+RT.TOTAL_COLUMNS[1].width = Theme.BASE_CONTENT_W - SP.m
+	- 46 - 61 - 40 - 66 - 71 - 81 - 51 - 67 - 43 - 69
 
 -- v0.19.0 (the officers' document: "a table of all players' attendance …
 -- both in the last two months and of all time"): one row per player, their
@@ -321,13 +337,62 @@ function RT.SignedCount(n, size)
 	return tostring(n) .. (size and (C("faint") .. "/" .. size .. "|r") or "")
 end
 
+-- v0.19.8: the first wording that fits the cell, else the last one.
+local function fitCell(fs, words)
+	for i, text in ipairs(words) do
+		fs:SetText(text)
+		if i == #words or W.TextWidth(fs) <= fs:GetWidth() then return end
+	end
+end
+
+-- "Hyjal +1" for a night with several raids, else nil. Pure.
+function RT.ShortRaids(ev)
+	local raids = ev and not ev.tt and Board.Raids(ev) or {}
+	if #raids < 2 then return nil end
+	return (raids[1].short or raids[1].name) .. " +" .. (#raids - 1)
+end
+
+-- "Mazhoka Plainstrider" → "Mazhoka P." (owner, 28 Dec): the surname's first
+-- letter, a whole UTF-8 character. A single name stays as it is. Pure.
+function RT.ShortName(name)
+	local first, letter = name:match("^(%S+)%s+([%z\1-\127\194-\244][\128-\191]*)")
+	return first and (first .. " " .. letter .. ".") or name
+end
+
+-- A name in an attendance list, short when it doesn't fit (the hover has it
+-- in full).
+function RT.SetName(fs, r)
+	fitCell(fs, { Theme.ClassText(r.name, r.class), Theme.ClassText(RT.ShortName(r.name), r.class) })
+end
+
+-- The raid's name with "vol" (v0.18.21: voluntary, come if you want) and a
+-- dot for my answer, longest first. A night with several raids can read
+-- "Hyjal +1". Pure.
+function RT.RaidWords(r)
+	local vol = r.vo and Theme.Paint("faint", " vol") or ""
+	local mine = r.mine and (" " .. Theme.Paint(STATUS_TONE[r.mine], "•")) or ""
+	local out = { r.raidName .. vol .. mine }
+	local short = RT.ShortRaids(r.ev)
+	if short then out[2], out[3] = short .. vol .. mine, short .. mine end
+	return out
+end
+
+-- An attendance record's raid, the same way; faint when it doesn't count,
+-- a green dot while it's being checked. Pure.
+function RT.RecordWords(rec, checking)
+	local dot = checking and (" " .. Theme.Paint("good", "•")) or ""
+	local out = {}
+	for _, name in ipairs({ Board.EventName(rec, true), RT.ShortRaids(rec) }) do
+		out[#out + 1] = (Att.NotCounted(rec) and Theme.Paint("faint", name) or name) .. dot
+	end
+	return out
+end
+
 local function setEventCell(fs, r, col)
 	if col.key == "when" then
 		fs:SetText(r.when)
 	elseif col.key == "raid" then
-		-- v0.18.21: voluntary raids read "vol" (come if you want).
-		fs:SetText(r.raidName .. (r.vo and Theme.Paint("faint", " vol") or "") ..
-			(r.mine and (" " .. Theme.Paint(STATUS_TONE[r.mine], "•")) or ""))
+		fitCell(fs, RT.RaidWords(r))
 	elseif col.key == "signed" then
 		fs:SetText(RT.SignedCount(r.counts.y, r.size))
 	end
@@ -340,21 +405,38 @@ local function setLineUpCell(fs, r, col)
 		local bright = r.invite and (r.invite.picked or not (RT.invite and RT.invite.needs))
 		fs:SetText(r.invite and r.invite.n and Theme.Paint(bright and "text" or "faint", tostring(r.invite.n)) or "")
 	elseif k == "name" then
-		fs:SetText((r.online and (SK.RosterTab.DOT.addon .. " ") or "") .. Theme.ClassText(r.name, r.class) ..
-			(r.duplicateOf and (" " .. C("spark") .. "2x|r") or "") .. (r.away and (" " .. C("bad") .. "away|r") or ""))
+		local dot = r.online and (SK.RosterTab.DOT.addon .. " ") or ""
+		local marks = (r.duplicateOf and (" " .. C("spark") .. "2x|r") or "") .. (r.away and (" " .. C("bad") .. "away|r") or "")
+		-- The full name is on the hover; both marks can leave room for the first name only.
+		local words = { r.name, RT.ShortName(r.name), marks ~= "" and r.name:match("^%S+") or nil }
+		for i, name in ipairs(words) do words[i] = dot .. Theme.ClassText(name, r.class) .. marks end
+		fitCell(fs, words)
 	elseif k == "status" then
-		fs:SetText(Theme.Paint(STATUS_TONE[r.status], r.statusName))
+		fs:SetText(Theme.Paint(STATUS_TONE[r.status], RT.STATUS_SHORT[r.status] or r.statusName))
 	elseif k == "place" then
 		fs:SetText(r.place == "i" and Theme.Paint("good", "In") or r.place == "b" and Theme.Paint("accent", "Bench") or Theme.DASH)
 	elseif k == "role" then
-		fs:SetText(r.role and Theme.Paint(r.roleGuess and "faint" or "text", SK.Data.ROLE_NAMES[r.role]) or Theme.DASH)
+		fs:SetText(r.role and Theme.Paint(r.roleGuess and "faint" or "text",
+			RT.ROLE_SHORT[r.role] or SK.Data.ROLE_NAMES[r.role]) or Theme.DASH)
 	elseif k == "rank" and r.invite and r.lead then
 		fs:SetText("Officer")
 	elseif k == "rank" then
 		fs:SetText(r.rankTier and Theme.Paint(RT.TIER_TONE[r.rankTier], RT.TIER_SHORT[r.rankTier]) or Theme.DASH)
 	elseif k == "signed" then
-		fs:SetText(r.signedAt and Theme.Paint(r.signedExact and "text" or "faint", RT.SignedDay(r.signedAt)) or Theme.DASH)
+		fs:SetText(r.signedAt and Theme.Paint(r.signedExact and "text" or "faint",
+			RT.SignedDay(r.signedAt, RT.signedTime)) or Theme.DASH)
 	end
+end
+RT.SetEventCell, RT.SetLineUpCell = setEventCell, setLineUpCell -- for the tests
+
+-- v0.19.8: the hover's first line: the answer and the role in full, In or
+-- Bench, and away that day. Pure.
+function RT.RowStatus(r)
+	if r.noAnswer then return "Hasn't answered yet (" .. (r.rank or "?") .. ")" end
+	if r.awayOnly then return "Away that day (marked away, not signed up)" end
+	return r.statusName .. (r.role and r.status ~= "n" and (" as " .. SK.Data.ROLE_NAMES[r.role]) or "") ..
+		(r.place and Board.PLACE_NAME[r.place] and ("  ·  " .. Board.PLACE_NAME[r.place]) or "") ..
+		(r.away and "  ·  away that day" or "") .. (r.byOfficer and "  ·  added by an officer" or "")
 end
 
 -- v0.18.14: the hover lines under the status: their guild rank only when
@@ -381,9 +463,7 @@ local function setRecordCell(fs, r, col)
 	if col.key == "date" then
 		fs:SetText(tonumber(date("%d", r.at)) .. date(" %b", r.at))
 	elseif col.key == "raid" then
-		local name = Board.EventName(r, true)
-		if Att.NotCounted(r) then name = Theme.Paint("faint", name) end
-		fs:SetText(name .. ((Att.checking == r and not r.ended) and (" " .. Theme.Paint("good", "•")) or ""))
+		fitCell(fs, RT.RecordWords(r, Att.checking == r and not r.ended))
 	elseif col.key == "online" then
 		fs:SetText(tostring(Att.GroupCounts(r).online))
 	elseif col.key == "group" then
@@ -395,7 +475,7 @@ end
 local function setPersonCell(fs, r, col)
 	local k = col.key
 	if k == "name" then
-		fs:SetText(Theme.ClassText(r.name, r.class))
+		RT.SetName(fs, r)
 	elseif k == "signed" then
 		fs:SetText(Theme.Paint(r.signed and STATUS_TONE[r.signed] or "faint", r.signedName))
 	elseif k == "result" then
@@ -424,7 +504,7 @@ end
 local function setPlayerCell(fs, r, col)
 	local k = col.key
 	if k == "name" then
-		fs:SetText(Theme.ClassText(r.name, r.class))
+		RT.SetName(fs, r)
 	elseif k == "rank" then
 		fs:SetText(Theme.Paint("dim", r.rank))
 	elseif k == "recent" or k == "all" then
@@ -446,7 +526,7 @@ end
 local function setTotalCell(fs, r, col)
 	local k = col.key
 	if k == "name" then
-		fs:SetText(Theme.ClassText(r.name, r.class))
+		RT.SetName(fs, r)
 	elseif k == "pct" then
 		fs:SetText(r.pct and (r.pct .. "%") or Theme.DASH)
 	elseif k == "missed" then
@@ -459,6 +539,15 @@ local function setTotalCell(fs, r, col)
 		fs:SetText(tostring(r[k] or 0))
 	end
 end
+
+-- v0.19.8: a Totals row's hover: the full name and what Attended counts. Pure.
+function RT.TotalTipLines(r)
+	return { Theme.ClassText(r.name, r.class),
+		string.format("Attendance credit for %d of %s (%d%%)", r.credit, Theme.Count(r.counted, "raid"), r.pct) }
+end
+
+RT.SetRecordCell, RT.SetPersonCell = setRecordCell, setPersonCell -- for the tests
+RT.SetPlayerCell, RT.SetTotalCell = setPlayerCell, setTotalCell
 
 ---------------------------------------------------------------------------
 -- Building
@@ -493,7 +582,7 @@ function RT:Build(page)
 	up:SetPoint("BOTTOMRIGHT")
 	self.upcoming = up
 	self.events = W.List(up, {
-		columns = RT.EVENT_COLUMNS, setCell = setEventCell,
+		columns = RT.EVENT_COLUMNS, setCell = setEventCell, pad = RT.EVENT_PAD,
 		onClick = function(r) RT.selected = r.id; RT:Refresh() end,
 		onEnter = function(row, r)
 			if not r or not r.ev then return end
@@ -508,7 +597,7 @@ function RT:Build(page)
 	self.events.sortCol = 1
 
 	local d = CreateFrame("Frame", nil, up)
-	d:SetPoint("TOPLEFT", RT.LEFT_W + SP.xl, 0)
+	d:SetPoint("TOPLEFT", RT.LEFT_W + RT.GAP, 0)
 	d:SetPoint("BOTTOMRIGHT")
 	self.detail = d
 	self.title = Theme.Text(d, "displayS", "text") -- v0.18.0: the display face, in capitals
@@ -630,10 +719,7 @@ function RT:Build(page)
 			onEnter = function(row, r)
 				GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
 				Theme.TipLine(GameTooltip, Theme.ClassText(r.name, r.class))
-				Theme.TipLine(GameTooltip, r.noAnswer and ("Hasn't answered yet (" .. (r.rank or "?") .. ")") or
-					r.awayOnly and "Away that day (marked away, not signed up)" or
-					(r.statusName .. (r.place and ("  ·  " .. Board.PLACE_NAME[r.place]) or "") ..
-					(r.byOfficer and "  ·  added by an officer" or "")), r.awayOnly and "bad" or "dim")
+				Theme.TipLine(GameTooltip, RT.RowStatus(r), r.awayOnly and "bad" or "dim")
 				for _, line in ipairs(RT.RowTipLines(r)) do Theme.TipLine(GameTooltip, line, "dim") end
 				if RT.Manage() and not r.awayOnly and not r.noAnswer then
 					Theme.TipLine(GameTooltip, "Click: In, then Bench, then undecided. Right-click: their character, or remove them.",
@@ -761,7 +847,7 @@ function RT:Build(page)
 	self.countChip:SetPoint("LEFT", prev, "RIGHT", SP.l, 0)
 	local listTop = chipsY - (S.controlSmall + 2) - SP.m
 	self.records = W.List(at, {
-		columns = RT.RECORD_COLUMNS, setCell = setRecordCell,
+		columns = RT.RECORD_COLUMNS, setCell = setRecordCell, pad = RT.ATT_PAD,
 		onClick = function(r) RT.record = r.id; RT:Refresh() end,
 		onEnter = function(row, r)
 			GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
@@ -777,7 +863,7 @@ function RT:Build(page)
 	self.records:SetWidth(RT.ATT_LEFT_W)
 	self.records:SetEmptyText("No raids recorded yet.")
 	self.people = W.List(at, {
-		columns = RT.PEOPLE_COLUMNS, setCell = setPersonCell,
+		columns = RT.PEOPLE_COLUMNS, setCell = setPersonCell, pad = RT.ATT_PAD,
 		onClick = function(r) if RT.record and not r.noSignup then Att:ToggleBench(RT.record, r.guid) end end,
 		onEnter = function(row, r)
 			GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
@@ -805,10 +891,10 @@ function RT:Build(page)
 			GameTooltip:Show()
 		end,
 	})
-	self.people:SetPoint("TOPLEFT", RT.ATT_LEFT_W + SP.xl, listTop)
+	self.people:SetPoint("TOPLEFT", RT.ATT_LEFT_W + RT.GAP, listTop)
 	self.people:SetPoint("BOTTOMRIGHT")
 	self.people:SetEmptyText("Pick a raid on the left.")
-	self.players = W.List(at, { columns = RT.PLAYER_COLUMNS, setCell = setPlayerCell,
+	self.players = W.List(at, { columns = RT.PLAYER_COLUMNS, setCell = setPlayerCell, pad = RT.PLAYER_PAD,
 		onClick = function(r, _, row)
 			if r.promo and r.promo.next and row then return RT.playerMenu:Open(row, RT.PlayerItems(r, row)) end
 			SK.CharacterTab:ShowCharacter(r.guid)
@@ -831,7 +917,12 @@ function RT:Build(page)
 	self.players:SetPoint("BOTTOMRIGHT")
 	self.players:SetEmptyText("No raids recorded yet.")
 	self.players.sortCol = 1
-	self.totals = W.List(at, { columns = RT.TOTAL_COLUMNS, setCell = setTotalCell })
+	self.totals = W.List(at, { columns = RT.TOTAL_COLUMNS, setCell = setTotalCell, pad = RT.ATT_PAD,
+		onEnter = function(row, r)
+			GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+			for i, line in ipairs(RT.TotalTipLines(r)) do Theme.TipLine(GameTooltip, line, i > 1 and "dim" or nil, true) end
+			GameTooltip:Show()
+		end })
 	self.totals:SetPoint("TOPLEFT", 0, listTop)
 	self.totals:SetPoint("BOTTOMRIGHT")
 	self.totals:SetEmptyText("No raids recorded in this period.")
@@ -2813,12 +2904,14 @@ end
 Theme.OnWidth(function()
 	local extra = S.contentW - Theme.BASE_CONTENT_W
 	local left = math.floor(extra / 3)
-	RT.LEFT_W = 270 + left
-	RT.RIGHT_W = S.contentW - RT.LEFT_W - SP.xl
+	RT.LEFT_W = 276 + left
+	RT.RIGHT_W = S.contentW - RT.LEFT_W - RT.GAP
+	RT.signedTime = extra > 0 -- v0.19.8: room for the sign-up's time too
+	local timeW = RT.signedTime and 46 or 0
 	RT.ATT_LEFT_W = 270 + left
-	RT.ATT_RIGHT_W = S.contentW - RT.ATT_LEFT_W - SP.xl
+	RT.ATT_RIGHT_W = S.contentW - RT.ATT_LEFT_W - RT.GAP
 	Theme.Grow(RT.EVENT_COLUMNS, "raid", left)
-	Theme.Grow(RT.INVITE_COLUMNS, "name", extra - left)
+	Theme.Grow(RT.INVITE_COLUMNS, { name = extra - left - timeW, signed = timeW })
 	Theme.Grow(RT.RECORD_COLUMNS, "raid", left)
 	Theme.Grow(RT.PEOPLE_COLUMNS, "name", extra - left)
 	Theme.Grow(RT.TOTAL_COLUMNS, "name", extra)

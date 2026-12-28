@@ -1001,6 +1001,26 @@ addon read.
 255. [ ] Two DPS Priests signed up, Groups → **Auto-fill**: one in Run 1,
      one in Run 2.
 
+## v0.19.8 The Raids and Attendance lists read in full
+
+256. [ ] Raids at **Normal** window width: nothing in either list ends in
+     "…": the day and time on the left ("Wed 30 Dec 20:00"), and Status,
+     Raid, Role ("Heal"), Rank and Signed ("25 Nov") on the right. Only a
+     very long name is shortened to "Mazhoka P.", with the full name on the
+     hover. If anything is still cut, send a screenshot.
+257. [ ] Hover a name: the role in full ("Signed up as Healer"), the day and
+     time they signed up, and "away that day" if they marked it.
+258. [ ] Settings → Display → Window width **Wide**, reload: Signed shows the
+     day and the time.
+259. [ ] A night with two raids reads "Hyjal +1" in the raid list; hover it
+     for both names.
+260. [ ] Raids → Attendance at **Normal** width, *By raid* and *Totals*: no
+     name (a very long one reads "Mazhoka P."), date, raid, result or "23h before" ends in "…",
+     and no header touches the one beside it, also with the sort arrow on it
+     (click each Totals header).
+261. [ ] Hover a row in *Totals*: the full name and "Attendance credit for 5
+     of 7 raids (71%)".
+
 ## v0.19.7 Feral druids aren't taken for tanks
 
 250. [ ] A Feral druid who never picked a role signs up: the list shows

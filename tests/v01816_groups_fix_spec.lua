@@ -190,8 +190,7 @@ describe("v0.18.16 the raid list's Signed column", function()
 			Theme.SetWidth(w)
 			local col = RT.EVENT_COLUMNS[3]
 			assert.equal("signed", col.key)
-			-- List cells are 16 narrower than their column.
-			assert.is_true(col.width - 16 >= #text * W.STUB_CHAR_W, w)
+			assert.is_true(col.width - 2 * RT.EVENT_PAD >= #text * W.STUB_CHAR_W, w)
 			local total = 0
 			for _, c in ipairs(RT.EVENT_COLUMNS) do total = total + c.width end
 			assert.is_true(total <= RT.LEFT_W, w)

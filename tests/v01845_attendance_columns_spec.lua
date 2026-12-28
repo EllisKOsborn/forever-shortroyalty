@@ -55,8 +55,8 @@ describe("v0.18.45 attendance totals add up", function()
 			local total = 0
 			for _, c in ipairs(RT.TOTAL_COLUMNS) do
 				total = total + c.width
-				-- List cells are 16 narrower than their column.
-				assert.is_true(c.width - 16 >= #c.title * W.STUB_CHAR_W, w .. " " .. c.title)
+				-- List cells are narrower than their column (v0.19.8: 8, was 16).
+				assert.is_true(c.width - 2 * RT.ATT_PAD >= #c.title * W.STUB_CHAR_W, w .. " " .. c.title)
 			end
 			assert.equal(Theme.SIZES.contentW - Theme.SPACE.m, total, w)
 		end

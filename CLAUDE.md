@@ -46,6 +46,32 @@ bridged to the addon only by copy and paste.
   two groups. `RG.AutoFill` picks DPS Priests' runs first (`fixed`, `kept`).
   Tests `tests/v0198_dps_priest_spec.lua`. TESTING 253–255. The officers'
   document only asks for a DPS Priest in the 20-player raid: the owner knows.
+- **v0.19.8 also (not released yet; from two other chats, merged here; an officer's Raids screenshot at
+  Normal width: "Heal…", "25 Nov, 00:…", "Etay Summe…", "Wed 30 Dec 20:…"):**
+  Raids view columns measured with the real fonts: `tests/helpers/ttf.lua`
+  (`load(path)` → width(text, size) from the .ttf) × `GAME` 1.11 (from that
+  screenshot the game draws about 1.09–1.10 × the font file's widths). **Use
+  it for any new column**, not only the stub's 7 px a letter. `RT.LEFT_W` 276,
+  `RT.GAP` `SP.xs` (the left list keeps its scroll bar's 12 px free),
+  `RT.EVENT_PAD` 4, INVITE_COLUMNS n 26 / name 144 / status 73 / place 49 /
+  role 41 / rank 63 / signed 56: no px to spare at Normal. `RT.ROLE_SHORT`
+  Heal, `RT.STATUS_SHORT` Can't / No reply, `RT.SignedDay(at, time)` (day;
+  with the time when `RT.signedTime` = wider than Normal), `RT.RaidWords(r)`
+  + `fitCell` ("Hyjal +1"), pure `RT.RowStatus(r)` (hover: role, away).
+  Names over about 16 letters: pure `RT.ShortName(name)` → "Mazhoka P."
+  (owner, 28 Dec: "Shorten to Mazhoka P."); with "2x" and "away" both, the
+  first name alone. Also used by the
+  three Attendance lists (`RT.SetName`). Tests
+  `tests/v0198_raid_columns_spec.lua`; pictures raids, raids-signed,
+  raids-invite, raids-multi. TESTING 256–259.
+  Also the **Attendance view**, measured the same way: `RT.ATT_PAD` 4 (By
+  raid, Totals), `RT.PLAYER_PAD` 8 (Players: already fitted, unchanged), the
+  gap between the By raid lists is `RT.GAP`. Name = the rest: 140 By raid,
+  137 Totals (room for "Mazhoka Plumpfoot", no px to spare). No words
+  shortened. `RT.ShortRaids(ev)` ("Hyjal +1", shared with RaidWords),
+  `RT.RecordWords(rec, checking)`, `RT.TotalTipLines(r)` (Totals had no
+  hover). A right-aligned header's sort arrow needs title + 12 px ≤ width.
+  Pictures raids-attendance, raids-totals. TESTING 260–261.
 - **v0.19.7 (released 28 Dec on `main`, owner: "Release v0.19.6", renumbered because another chat had just released that number; owner, 28 Dec: "Plopparn isn't actually a tank, I
   don't know why he's showing as tank. He's feral - DPS."):** three causes.
   `ROLE_GUESS.DRUID` Feral was TANK → DPS (never guess a tank).
