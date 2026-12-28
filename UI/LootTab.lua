@@ -459,10 +459,24 @@ end
 ---------------------------------------------------------------------------
 -- Columns and cells
 ---------------------------------------------------------------------------
+-- v0.19.10 (owner, 28 Dec: "the ones with points that I've reserved before
+-- should be at the top, then alphabetical"): the items you have points on,
+-- most first, then every other item by name (points at or below 0 count as
+-- none). The Points header; the list opens with it. Pure.
+function LT.ByMyPoints(a, b)
+	local ap, bp = math.max(a.mine or 0, 0), math.max(b.mine or 0, 0)
+	if ap ~= bp then return ap > bp end
+	local an, bn = itemName(a.item):lower(), itemName(b.item):lower()
+	if an ~= bn then return an < bn end
+	return a.item < b.item
+end
+-- Widths measured with the real fonts: with 8 px a side "Points" and
+-- "Reserved" ran together.
+LT.ITEM_PAD = SP.xs
 LT.ITEM_COLUMNS = {
-	{ key = "item", title = "Item", width = 200, sort = byName },
-	{ key = "mine", title = "Points", width = 64, align = "RIGHT" },
-	{ key = "count", title = "Reserved", width = LT.LEFT_W - 264 - SP.m, align = "RIGHT" },
+	{ key = "item", title = "Item", width = 194, sort = byName },
+	{ key = "mine", title = "Points", width = 60, align = "RIGHT", sort = LT.ByMyPoints },
+	{ key = "count", title = "Reserved", width = LT.LEFT_W - 254 - SP.m, align = "RIGHT" },
 }
 -- v0.18.40 (owner, 17 Dec: "Everyone's names are all over the place in
 -- the soft reserves … Sorting by name instead?"): Who reserved what sorts
@@ -698,9 +712,10 @@ function LT:Build(page)
 	})
 	self.kindMenu:SetPoint("TOPLEFT", LT.LEFT_W - LT.KIND_W, listTop)
 	self.itemList = W.List(rv, {
-		columns = LT.ITEM_COLUMNS, setCell = setCell, onEnter = rowTip,
+		columns = LT.ITEM_COLUMNS, setCell = setCell, onEnter = rowTip, pad = LT.ITEM_PAD,
 		onClick = function(r) LT.item = r.item; LT:Refresh() end,
 	})
+	self.itemList.sortCol, self.itemList.sortDesc = 2, false -- Points: mine first (LT.ByMyPoints)
 	self.itemList:SetPoint("TOPLEFT", 0, listTop - S.control - SP.s)
 	self.itemList:SetPoint("BOTTOMLEFT", 0, S.control + SP.m)
 	self.itemList:SetWidth(LT.LEFT_W)
@@ -1871,7 +1886,7 @@ function LT:RefreshReserves(st, me, now)
 			rows[#rows + 1] = { item = i, mine = me and R.PointsOf(st, me, i) or 0, count = count }
 		end
 	end
-	table.sort(rows, byName)
+	table.sort(rows, LT.ByMyPoints)
 	-- The chosen item is always one you can see (search or another raid
 	-- can hide it), so "Reserve this" never reserves something off screen.
 	local shown = false

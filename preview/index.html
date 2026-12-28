@@ -1275,7 +1275,8 @@ function loot() {
   if (view === "reserves") {
     const mine = { 0: 0, 1: 0, 2: 40, 3: 10, 4: 0, 5: 0, 6: 0, 7: 20, 8: 0, 9: 0 };
     const by = { 0: 4, 1: 3, 2: 2, 3: 1, 5: 2, 7: 1, 8: 1, 9: 1 };
-    const items = LOOT.slice(0, 10).map((x, i) => ({ i, mine: mine[i], by: by[i] || 0 }));
+    const items = LOOT.slice(0, 10).map((x, i) => ({ i, mine: mine[i], by: by[i] || 0 }))
+      .sort((a, b) => b.mine - a.mine || LOOT[a.i][0].localeCompare(LOOT[b.i][0])); // v0.19.10: your points first
     const who = [[1, 0, 120], [5, 0, 30], [9, 0, 0], [1, 5, 0], [0, 2, 40], [7, 2, 10], [4, 1, 60], [10, 1, 20], [4, 7, 0], [3, 3, 10], [6, 5, 0], [11, 5, 0], [0, 9, 10], [2, 8, 30], [8, 9, 0]]
       .map(([m, i, p]) => ({ m: M[m], i, p })).sort((a, b) => a.m.name.localeCompare(b.m.name) || LOOT[a.i][0].localeCompare(LOOT[b.i][0])) // v0.18.40: by player
       .map((r, n, all) => ({ ...r, rep: n > 0 && all[n - 1].m === r.m }));
@@ -1285,9 +1286,9 @@ function loot() {
       `<div class="abs" style="left:0;top:${t0 + 34}px">Your reserve (1 of 1): ${itm(2)}  <span class="dim small">·  you can change it until an officer locks reserves</span></div>
       <div class="abs" style="left:0;top:${t0 + 74}px;width:${LW - 140 - 8}px">${box("", "Search name, slot, ID")}</div>` +
       menu("All items", `left:${LW - 140}px;top:${t0 + 74}px;width:140px`) +
-      list([{ key: "n", t: "Item", w: 190 }, { key: "p", t: "Points", w: 74, r: 1 }, { key: "b", t: "Reserved", w: 60, r: 1 }], items,
+      list([{ key: "n", t: "Item", w: 194 }, { key: "p", t: "Points", w: 60, r: 1 }, { key: "b", t: "Reserved", w: 64, r: 1 }], items,
         (it, c) => c.key === "n" ? (it.i === 2 ? '<span class="acc">• </span>' : "") + itm(it.i) : c.key === "p" ? pts(it.mine) : it.by || DASH,
-        { click: true, sel: (it) => it.i === 2, style: `left:0;top:${t0 + 74 + T.sizes.control + T.space.s}px;bottom:44px;width:${LW}px` }) +
+        { click: true, sort: { key: "p" }, sel: (it) => it.i === 2, style: `--cellpad:4px;left:0;top:${t0 + 74 + T.sizes.control + T.space.s}px;bottom:44px;width:${LW}px` }) +
       `<div class="abs" style="left:0;bottom:0;display:flex;gap:8px;align-items:center">${btn("Reserve this", "primary disabled")}${btn("Clear mine")}<span class="dim small">To change, clear yours first.</span></div>` +
       `<div class="abs dim" style="left:${RX}px;top:${t0 + 54}px;font-size:12px">Who reserved what  <span class="faint">·  2 RESERVES EACH  ·  15 OF 44</span></div>` +
       list([{ key: "n", t: "Name", w: 120 }, { key: "i", t: "Reserve", w: 190 }, { key: "p", t: "Points", w: 64, r: 1 }], who,

@@ -32,6 +32,15 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.19.10 (not released yet; owner, 28 Dec, Loot → Reserves screenshot: "the
+  ones with points that I've reserved before should be at the top, then
+  alphabetical"):** `LT.ByMyPoints(a, b)` (pure: my points > 0, most first,
+  then by name; penalties count as none) sorts the item list and is the
+  Points header; the list opens with it (`itemList.sortCol` 2; Item = plain
+  A–Z). `LT.ITEM_PAD` 4, columns 194 / 60 / 64 ("Points" and "Reserved" ran
+  together; measured with `tests/helpers/ttf.lua`). Set a list's `sortCol`
+  and `sortDesc` together (the stub returns a function for unset fields).
+  Tests `tests/v01910_my_points_first_spec.lua`; picture loot. TESTING 268.
 - **v0.19.9 (released 28 Dec on `main`, owner: "Release v0.19.9"; an officer's list via the owner, 28 Dec:
   "Only calculate attendance for ordinary raids after the person joined the
   guild", "only … on ordinary raid days and times … Thursday and Monday",

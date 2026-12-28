@@ -989,6 +989,14 @@ addon read.
      and other officers see the same.
 237. (v0.19.4: members see the numbered list too, see 244.)
 
+## v0.19.10 Your points first when reserving
+
+268. [ ] Loot → Reserves on a raid where you have points on an item (your
+     Priest on Hyjal: Astraea's Promise, 20): the items you have points on
+     are at the top, most first, then the rest A–Z. Search and the kind
+     menu keep that order. Click **Item**: plain A–Z; **Points**: back.
+     "Points" and "Reserved" don't touch. (Set the window to Wide too.)
+
 ## v0.19.9 Attendance on raid days, since you joined
 
 264. [ ] Officer, a few minutes after login: `/sr debug` line **Guild log**

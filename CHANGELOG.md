@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.19.10 (not released yet): your points first when reserving
+
+- **Loot → Reserves lists the items you have points on first**, most points
+  at the top, then everything else A–Z. Points are per character, so it's
+  the character you're logged in on. Search and the filters keep the same
+  order. Click **Item** for plain A–Z, **Points** to go back.
+- The **Points** and **Reserved** headings no longer run into each other.
+
 ## v0.19.9 (28 Dec 2026): attendance on raid days, since you joined
 
 Asked for by an officer, 28 Dec.
