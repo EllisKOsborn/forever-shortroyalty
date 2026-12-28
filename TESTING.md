@@ -989,18 +989,38 @@ addon read.
      and other officers see the same.
 237. (v0.19.4: members see the numbered list too, see 244.)
 
-## v0.19.5 The Raids lists read in full
+## v0.19.7 The Raids lists read in full
 
-246. [ ] Raids at **Normal** window width: nothing in either list ends in
+250. [ ] Raids at **Normal** window width: nothing in either list ends in
      "…": the day and time on the left ("Wed 30 Dec 20:00"), and Status,
      Raid, Role ("Heal"), Rank and Signed ("25 Nov") on the right. Only a
      very long name may be cut. If a word still is, send a screenshot.
-247. [ ] Hover a name: the role in full ("Signed up as Healer"), the day and
+251. [ ] Hover a name: the role in full ("Signed up as Healer"), the day and
      time they signed up, and "away that day" if they marked it.
-248. [ ] Settings → Display → Window width **Wide**, reload: Signed shows the
+252. [ ] Settings → Display → Window width **Wide**, reload: Signed shows the
      day and the time.
-249. [ ] A night with two raids reads "Hyjal +1" in the raid list; hover it
+253. [ ] A night with two raids reads "Hyjal +1" in the raid list; hover it
      for both names.
+
+## v0.19.6 Attendance catches up both ways
+
+249. [ ] Two officers: the first is offline during a raid's start that the
+     second one records. Next time, the first is online before the second
+     logs in. Within about 3 minutes the raid shows under Raids →
+     Attendance → By raid for the first officer, without a reload.
+
+## v0.19.5 The first 10 make a whole group
+
+246. [ ] Raids, a Barrow Deeps raid with two groups: the first 10 names have
+     one of each class (as far as the sign-ups allow), a tank, a second tank,
+     2 healers and 6 DPS. The only Druid and the second tank stand above a
+     third healer. Hover: "The first 10 need: …" / "The first 20 need: …".
+247. [ ] Hover a DPS who has Tank: Off in the roster planner and got the
+     second tank spot: it says so. Set their Tank cell to **No** (Roster →
+     Officers): the next main tank takes that spot in the first 10.
+248. [ ] Two officers: the first is online. The second changes a planner mark
+     while the first is offline, logs out, and logs in again after the first
+     is on. Within about 3 minutes the first officer sees the change.
 
 ## v0.19.4 Signed up or tentative on the Groups page
 

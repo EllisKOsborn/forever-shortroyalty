@@ -146,7 +146,8 @@ describe("v0.19.4 the order follows the raid", function()
 	it("the hover says which raid's rules are used", function()
 		local SK = world("Officer")
 		local IO = SK.InviteOrder
-		assert.equal("Barrow Deeps, 2 groups of 10. Each needs 1 tank, 1 DPS who can tank, 2 healers and 6 DPS, with one of every class.",
+		assert.equal("Barrow Deeps, 2 groups of 10. Each needs 1 tank, 1 DPS who can tank, 2 healers and 6 DPS, with one of every class. " ..
+			"The first 10 in the list make a whole group.",
 			IO.NeedsText("barrow", 2))
 		assert.equal("Hyjal Summit, 20 players: 2 tanks, 4 healers and 14 DPS, with one of every class, " ..
 			"2 Paladins, a DPS Priest and a DPS Druid.",

@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.19.5 (not released yet): the Raids lists read in full
+## v0.19.7 (not released yet): the Raids lists read in full
 
 - Raids: words were cut off at Normal window width ("Heal…", "25 Nov,
   00:…", "Wed 30 Dec 20:…", "Etay Summe…"; an officer's screenshot, 28 Dec).
@@ -11,10 +11,33 @@
     list again in a Wide or Extra wide window;
   - shorter words: **Heal**, **Can't** and **No reply**. Hover a name for the
     full ones;
-  - names get half as much room again. Only very long ones (about 18
-    letters or more) are still cut, with the full name on the hover.
+  - names get half as much room again. Only very long ones (more than
+    about 16 letters) are still cut, with the full name on the hover.
 - The hover on a sign-up now also says their role, and when they're away that
   day.
+
+## v0.19.6 (28 Dec 2026): attendance catches up both ways
+
+- **Attendance:** an officer who logged in first never got the raids another
+  officer brought when they logged in later, or newer changes to them
+  (Bench, Doesn't count), until they logged in again. Now their game asks
+  for them. (The officer who was already online needs this version.) The
+  roster planner got the same fix in v0.19.5.
+
+## v0.19.5 (28 Dec 2026): the first 10 make a whole group
+
+- **Invite order** for raids with two groups (Barrow Deeps): the first 10 in
+  the list now make a whole group, with one of each class. The next 10 bring
+  it to two of each class (the officers' document, changed 28 Dec). Before,
+  all 20 spots were filled at once and then listed by rank and sign-up time,
+  so a third healer could stand above the only Druid or the second tank.
+  Auto-fill and Reset order use the same rule.
+- Hovering a name says which part of the list needs them ("The first 10
+  need: healer"). If someone gets the second tank spot because Tank is
+  **Off** in the roster planner, it says that too.
+- **Roster planner marks** could stay out of date for an officer who was
+  already online when another officer logged in with newer ones. Now both
+  sides catch up. (Both need this version.)
 
 ## v0.19.4 (28 Dec 2026): invite order for everyone, answers on the Groups page
 
