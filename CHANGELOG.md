@@ -2,10 +2,10 @@
 
 ## v0.19.4 (not released yet): signed up or tentative on the Groups page
 
-- Raids → Groups: the **Available** list has a heading for who **signed
-  up** and who is **tentative** (owner, 28 Dec), each with a count. Players
-  who are In but have no group yet come first, under their own heading.
-- The list is two rows taller, so the headings don't push names out.
+- Raids → Groups: every player on **Available** and **Bench** now shows
+  their answer beside their role: **Signed up**, **Tentative** or **Can't
+  come** (owner, 28 Dec). Signed-up players come first. Someone who is In
+  but has no group yet shows **No group**.
 - "Run 1 · Group 1" and the hint line above the groups were cut off: they
   now read "Run 1 · Grp 1" and a shorter sentence.
 

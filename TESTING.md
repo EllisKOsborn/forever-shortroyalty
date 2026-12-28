@@ -992,12 +992,12 @@ addon read.
 
 ## v0.19.4 Signed up or tentative on the Groups page
 
-242. [ ] Raids → Groups on a raid with sign-ups: **Available** shows
-     **Signed up (n)** with those players, then **Tentative (n)** with
-     theirs. Drag a name into a group and back: the counts follow. A click
-     on a heading picks nobody up; with a name picked up, a click on a
-     heading puts it back in Available. With two runs the boxes read "Run 1
-     · Grp 1" in full, and the line above the groups isn't cut off.
+242. [ ] Raids → Groups on a raid with sign-ups: every name on
+     **Available** and **Bench** shows its role letter and **Signed up**,
+     **Tentative** or **Can't come** on the right, signed-up players first,
+     and no name or answer is cut off. Drag a name into a group, onto the
+     Bench and back: works as before. With two runs the boxes read "Run 1 ·
+     Grp 1" in full, and the line above the groups isn't cut off.
 
 ## v0.19.3 Tier tokens in the reserves menu
 

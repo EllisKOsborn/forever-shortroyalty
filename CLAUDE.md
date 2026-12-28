@@ -34,15 +34,17 @@ bridged to the addon only by copy and paste.
 ## Start here (handover, 14 Nov 2026)
 - **v0.19.4 (not released; owner, 28 Dec, Groups screenshot: "it would be
   nice to see in the available list who signed up and who clicked
-  tentative"):** pure `RT.AvailItems(L)` = heading rows `{ section, text }`
-  "In, no group yet (n)" / "Signed up (n)" / "Tentative (n)" (empty ones left
-  out) + their players; a heading can't be picked up, only dropped on
-  (= Available). `RT.GRP_AVAIL_H` 274 (was 230; Bench keeps 4 rows at
-  Normal). Headings, not a word per row: long names leave no room. Cut-off
-  texts in the same screenshot: `RT.GroupTitle` "Run 2 · Grp 1", shorter
-  `GroupsHint`. In-game text is about 10 % wider than the preview's. Tests
-  `tests/v0194_available_status_spec.lua`; pictures raids-groups*. TESTING
-  242.
+  tentative", then "It should show the status of them in the
+  available/bench - that only shows D or H or T?"):** every row on Available
+  and Bench has the answer on the right: pure `RT.SideText(r)` ("H  Signed
+  up", "T  Tentative", "D  Can't come", "No group" = In without a group, +
+  late / away) in `row.stat` (micro); name small, in the space left. Pure
+  `RT.ByAnswer(rows…)` orders by answer. (Headings per answer were tried
+  first; the owner wanted it on each player.) `RT.GRP_SIDE_W` 220 (was 200),
+  gap `SP.s`. Cut-off texts in the same screenshot: `RT.GroupTitle` "Run 2 ·
+  Grp 1", shorter `GroupsHint`. In-game text is about 10 % wider than the
+  preview's. Tests `tests/v0194_available_status_spec.lua`; pictures
+  raids-groups*. TESTING 242.
 - **v0.19.3 (released 28 Dec on `main`, owner: "Release v0.19.3"; owner, 28 Dec: "Add a drop-down option for
   'tier tokens' into the soft reserves section on Loot > Reserves"):**
   `LT.ITEM_KINDS` "tier" (second row), pure `LT.IsTierToken(name)`

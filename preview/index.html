@@ -1032,7 +1032,7 @@ function raids() {
   const slot = (m, extra) => m ? `${cls(m)} <span class="dim">${RL[m.cls] || "D"}</span>${extra || ""}` : '<span class="faint">empty</span>';
   if (view === "groups") {
     // v0.11.0: Onyxia's Lair, 8 groups of five; Available and Bench on the right.
-    const GW = T.sizes.contentW - 200 - 16, CW = Math.floor(GW / 4), RH = 18, BH = RH * 6 + 4, y0 = t0 + 24 + 8 + 20 + 16 + 8;
+    const GW = T.sizes.contentW - 220 - 8, CW = Math.floor(GW / 4), RH = 18, BH = RH * 6 + 4, y0 = t0 + 24 + 8 + 20 + 16 + 8;
     // v0.18.15 (runs=1): Barrow Deeps run by two teams, groups 1-2 and 3-4.
     const runs = S.runs === "1", nBox = runs ? 4 : 8;
     let boxes = "";
@@ -1044,8 +1044,11 @@ function raids() {
         ${[0, 1, 2, 3, 4].map((i) => `<div class="small" style="height:${RH}px;line-height:${RH}px;padding:0 6px;white-space:nowrap;overflow:hidden">${slot(ms[i], g === 3 && i === 1 ? ' <span class="spark">late</span>' : g === 5 && i === 0 ? ' <span class="bad">away</span>' : "")}</div>`).join("")}</div>`;
     }
     const av = runs ? M.slice(19, 22) : M.slice(33, 40), nT = runs ? 1 : 2, bench = runs ? M.slice(22, 24) : M.slice(40, 43);
-    // v0.19.4: headings for who signed up and who is tentative.
-    const avail = [{ sec: `Signed up (${av.length - nT})` }, ...av.slice(0, -nT), { sec: `Tentative (${nT})` }, ...av.slice(-nT)];
+    // v0.19.4: each Available / Bench row says the player's answer.
+    const LAST = ["Underhill", "Tinywand", "Summermoon", "Copperkettle", "Placeholder", "Efternamn", "Guardian"];
+    const side = (rows, tent) => rows.map((m, i) => ({ m, name: m.name + " " + LAST[i % LAST.length], t: i >= rows.length - tent }));
+    const avail = side(av, nT), onBench = side(bench, 1);
+    const sideRow = (r) => `<span class="small" style="display:flex;justify-content:space-between;width:196px"><span class="ell">${cls({ ...r.m, name: r.name })}</span><span style="font-size:11px;flex:none;padding-left:4px"><span class="dim">${RL[r.m.cls] || "D"}</span>&nbsp; ${r.t ? "Tentative" : '<span class="good">Signed up</span>'}</span></span>`;
     // v0.14.0: a night with Hyjal and Onyxia has groups per instance (chips on the right).
     const keyChips = runs ? (officer ? `<div class="abs" style="right:0;top:${t0 + 28}px;display:flex;gap:2px"><span class="chip on">Runs: 2</span></div>` : "")
       : S.multi ? `<div class="abs" style="right:0;top:${t0 + 28}px;display:flex;gap:2px"><span class="chip">Hyjal</span><span class="chip on">Onyxia</span></div>` : "";
@@ -1058,8 +1061,8 @@ function raids() {
       ${officer ? btn("Reset order", "", `style="position:absolute;right:${runs ? 292 : 244}px;top:${t0}px"`) + btn("Auto-fill", "", `style="position:absolute;right:${runs ? 196 : 148}px;top:${t0}px"`) + btn(setup, "primary", `style="position:absolute;right:0;top:${t0}px"`) : ""}
       <div class="abs faint small ell" style="left:0;right:0;top:${t0 + 52}px">${officer ? "Drag a name to where it goes, or click it and then the place. Right-click: late, leaving early, absent." : mine}</div>
       ${boxes}
-      ${list([{ key: "n", t: "Available", w: 188 }], avail, (m) => m.sec ? `<span class="small" style="font-weight:600">${m.sec}</span>` : slot(m), { click: true, rowAttr: (m) => m.sec ? 'style="border-bottom-color:var(--lineStrong)"' : "", style: `left:${GW + 16}px;right:0;top:${y0}px;height:274px` })}
-      ${list([{ key: "n", t: "Bench", w: 188 }], bench, (m) => slot(m), { click: true, style: `left:${GW + 16}px;right:0;top:${y0 + 282}px;bottom:0` })}`;
+      ${list([{ key: "n", t: "Available", w: 208 }], avail, sideRow, { click: true, style: `left:${GW + 8}px;right:0;top:${y0}px;height:230px` })}
+      ${list([{ key: "n", t: "Bench", w: 208 }], onBench, sideRow, { click: true, style: `left:${GW + 8}px;right:0;top:${y0 + 238}px;bottom:0` })}`;
   }
   if (view === "assign") {
     const y0 = t0 + 24 + 8 + 16 + 8, BW = 190, IW = 190, MW = T.sizes.contentW - BW - IW - 32;

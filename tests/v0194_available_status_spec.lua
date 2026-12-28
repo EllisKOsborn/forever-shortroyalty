@@ -1,11 +1,12 @@
 -- v0.19.4 (owner, 28 Dec: "it would be nice to see in the available list
--- who signed up and who clicked tentative"): Groups -> Available has a
--- heading per answer.
+-- who signed up and who clicked tentative"): then "It should show the status of
+-- them in the available/bench"): each row on Groups -> Available and Bench
+-- says the player's answer.
 local H = require("tests.helpers.load")
 
 local BOB, CAT, DOT = "Player-1-B", "Player-1-C", "Player-1-D"
 
-describe("v0.19.4 Available: signed up and tentative", function()
+describe("v0.19.4 Available and Bench say each answer", function()
 	local SK, W, B, RG, RT, e
 	before_each(function()
 		SK, W = H.load()
@@ -27,58 +28,54 @@ describe("v0.19.4 Available: signed up and tentative", function()
 		SK.DB.settings.raidsView = "groups"
 	end)
 
-	-- the list as short words: headings as text, players as names
-	local function shown()
+	local function plain(t) return (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+
+	-- what each row of a list says, as "name / right-hand text"
+	local function shown(list)
 		local out = {}
-		for _, r in ipairs(RT.grpAvail.items) do out[#out + 1] = r.section and r.text or r.name end
+		for i in ipairs(list.items) do
+			local row = list.rows[i]
+			out[i] = plain(row.cells[1]:GetText()) .. " / " .. plain(row.stat:GetText())
+		end
 		return out
 	end
 
-	it("puts signed-up players first and tentative ones under their own heading", function()
+	it("Available says who signed up and who is tentative, signed up first", function()
 		SK.MainFrame:Open("raids")
-		assert.same({ "Signed up (2)", "Cat Fern", "Dot Moss", "Tentative (1)", "Bob Stone" }, shown())
+		assert.same({ "Cat Fern / H  Signed up", "Dot Moss / D  Signed up", "Bob Stone / T  Tentative" }, shown(RT.grpAvail))
 		assert.equal(0, #SK.errors)
 	end)
 
-	it("leaves out a heading with nobody under it, and is empty with everyone placed", function()
-		B:Get().signups[e.id][BOB] = nil
+	it("the Bench says it too, also for someone who can't come any more", function()
+		for _, g in ipairs({ BOB, CAT, DOT }) do B:SetPlace(e.id, g, "b") end
+		B:Get().signups[e.id][DOT].s = "n"
 		SK.MainFrame:Open("raids")
-		assert.same({ "Signed up (2)", "Cat Fern", "Dot Moss" }, shown())
-		RG:Move(e.id, CAT, { kind = "group", n = 1 })
-		RG:Move(e.id, DOT, { kind = "group", n = 1 })
-		RT:Refresh()
-		assert.same({}, shown())
+		RT.grpBench:SetHeight(200) -- the stub has no anchored heights
+		RT.grpBench:Draw()
+		assert.same({ "Cat Fern / H  Signed up", "Bob Stone / T  Tentative", "Dot Moss / D  Can't come" }, shown(RT.grpBench))
+		assert.same({}, shown(RT.grpAvail))
 	end)
 
-	it("keeps players who are In without a group apart, at the top", function()
+	it("players who are In without a group come first and say so", function()
 		B:SetPlace(e.id, BOB, "i")
 		SK.MainFrame:Open("raids")
-		assert.same({ "In, no group yet (1)", "Bob Stone", "Signed up (2)", "Cat Fern", "Dot Moss" }, shown())
+		assert.equal("Bob Stone / T  No group", shown(RT.grpAvail)[1])
+		assert.equal(3, #RT.grpAvail.items)
 	end)
 
-	it("a heading can't be picked up, marked or opened, but a name can be put down on it", function()
+	it("keeps the late and away marks", function()
+		assert.equal("H  Signed up late", plain(RT.SideText({ role = "HEALER", status = "y", mark = "l" })))
+		assert.equal("D  Tentative away", plain(RT.SideText({ role = "DPS", status = "t", away = true })))
+		assert.equal("?  Signed up", plain(RT.SideText({ status = "y" })))
+	end)
+
+	it("clicking and dragging a name still works", function()
 		SK.MainFrame:Open("raids")
-		RG:Move(e.id, CAT, { kind = "group", n = 1 })
-		RT:Refresh()
-		local head = RT.grpAvail.items[1]
-		assert.is_true(head.section)
-		local click = RT.grpAvail.opts.onClick
-		click(head, "LeftButton")
-		assert.is_nil(RT.carry)
-		click(head, "RightButton")
-		RT.grpAvail.opts.onEnter(RT.grpAvail.rows[1], head)
 		local row = RT.grpAvail.rows[1]
-		row.item = head
 		row:GetScript("OnDragStart")(row)
-		assert.is_nil(RT.carry)
-		RT:StartCarry({ guid = CAT, name = "Cat Fern" }, false)
-		click(head, "LeftButton")
-		assert.is_nil(RT.carry)
-		assert.is_nil(B.PlaceOf(B:Get(), e.id, CAT))
-		-- a member's click on a heading opens nobody
-		SK.DB.officer[W.player.guid] = nil
-		click(head, "LeftButton")
-		click(head, "RightButton")
+		assert.equal(CAT, RT.carry.guid)
+		RT:DropOn({ kind = "group", n = 1 })
+		assert.equal(1, (RG.SlotOf(B:Get(), e.id, CAT)))
 		assert.equal(0, #SK.errors)
 	end)
 

@@ -1495,11 +1495,10 @@ end
 -- back to Available; dropping on someone swaps the two. Right-click marks
 -- late, leaving early, absent. Everyone else sees it read-only.
 ---------------------------------------------------------------------------
-RT.GRP_SIDE_W = 200
-RT.GRP_W = S.contentW - RT.GRP_SIDE_W - SP.l
+RT.GRP_SIDE_W = 220 -- v0.19.4: was 200; room for name, role and answer
+RT.GRP_W = S.contentW - RT.GRP_SIDE_W - SP.s
 RT.GRP_COLS = 4
 RT.GRP_ROW = 18
-RT.GRP_AVAIL_H = 274 -- v0.19.4: two rows more, for the headings
 local ROLE_LETTER = { TANK = "T", HEALER = "H", DPS = "D" }
 local MARK_TONE = { l = "spark", e = "spark", a = "bad" }
 
@@ -1534,21 +1533,27 @@ function RT.FillText(what, placed, benched, out)
 		benched > 0 and (", " .. benched .. " on the bench") or "", short)
 end
 
--- v0.19.4: the Available list: players who are In without a group, then
--- who signed up, then who is tentative, each under a heading with a count
--- (rows { section = true, text }). Empty headings are left out. Pure.
-function RT.AvailItems(L)
-	local out = {}
-	local function part(text, rows)
-		if #rows == 0 then return end
-		out[#out + 1] = { section = true, text = text .. " (" .. #rows .. ")" }
-		for _, r in ipairs(rows) do out[#out + 1] = r end
+-- v0.19.4: the right-hand text on an Available or Bench row: role letter,
+-- the player's answer (or "No group": In, but not in a group) and a late /
+-- away mark. Pure.
+function RT.SideText(r)
+	local mark = r.mark and r.mark ~= "" and (" " .. Theme.Paint(MARK_TONE[r.mark], SK.RaidGroups.MARK_SHORT[r.mark])) or ""
+	if r.away then mark = mark .. " " .. Theme.Paint("bad", "away") end
+	local answer = r.place == "i" and Theme.Paint("spark", "No group")
+		or Theme.Paint(STATUS_TONE[r.status] or "dim", Board.STATUS_NAME[r.status] or "")
+	return Theme.Paint(r.roleGuess and "faint" or "dim", ROLE_LETTER[r.role or ""] or "?") .. "  " .. answer .. mark
+end
+
+-- v0.19.4: rows by answer (In without a group, signed up, tentative, can't
+-- come), otherwise in the order they came. Pure.
+function RT.ByAnswer(...)
+	local parts, out = { i = {}, y = {}, t = {}, n = {} }, {}
+	for _, rows in ipairs({ ... }) do
+		for _, r in ipairs(rows) do table.insert(r.place == "i" and parts.i or parts[r.status] or parts.n, r) end
 	end
-	local signed, tentative = {}, {}
-	for _, r in ipairs(L.available) do table.insert(r.status == "t" and tentative or signed, r) end
-	part("In, no group yet", L.unplaced)
-	part(Board.STATUS_NAME.y, signed)
-	part(Board.STATUS_NAME.t, tentative)
+	for _, k in ipairs({ "i", "y", "t", "n" }) do
+		for _, r in ipairs(parts[k]) do out[#out + 1] = r end
+	end
 	return out
 end
 
@@ -1761,36 +1766,29 @@ function RT:BuildGroups(page, top)
 	end
 	-- Right side: Available (signed up, not placed) and Bench.
 	local side = CreateFrame("Frame", nil, gp)
-	side:SetPoint("TOPLEFT", RT.GRP_W + SP.l, -y0)
+	side:SetPoint("TOPLEFT", RT.GRP_W + SP.s, -y0)
 	side:SetPoint("BOTTOMRIGHT")
 	local function sideList(title, kind)
 		local l = W.List(side, {
 			columns = { { key = "name", title = title, width = RT.GRP_SIDE_W - SP.m } },
-			setCell = function(fs, r) fs:SetText(r.section and "" or RT.SlotText(r)) end,
-			-- a heading (v0.19.4) is only a place to put a name down
-			onClick = function(r, button) RT:SlotClick(not r.section and r or nil, { kind = kind }, button) end,
-			onEnter = function(row, r) if not r.section then RT:SlotTip(row, r) end end,
+			setCell = function(fs, r) fs:SetText(Theme.ClassText(r.name, r.class)) end,
+			onClick = function(r, button) RT:SlotClick(r, { kind = kind }, button) end,
+			onEnter = function(row, r) RT:SlotTip(row, r) end,
 			decorate = function(row)
 				row:RegisterForDrag("LeftButton")
-				row:SetScript("OnDragStart", function(selfRow)
-					local r = selfRow.item
-					if r and not r.section then RT:StartCarry(r, true) end
-				end)
+				row:SetScript("OnDragStart", function(selfRow) if selfRow.item then RT:StartCarry(selfRow.item, true) end end)
 				row:SetScript("OnDragStop", function() RT:StopDrag() end)
-				row.head = Theme.Text(row, "smallStrong", "text")
-				row.head:SetPoint("BOTTOMLEFT", SP.s, SP.xs)
-				row.head:SetWordWrap(false)
-				row.head:Hide()
-				row.band = Theme.Rule(row, "lineStrong")
-				row.band:SetPoint("BOTTOMLEFT")
-				row.band:SetPoint("BOTTOMRIGHT")
-				row.band:Hide()
+				-- v0.19.4: the answer on the right; the name gets the rest.
+				row.stat = Theme.Text(row, "micro", "dim")
+				row.stat:SetPoint("RIGHT", -SP.xs, 0)
+				row.stat:SetWordWrap(false)
+				local name = row.cells[1]
+				Theme.Font(name, "small", "text")
+				name:ClearAllPoints()
+				name:SetPoint("LEFT", SP.s, 0)
+				name:SetPoint("RIGHT", row.stat, "LEFT", -SP.xs, 0)
 			end,
-			update = function(row, r)
-				row.head:SetShown(r.section == true)
-				row.band:SetShown(r.section == true)
-				if r.section then row.head:SetText(r.text) end
-			end,
+			update = function(row, r) row.stat:SetText(RT.SideText(r)) end,
 		})
 		l:EnableMouse(true)
 		l:SetScript("OnMouseUp", function(selfL, button) if button == "LeftButton" and RT.carry then RT:DropOn(selfL.drop) end end)
@@ -1800,7 +1798,7 @@ function RT:BuildGroups(page, top)
 	self.grpAvail = sideList("Available", "available")
 	self.grpAvail:SetPoint("TOPLEFT")
 	self.grpAvail:SetPoint("TOPRIGHT")
-	self.grpAvail:SetHeight(RT.GRP_AVAIL_H)
+	self.grpAvail:SetHeight(230)
 	self.grpBench = sideList("Bench", "bench")
 	self.grpBench:SetPoint("TOPLEFT", self.grpAvail, "BOTTOMLEFT", 0, -SP.s)
 	self.grpBench:SetPoint("BOTTOMRIGHT")
@@ -2031,10 +2029,10 @@ function RT:RefreshGroups(now)
 			b.hl:SetShown(r ~= nil and RT.carry ~= nil and r.guid == RT.carry.guid)
 		end
 	end
-	self.grpAvail:SetItems(RT.AvailItems(L))
+	self.grpAvail:SetItems(RT.ByAnswer(L.unplaced, L.available))
 	self.grpAvail:SetEmptyText(#rows == 0 and "Nobody has signed up yet." or "Everyone signed up is placed.")
 	self.grpAvail:SetSelected(function(r) return RT.carry ~= nil and r.guid == RT.carry.guid end)
-	self.grpBench:SetItems(L.bench)
+	self.grpBench:SetItems(RT.ByAnswer(L.bench))
 	self.grpBench:SetEmptyText("Nobody on the bench.")
 	self.grpBench:SetSelected(function(r) return RT.carry ~= nil and r.guid == RT.carry.guid end)
 end
@@ -2783,8 +2781,8 @@ Theme.OnWidth(function()
 	Theme.Grow(RT.PEOPLE_COLUMNS, "name", extra - left)
 	Theme.Grow(RT.TOTAL_COLUMNS, "name", extra)
 	Theme.Grow(RT.PLAYER_COLUMNS, "name", extra)
-	RT.GRP_SIDE_W = 200 + math.floor(extra / 4)
-	RT.GRP_W = S.contentW - RT.GRP_SIDE_W - SP.l
+	RT.GRP_SIDE_W = 220 + math.floor(extra / 4)
+	RT.GRP_W = S.contentW - RT.GRP_SIDE_W - SP.s
 	RT.ASG_BOSS_W = 190 + math.floor(extra / 4)
 	RT.ASG_IN_W = 190 + math.floor(extra / 4)
 	RT.ASG_MID_W = S.contentW - RT.ASG_BOSS_W - RT.ASG_IN_W - 2 * SP.l
