@@ -9,7 +9,7 @@
 --   AQ  WHISPER  "the records I hold" { k = { [id] = { s = checks, u = changed } } },
 --                once per session to each officer online, ~90 s after login;
 --                answered with the records the asker lacks or holds older,
---                and (v0.19.5) asked back when the asker holds newer ones
+--                and (v0.19.6) asked back when the asker holds newer ones
 --
 -- Sync's queue, pause rules (not in instances, combat, chat lockdown) and
 -- limits apply. Older versions ignore both message types.
@@ -109,7 +109,7 @@ local function sane(v) return type(v) == "number" and v >= 0 and v < math.huge e
 
 -- Does the asker (their Summary, untrusted) hold a record we lack, or a
 -- copy with more checks or a later change? Without this, an officer already
--- online never got the records another one brought (v0.19.5). Att.Merge
+-- online never got the records another one brought (v0.19.6). Att.Merge
 -- decides what's kept when they arrive. Pure; tested.
 function AS.TheyHaveNewer(store, theirs, now)
 	-- When full, HandleAR refuses raids older than everything we keep. An AQ

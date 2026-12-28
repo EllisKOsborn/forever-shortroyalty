@@ -131,7 +131,7 @@ and accepted only from them, and only by a receiver who is one
 (raid key, numbers, at most 120 people, sign-ups y/t/n, Bench `{v, u}`);
 `Attendance.Copy` keeps only known fields. A rogue officer could send a
 fuller fake record; accepted risk (officers are trusted by the guild).
-v0.19.5: an `AQ` can make us send our own `AQ` back (`AS.TheyHaveNewer`).
+v0.19.6: an `AQ` can make us send our own `AQ` back (`AS.TheyHaveNewer`).
 Its entries are type-checked, times in the future are ignored, at most 2000
 are read, and each officer is asked at most once per 10 minutes.
 

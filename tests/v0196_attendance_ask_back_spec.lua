@@ -1,4 +1,4 @@
--- v0.19.5: attendance records catch up both ways. An officer already
+-- v0.19.6: attendance records catch up both ways. An officer already
 -- online never got the records another officer brought when they logged in
 -- later (AQ was answered, never asked back). Same fix as the officer
 -- roster's OQ (tests/v0195_first_ten_spec.lua).
@@ -6,7 +6,7 @@ local H = require("tests.helpers.load")
 
 local BOB, CAT = "Player-1-BOB", "Player-1-CAT"
 
-describe("v0.19.5 attendance records reach every officer", function()
+describe("v0.19.6 attendance records reach every officer", function()
 	local SK, W, A, AS, sent
 	local function deliver(t, body, sender, guid)
 		SK.Sync:OnCommReceived(SK.PREFIX, H.peerMessage(SK, t, body, guid or BOB), "WHISPER", sender or "Bob Stone")
