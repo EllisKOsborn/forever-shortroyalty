@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.19.6 (not released yet): attendance catches up both ways
+## v0.19.6 (28 Dec 2026): attendance catches up both ways
 
 - **Attendance:** an officer who logged in first never got the raids another
   officer brought when they logged in later, or newer changes to them
