@@ -989,6 +989,22 @@ addon read.
      and other officers see the same.
 237. (v0.19.4: members see the numbered list too, see 244.)
 
+## v0.19.12 A reserved item is for its reservers
+
+Everyone needs v0.19.12 for this: an older version still shows the pop-up to
+everybody (their roll just doesn't count if the loot master has v0.19.12).
+
+271. [ ] In a raid group, the loot master presses Start on an item one player
+     reserved: only that player gets the roll pop-up. The raid warning says
+     "reservers only". Someone else types /roll: greyed out as "Not
+     reserved", and the reserver wins even with a lower roll.
+272. [ ] Start again and nobody who reserved it rolls: raid chat says "nobody
+     who reserved it rolled" and the button reads **Open to all** (Loot
+     night and the small Loot master window). Press it: everyone gets the
+     pop-up.
+273. [ ] Start on an item nobody in the raid reserved: everyone gets the
+     pop-up, as before.
+
 ## v0.19.11 Only a raid's own drops on its loot list
 
 269. [ ] An officer (loot on) logs in and waits 5 minutes: Loot → History no

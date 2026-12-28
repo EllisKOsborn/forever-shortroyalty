@@ -541,8 +541,10 @@ end
 -- MS/OS roll counts; a later one is shown as [2] and doesn't (owner: OK).
 -- Returns rows (best first), each { guid, roll, bonus, total, reserved,
 -- spec = "MS" | "OS", tier 1-4, tie }, and the rolls that don't count,
--- each { guid, roll, min, max, why = "again" | "late" | "odd", n = which
--- roll of theirs (2, 3, ...) }.
+-- each { guid, roll, min, max, why = "again" | "late" | "odd" | "out", n =
+-- which roll of theirs (2, 3, ...) }. v0.19.12: a roll with out = true was
+-- by someone the roll wasn't for (LootNight.AddRoll); used = true: their
+-- reserve already got them a copy, so it's a roll without one.
 function R.RollSpec(lo, hi)
 	if lo ~= 1 then return nil end
 	if hi == R.ROLL_MAX then return "MS" elseif hi == R.ROLL_OS then return "OS" end
@@ -555,16 +557,16 @@ function R.Rank(itemID, rolls, picks, st)
 		if type(r) == "table" and guid(r.guid) then count[r.guid] = (count[r.guid] or 0) + 1 end
 		local sp = type(r) == "table" and R.RollSpec(r.min, r.max)
 		local ok = sp and guid(r.guid) and int(r.roll) and r.roll >= 1 and r.roll <= r.max
-		if ok and not seen[r.guid] and not r.late then
+		if ok and not seen[r.guid] and not r.late and not r.out then
 			seen[r.guid] = true
 			local n = picks[r.guid] and picks[r.guid][itemID]
-			local reserved = n == true or (type(n) == "number" and n > 0)
+			local reserved = not r.used and (n == true or (type(n) == "number" and n > 0))
 			local bonus = (reserved and sp == "MS") and R.PointsOf(st, r.guid, itemID) or 0
 			local tier = (sp == "MS" and 1 or 3) + (reserved and 0 or 1)
 			rows[#rows + 1] = { guid = r.guid, roll = r.roll, bonus = bonus, total = r.roll + bonus, reserved = reserved,
 				spec = sp, tier = tier, order = #rows + 1 }
 		elseif type(r) == "table" then
-			local why = not ok and "odd" or (seen[r.guid] and "again") or "late"
+			local why = not ok and "odd" or (seen[r.guid] and "again") or (r.out and "out") or "late"
 			ignored[#ignored + 1] = { guid = r.guid, roll = r.roll, min = r.min, max = r.max, why = why,
 				n = guid(r.guid) and count[r.guid] or 1 }
 		end

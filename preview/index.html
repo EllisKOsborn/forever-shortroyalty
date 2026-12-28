@@ -1424,9 +1424,9 @@ function loot() {
   }
   const drops = [[0, 4, "Rolling"], [5, 2, ""], [7, 1, ""], [10, 0, ""]];
   // v0.17.0: MS / OS, points on MS rolls only, [2] for a second roll, the timer.
-  const rolls = [[1, true, "MS", 34, 120], [5, true, "MS", 88, 30], [9, true, "MS", 61, 0], [13, false, "MS", 97, 0], [12, true, "OS", 92, 0], [2, false, "OS", 55, 0]]
+  const rolls = [[1, true, "MS", 34, 120], [5, true, "MS", 88, 30], [9, true, "MS", 61, 0], [12, true, "OS", 92, 0]]
     .map(([m, r, sp, roll, p]) => ({ m: M[m], r, sp, roll, p, tot: roll + p }));
-  rolls.push({ m: M[13], extra: "Rolled again", n: 2, roll: 12 });
+  rolls.push({ m: M[13], extra: "Not reserved", roll: 97 }, { m: M[5], extra: "Rolled again", n: 2, roll: 12 });
   const LW = 270, RX = LW + 20;
   return head + top +
     list([{ key: "i", t: "Dropped", w: 190 }, { key: "r", t: "Reserved", w: 70, r: 1 }], drops,
@@ -1438,7 +1438,7 @@ function loot() {
     <div class="abs" style="left:${RX}px;top:${t0 + 82}px;display:flex;gap:8px">${btn("Stop (4 s)", "primary")}${btn("Post results")}${btn("Award to Fizzwick")}${btn("Re-roll")}</div>` +
     list([{ key: "n", t: "Name", w: 130 }, { key: "s", t: "Type", w: 100 }, { key: "r", t: "Roll", w: 50, r: 1 }, { key: "p", t: "Points", w: 60, r: 1 }, { key: "t", t: "Total", w: 60, r: 1 }], rolls,
       (r, c) => {
-        if (r.extra) return c.key === "n" ? `<span class="faint">${esc(r.m.name)} [${r.n}]</span>` : c.key === "s" ? `<span class="faint">${r.extra}</span>` : c.key === "r" ? `<span class="faint">${r.roll}</span>` : `<span class="faint">${DASH}</span>`;
+        if (r.extra) return c.key === "n" ? `<span class="faint">${esc(r.m.name)}${r.n ? ` [${r.n}]` : ""}</span>` : c.key === "s" ? `<span class="faint">${r.extra}</span>` : c.key === "r" ? `<span class="faint">${r.roll}</span>` : `<span class="faint">${DASH}</span>`;
         const ms = r.sp === "MS";
         if (c.key === "n") return nm(r.m);
         if (c.key === "s") return `<span class="${ms ? "" : "dim"}">${r.sp}${r.r ? " + reserve" : ""}</span>`;
@@ -1546,8 +1546,8 @@ function rollBarShot() {
     <div class="top"><i class="ricon"></i><div><div class="nm" style="color:#a335ee">${esc(LOOT[i][0])}</div><div class="sub">${sub}</div></div><div class="left">${left} s left</div></div>
     <div class="btns"><div class="bb ms"><b>Main spec</b><small>${ms}</small></div><div class="bb os"><b>Off spec</b><small>/roll 99</small></div><div class="bb pass"><b>Pass</b><small>don't want it</small></div></div>
     <i class="rtrack"><i style="width:${pct}%"></i></i></div>`;
-  return `<div class="flightshot rollshot big"><div><div class="cap">You reserved it</div>${bar(0, "Reserved: +40 points on MS.", "/roll 100 \u00b7 +40 points", 8, 80)}</div>
-    <div><div class="cap">No reserve</div>${bar(5, "Not reserved: roll MS or OS.", "/roll 100", 3, 30)}</div></div>`;
+  return `<div class="flightshot rollshot big"><div><div class="cap">You reserved it (nobody else gets the box)</div>${bar(0, "Reserved: +40 points on MS.", "/roll 100 \u00b7 +40 points", 8, 80)}</div>
+    <div><div class="cap">Nobody reserved it (everyone gets the box)</div>${bar(5, "Not reserved: roll MS or OS.", "/roll 100", 3, 30)}</div></div>`;
 }
 // v0.18.7 the officer's trade timers (loot in the bags still to trade).
 function tradeShot() {
@@ -1561,8 +1561,9 @@ function lootWinShot() {
   const sp = T.space, sz = T.sizes, W0 = 340, HEAD = 30, GAP = 6, inner = W0 - sp.m * 2, listH = sz.header + 6 * sz.row;
   const h = sp.m + HEAD + GAP + sz.control + GAP + 18 + GAP + sz.control + sp.s + listH + sp.s + sz.control + GAP + 20 + sp.m;
   const M = G.members, nm = (m) => cls(m);
-  const rolls = [[1, true, "MS", 34, 120], [5, true, "MS", 88, 30], [9, true, "MS", 61, 0], [13, false, "MS", 97, 0], [12, true, "OS", 92, 0], [2, false, "OS", 55, 0]]
+  const rolls = [[1, true, "MS", 34, 120], [5, true, "MS", 88, 30], [9, true, "MS", 61, 0], [12, true, "OS", 92, 0]]
     .map(([m, r, sp2, roll, p]) => ({ m: M[m], r, sp: sp2, roll, p, tot: roll + p }));
+  rolls.push({ m: M[13], extra: "Not reserved", roll: 97 }); // v0.19.12
   let y = sp.m;
   const at = (top, html, extra) => `<div class="abs" style="left:${sp.m}px;top:${top}px;${extra || ""}">${html}</div>`;
   let out = `<div class="abs" style="left:${sp.m}px;top:${y}px;height:${HEAD}px;display:flex;align-items:center;font-size:var(--fti)">Loot master</div>
@@ -1572,12 +1573,13 @@ function lootWinShot() {
   y += HEAD + GAP;
   out += at(y, `<div class="menu">${btn("").replace("</span>", `${itm(0)}<span class="dim">  (4 reserved)</span><i class="arrow"></i></span>`)}</div>`, `width:${inner}px`);
   y += sz.control + GAP;
-  out += at(y, `<span class="dim small">Reserved by 4  ·  waiting for ${esc(M[9].name)}</span>`, `width:${inner}px;white-space:nowrap;overflow:hidden`);
+  out += at(y, `<span class="dim small">Reserved by 4  ·  all of them rolled</span>`, `width:${inner}px;white-space:nowrap;overflow:hidden`);
   y += 18 + GAP;
   out += at(y, `<div style="display:flex;gap:${sp.s}px">${btn("Stop (4 s)", "primary", 'style="width:110px"')}${btn("Clear")}</div>`);
   y += sz.control + sp.s;
   out += list([{ key: "n", t: "Name", w: 130 }, { key: "s", t: "Type", w: 104 }, { key: "t", t: "Total", w: inner - 130 - 104 - sp.m, r: 1 }], rolls,
     (r, c) => {
+      if (r.extra) return `<span class="faint">${c.key === "n" ? esc(r.m.name) : c.key === "s" ? r.extra : r.roll}</span>`;
       const ms = r.sp === "MS";
       if (c.key === "n") return nm(r.m);
       if (c.key === "s") return `<span class="${ms ? "" : "dim"}">${r.sp}${r.r ? " + reserve" : ""}</span>`;

@@ -32,6 +32,23 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.19.12 (not released yet; owner, 28 Dec: "why can people roll on the
+  item as MS if someone has soft reserved it? doesn't make sense for it to
+  even come up with the pop-up for them right?"):** a reserved item is rolled
+  for by its reservers only. Pure `LN.RollFor(reservers, here, awards, item,
+  undone)` → only (reservers in the group without their copies yet, nil =
+  everyone), used (won theirs tonight); kept as `night.timer.only/used`
+  (`LN:Start(…, only, used)`); `LN.AddRoll` marks `out` / `used`; `R.Rank`
+  ignores `out` (why "out", "Not reserved") and treats `used` as no reserve.
+  LR gets `r` (nil = everyone, ≤ `RO.MAX_NAMED` 8 GUIDs without "Player-", or
+  true = whoever reserved it by their own game; older clients ignore it and
+  still show the box). `Bar.ForMe(r, me, count)`. Nobody rolled:
+  `LN.Unanswered(night)` → `LT.StartLabel(left, done, open)` "Open to all",
+  `night.open[item]` (also via Re-roll) keeps it open for the evening.
+  Chat: StartText(…, only) "reservers only", `LN.OpenText`, ResultMessages(…,
+  only). My calls, not asked: rolls by others don't count, Open to all, the
+  second copy. Tests `tests/v01912_reserved_roll_spec.lua`; pictures
+  loot-night, loot-window, loot-rollbar. TESTING 271–273. Unverified in game.
 - **v0.19.11 (released 28 Dec on `main`, owner: "Release v0.19.11"; owner, 28 Dec, History screenshot: "on loot, why is it
   showing UBRS loot in hyjal?"):** cause: `LN:OnLootOpened` filed any rare
   drop an officer in a raid group saw under `LN.Tonight` (-3 h … +8 h)
@@ -2617,7 +2634,7 @@ players. **Don't go back to AceComm multi-part messages.**
 | `LE` | GUILD | v0.9.0 points history entries (`Sync/ReserveSync.lua`); accepted only from officer/raid leader senders |
 | `LP` | GUILD | v0.9.0 reserves (`q`, from their player or an officer) and locks (`k`, officers) |
 | `LQ` | GUILD | v0.9.0 once per session: weekly history fingerprints and per-raid reserve fingerprints |
-| `LR` | RAID / PARTY | v0.17.0 the officer's roll-out start/stop `{ e, i, d, n, x }` for the raiders' roll window; the only message on group channels and inside instances, never in combat or chat lockdown (`Sync/RollSync.lua`) |
+| `LR` | RAID / PARTY | v0.17.0 the officer's roll-out start/stop `{ e, i, d, n, x }` for the raiders' roll window (v0.19.12 adds `r`, who it's for); the only message on group channels and inside instances, never in combat or chat lockdown (`Sync/RollSync.lua`) |
 
 Merge rules (`Sync/Merge.lua`, tested):
 - The character must be a guild member.

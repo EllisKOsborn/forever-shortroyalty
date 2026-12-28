@@ -210,7 +210,7 @@ describe("v0.17.0 the Loot night page", function()
 		LN:AddItem(id, DEATHBRINGER)
 		LT:Refresh()
 		LT:StartStop()
-		assert.same({ "RAID_WARNING", "Roll for [Deathbringer]: /roll for MS or /roll 99 for OS. 10 seconds." }, sent[1])
+		assert.same({ "RAID_WARNING", "Roll for [Deathbringer], reservers only: /roll for MS or /roll 99 for OS. 10 seconds." }, sent[1])
 		assert.same({ "RAID", "[Deathbringer]: reserved by Cat Nip (40). Points count on MS rolls." }, sent[2])
 		assert.equal(10, LN.TimeLeft(LT.night, W.now))
 		W.fire("CHAT_MSG_SYSTEM", "Cat Nip rolls 90 (1-100)")
@@ -232,7 +232,7 @@ describe("v0.17.0 the Loot night page", function()
 		assert.equal(CAT, items[1].guid)
 		local extras = {}
 		for _, r in ipairs(items) do if r.extra then extras[#extras + 1] = r.why end end
-		assert.same({ "again", "late" }, extras)
+		assert.same({ "out", "out", "out", "out" }, extras) -- v0.19.12: she reserved it, they didn't
 		assert.equal(CAT, LT.winner)
 		LT:Award()
 		assert.same({ "RAID", "[Deathbringer] goes to Cat Nip (MS 130: 90+40 SR)." }, sent[4])
@@ -248,7 +248,7 @@ describe("v0.17.0 the Loot night page", function()
 		local rows = LT.HistoryRows(R:Get(), R:State(), ME, "loot")
 		assert.equal(1, #rows)
 		assert.equal("MS 90 + 40 = 130, SR", LT.WinHow(rows[1].e))
-		assert.equal(3, #rows[1].e.rr)
+		assert.equal(1, #rows[1].e.rr)
 		local nameOf = function(g) return SK.Identity:Name(g) end
 		assert.equal(1, #LT.HistoryRows(R:Get(), R:State(), ME, "loot", "cat", function() return "Cat Nip" end, tostring))
 		assert.equal(0, #LT.HistoryRows(R:Get(), R:State(), ME, "loot", "zzz", function() return "Cat Nip" end, tostring))
@@ -263,7 +263,7 @@ describe("v0.17.0 the Loot night page", function()
 	end)
 
 	it("the timer running out ends the rolling; later rolls don't count", function()
-		LN:AddItem(id, DEATHBRINGER)
+		LN:AddItem(id, SHARD) -- nobody reserved it: everyone rolls (v0.19.12)
 		SK.DB.settings.lootTimer = 5
 		LT:StartStop()
 		W.fire("CHAT_MSG_SYSTEM", "Bob Stout rolls 40 (1-100)")
@@ -281,7 +281,7 @@ describe("v0.17.0 the Loot night page", function()
 		SK.DB.settings.lootChatDirect = false
 		LT:StartStop()
 		assert.equal(0, #sent)
-		assert.same({ "open", "/rw Roll for [Deathbringer]: /roll for MS or /roll 99 for OS. 10 seconds." }, W.chat[#W.chat])
+		assert.same({ "open", "/rw Roll for [Deathbringer], reservers only: /roll for MS or /roll 99 for OS. 10 seconds." }, W.chat[#W.chat])
 		LT:Refresh()
 		assert.equal("NEXT CHAT LINE (1)", LT.postBtn.label:GetText())
 		LT:PostResults() -- the next queued line
@@ -292,7 +292,7 @@ describe("v0.17.0 the Loot night page", function()
 		assert.is_true(SK.Compat.chat.blocked)
 		LT:PostResults()
 		assert.equal(0, #sent)
-		assert.truthy(W.chat[#W.chat][2]:find("^/ra %[Deathbringer%]: nobody rolled"))
+		assert.truthy(W.chat[#W.chat][2]:find("^/ra %[Deathbringer%]: nobody who reserved it rolled"))
 		SK.Compat.chat.blocked = false
 		W.lockdown = true -- boss fight: never sent
 		assert.is_false(SK.Compat.SendChat("hi", "RAID"))

@@ -81,7 +81,12 @@ function LN.AddRoll(night, guid, name, roll, lo, hi, at)
 	-- is shown as too late and doesn't count.
 	local t = night.timer
 	local late = t and t.i == night.current and (at > t.ends or (t.stopped and at >= t.ends)) or nil
-	list[#list + 1] = { guid = guid, name = name, roll = roll, min = lo, max = hi, at = at, late = late }
+	-- v0.19.12: a roll for the reservers only: anyone else's is shown and
+	-- doesn't count. used = their reserve already got them a copy tonight.
+	local mine = t and t.i == night.current
+	local out = mine and t.only and not t.only[guid] or nil
+	local used = mine and t.used and t.used[guid] or nil
+	list[#list + 1] = { guid = guid, name = name, roll = roll, min = lo, max = hi, at = at, late = late, out = out, used = used }
 	return true
 end
 
@@ -189,9 +194,45 @@ function LN.PostText(name, reservers)
 	return string.format("%s: reserved by %s. Points count on MS rolls.", name, table.concat(parts, ", "))
 end
 
--- v0.17.0: the raid warning when a roll-out starts.
-function LN.StartText(name, seconds, note)
-	return string.format("Roll for %s: %s. %d seconds.", name, note or LN.NOTE, seconds)
+-- v0.17.0: the raid warning when a roll-out starts. only (v0.19.12): just
+-- the players who reserved it roll.
+function LN.StartText(name, seconds, note, only)
+	return string.format("Roll for %s%s: %s. %d seconds.", name, only and ", reservers only" or "", note or LN.NOTE, seconds)
+end
+
+-- v0.19.12: someone reserved it, but everyone may roll now.
+function LN.OpenText(name)
+	return string.format("%s: nobody who reserved it is rolling, so everyone can.", name)
+end
+
+-- v0.19.12 (owner, 28 Dec: "why can people roll on the item as MS if
+-- someone has soft reserved it?"): who a roll-out is for. reservers = {
+-- { guid, count } } (R.ReservedBy); here = { [guid] = true }, the group;
+-- awards = night.awards; undone = the ledger's undone ids. Returns only =
+-- { [guid] = true }, the reservers in the group who didn't get their copies
+-- yet, or nil when there's nobody (everyone rolls), and used = { [guid] =
+-- true }, whose reserve is used up (their roll is a normal one). Pure.
+function LN.RollFor(reservers, here, awards, itemID, undone)
+	local got, only, used = {}, {}, {}
+	for _, a in ipairs(awards or {}) do
+		if a.i == itemID and not (undone and a.id and undone[a.id]) then got[a.g] = (got[a.g] or 0) + 1 end
+	end
+	for _, r in ipairs(reservers) do
+		if (got[r.guid] or 0) >= (r.count or 1) then used[r.guid] = true
+		elseif here[r.guid] then only[r.guid] = true end
+	end
+	return next(only) and only or nil, used
+end
+
+-- v0.19.12: a roll for the reservers is over and none of them rolled, so the
+-- next Start opens it to everyone. Pure.
+function LN.Unanswered(night)
+	local t = night and night.timer
+	if not (t and t.only and t.stopped and t.i == night.current) then return false end
+	for _, r in ipairs(night.rolls[night.current] or {}) do
+		if not r.out and not r.late and R.RollSpec(r.min, r.max) then return false end
+	end
+	return true
 end
 
 -- v0.17.0 (owner, 3 Dec): "Bob rolls 90 + 40 = 130 (MS, SR)": the real
@@ -242,10 +283,11 @@ end
 
 -- The results for raid chat: a line per deciding roll, best first, at most
 -- `max`, then how many more; a tie at the top names who re-rolls. `item`
--- is the item's chat link (or "[Name]").
-function LN.ResultMessages(item, rows, nameFn, max)
+-- is the item's chat link (or "[Name]"). only (v0.19.12): the roll was for
+-- its reservers.
+function LN.ResultMessages(item, rows, nameFn, max, only)
 	max = max or LN.RESULTS_SHOWN
-	if #rows == 0 then return { string.format("%s: nobody rolled.", item) } end
+	if #rows == 0 then return { string.format("%s: nobody %srolled.", item, only and "who reserved it " or "") } end
 	local msgs, tied = {}, {}
 	local shown = LN.DecidingRolls(rows)
 	for i, r in ipairs(shown) do
@@ -475,12 +517,13 @@ end
 
 -- v0.17.0: the roll timer. Start: the item is rolled for, rolls count
 -- until `seconds` from now; Stop (or the time running out) ends it.
-function LN:Start(raidID, itemID, seconds)
+-- only, used (v0.19.12) = LN.RollFor(...).
+function LN:Start(raidID, itemID, seconds, only, used)
 	local night = self:Night(raidID, true)
 	if not night or not R.IsItem(itemID) then return nil end
 	local now = Compat.Now()
 	night.current = itemID
-	local t = { i = itemID, at = now, ends = now + seconds }
+	local t = { i = itemID, at = now, ends = now + seconds, only = only, used = used }
 	night.timer = t
 	night.ran = true
 	SK:Debounce("loottimer", seconds, function()

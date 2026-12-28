@@ -32,6 +32,17 @@ function Bar.Offer(enabled, info, now)
 	return now < info.at + info.d
 end
 
+-- v0.19.12 (owner, 28 Dec: "doesn't make sense for it to even come up with
+-- the pop-up for them right?"): whether a roll-out is for me. r = the
+-- message's list of reservers, true (whoever reserved it), or nil
+-- (everyone); count = my reserves on the item.
+function Bar.ForMe(r, me, count)
+	if r == nil then return true end
+	if r == true then return (count or 0) > 0 end
+	for _, g in ipairs(r) do if me and g == SK.RollSync.Short(me) then return true end end
+	return false
+end
+
 -- The line under the item: your reserve and what it's worth.
 -- count = how many of your reserves are on it, points = your bonus for it.
 function Bar.MineText(count, points)
@@ -228,6 +239,20 @@ function Bar:ShowBar(info)
 	if SK.LootMaster.Off() and not (info and info.sample) then return end -- v0.18.16 Loot off
 	local now = Compat.Now()
 	if not info or not (info.sample or Bar.Offer(SK.DB.settings.rollBar ~= false, info, now)) then return end
+	local me, count, points = Compat.PlayerGUID(), 0, 0
+	if not info.sample then
+		local st, rs = R:State(), R:Get()
+		local ev = R.Event(info.e)
+		if rs and ev then
+			local picks = R.PicksOf(rs, info.e, R.EventLimits(st, ev), R.EventLootSet(st, ev))
+			for _, r in ipairs(R.ReservedBy(picks, info.i)) do if r.guid == me then count = r.count end end
+		end
+		points = st and me and R.PointsOf(st, me, info.i) or 0
+		if not Bar.ForMe(info.r, me, count) then
+			if self.info then self:HideBar() end -- the roll before it is over
+			return
+		end
+	end
 	local f = self:Build()
 	info.ends = info.at + info.d
 	self.info = info
@@ -241,15 +266,6 @@ function Bar:ShowBar(info)
 		-- game's file ID or a full path already; adding ICON_PATH broke both.
 		f.icon:SetTexture(look.icon or Theme.TEX.loot)
 		f.title:SetText(SK.LootTab.ItemText(info.i, true))
-		local me = Compat.PlayerGUID()
-		local count = 0
-		local st, rs = R:State(), R:Get()
-		local ev = R.Event(info.e)
-		if rs and ev then
-			local picks = R.PicksOf(rs, info.e, R.EventLimits(st, ev), R.EventLootSet(st, ev))
-			for _, r in ipairs(R.ReservedBy(picks, info.i)) do if r.guid == me then count = r.count end end
-		end
-		local points = st and me and R.PointsOf(st, me, info.i) or 0
 		info.points = count > 0 and points or 0
 		f.text:SetText(Bar.MineText(count, points))
 	end

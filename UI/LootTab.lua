@@ -104,7 +104,8 @@ end
 -- Pure helpers (tested)
 ---------------------------------------------------------------------------
 -- v0.17.0 roll list wording.
-LT.EXTRA_TEXT = { again = "Rolled again", late = "Too late", odd = "Not 100 / 99" }
+LT.EXTRA_TEXT = { again = "Rolled again", late = "Too late", odd = "Not 100 / 99", out = "Not reserved" }
+LT.OPEN_NOTE = "Nobody who reserved it rolled. Open to all lets everyone roll."
 function LT.TypeText(r)
 	return (r.spec or "MS") .. (r.reserved and " + reserve" or "")
 end
@@ -1039,7 +1040,8 @@ function LT:BuildNight(nv)
 	self.startBtn:SetPoint("TOPLEFT", rx, nTop - 46)
 	self.startBtn.tooltip = "Raid warning \"Roll for <item>: /roll for MS or /roll 99 for OS\" and who reserved it, " ..
 		"then a timer (Rules). Rolls after the timer don't count; when it runs out the results go to raid chat. " ..
-		"Stop ends it early and posts them. Once it's over, the button reads Re-roll: the rolls start again."
+		"Stop ends it early and posts them. Once it's over, the button reads Re-roll: the rolls start again. " ..
+		"A reserved item is only for the players who reserved it; if none of them rolls, the button reads Open to all."
 	self.postBtn = W.Button(nv, "Post results", nil, S.control, function() LT:PostResults() end)
 	self.postBtn:SetPoint("LEFT", self.startBtn, "RIGHT", SP.s, 0)
 	self.postBtn.tooltip = "Raid chat, best first: \"Bob rolls 90 + 40 = 130 (MS, SR)\": the roll, the points, the total."
@@ -1515,10 +1517,19 @@ function LT.RollDone(night)
 end
 
 -- The Start button's words: Stop with the seconds left, Re-roll once the
--- roll is over, else Start. Pure; tested.
-function LT.StartLabel(left, done)
+-- roll is over (v0.19.12: Open to all when it was for the reservers and
+-- none of them rolled), else Start. Pure; tested.
+function LT.StartLabel(left, done, open)
 	if left then return string.format("Stop (%d s)", math.ceil(left)) end
+	if open then return "Open to all" end
 	return done and "Re-roll" or "Start"
+end
+
+-- v0.19.12: remembers that an item is open to everyone tonight.
+function LT.OpenUnanswered(night)
+	if not LN.Unanswered(night) then return end
+	night.open = night.open or {}
+	night.open[night.current] = true
 end
 
 function LT:StartStop()
@@ -1530,14 +1541,23 @@ function LT:StartStop()
 		SK.RollSync:Close()
 		return self:PostResults()
 	end
+	-- v0.19.12: a reserved item is for its reservers, until none of them
+	-- rolled (then for everyone, re-rolls too).
+	LT.OpenUnanswered(night)
 	if LT.RollDone(night) then night.rolls[night.current] = {} end
+	local reservers, here, st = self:Reservers(night, night.current), {}, R:State()
+	for _, m in ipairs(LN.GroupMembers()) do if m.guid then here[m.guid] = true end end
+	local only, used = LN.RollFor(reservers, here, night.awards, night.current, st and st.undone)
+	if night.open and night.open[night.current] then only = nil end
 	local secs = math.max(LN.TIMER_MIN, math.min(LN.TIMER_MAX, SK.DB.settings.lootTimer or LN.TIMER))
-	if not LN:Start(night.e, night.current, secs) then return end
+	if not LN:Start(night.e, night.current, secs, only, used) then return end
 	LT.winner = nil
-	-- v0.17.0: raiders with Short Royalty get the roll window.
-	SK.RollSync:Announce(night.e, night.current, secs)
+	-- v0.17.0: raiders with Short Royalty get the roll window (v0.19.12:
+	-- the reservers when it's reserved).
+	SK.RollSync:Announce(night.e, night.current, secs, only)
 	local name = chatItem(night.current)
-	self:Say({ { LN.StartText(name, secs), true }, { LN.PostText(name, (self:Reservers(night, night.current))) } })
+	self:Say({ { LN.StartText(name, secs, nil, only ~= nil), true },
+		{ (only or #reservers == 0) and LN.PostText(name, reservers) or LN.OpenText(name) } })
 	if LT.ticker then LT.ticker:Cancel() end
 	LT.ticker = SK.NewTicker(1, function()
 		if not (LT.night and LN.TimeLeft(LT.night, Compat.Now())) then LT.ticker:Cancel(); LT.ticker = nil end
@@ -1568,7 +1588,9 @@ function LT:PostResults(auto)
 	if not auto and LT.chatQueue and #LT.chatQueue > 0 then return self:NextLine() end
 	local night = LT.night
 	if not night or not night.current then return end
-	local msgs = LN.ResultMessages(chatItem(night.current), LT.rankRows or {}, function(g) return (nameOf(g)) end)
+	local t = night.timer
+	local msgs = LN.ResultMessages(chatItem(night.current), LT.rankRows or {}, function(g) return (nameOf(g)) end, nil,
+		t and t.i == night.current and t.only ~= nil)
 	local lines = {}
 	for _, m in ipairs(msgs) do lines[#lines + 1] = { m } end
 	self:Say(lines, auto)
@@ -1731,6 +1753,7 @@ function LT:Reroll()
 	if SK.LootMaster:Refuse() then return end -- v0.18.16 Loot off
 	local night = LT.night
 	if night and night.current then
+		LT.OpenUnanswered(night)
 		night.rolls[night.current] = {}
 		if night.timer and night.timer.i == night.current then night.timer = nil end
 	end
@@ -2141,7 +2164,7 @@ function LT:RefreshNight(st, now)
 	local queued = LT.chatQueue and #LT.chatQueue or 0
 	self.startBtn:SetDisabled(cur == nil)
 	self.deBtn:SetDisabled(cur == nil)
-	self.startBtn:SetText(LT.StartLabel(left, LT.RollDone(night)))
+	self.startBtn:SetText(LT.StartLabel(left, LT.RollDone(night), LN.Unanswered(night)))
 	self.postBtn:SetDisabled(cur == nil and queued == 0)
 	self.postBtn:SetText(queued > 0 and string.format("Next chat line (%d)", queued) or "Post results")
 	self.rerollBtn:SetDisabled(cur == nil)
@@ -2171,7 +2194,8 @@ function LT:RefreshNight(st, now)
 	self.awardBtn:SetDisabled(LT.winner == nil)
 	self.awardBtn:SetText(LT.winner and ("Award to " .. (nameOf(LT.winner))) or "Award")
 	local waiting, timeUp = rs.waiting, rs.timeUp
-	self.rollNote:SetText((timeUp and Theme.Paint("good", "Time's up: results posted; Award, or Start to roll again.  ") or "") ..
+	self.rollNote:SetText(rs.open and Theme.Paint("good", LT.OPEN_NOTE) or
+		(timeUp and Theme.Paint("good", "Time's up: results posted; Award, or Start to roll again.  ") or "") ..
 		(#waiting > 0 and ("Waiting for: " .. table.concat(waiting, ", ")) or
 		"/roll = MS, /roll 99 = OS. Points count on MS rolls. A second roll doesn't count."))
 end
@@ -2206,9 +2230,13 @@ function LT:RollState(st, now, night, picks)
 	out.reservers = self:Reservers(night, cur)
 	local waiting, rolled = {}, {}
 	for _, r in ipairs(rows) do rolled[r.guid] = true end
-	for _, r in ipairs(out.reservers) do if not rolled[r.guid] then waiting[#waiting + 1] = r.name end end
-	out.waiting = waiting
 	local t = night.timer
+	local running = t and t.i == cur
+	-- v0.19.12: while a roll is for the reservers, the ones it's for.
+	for _, r in ipairs(out.reservers) do
+		if not rolled[r.guid] and (not running or t.only and t.only[r.guid]) then waiting[#waiting + 1] = r.name end
+	end
+	out.waiting, out.open = waiting, LN.Unanswered(night)
 	out.timeUp = t and t.i == cur and t.stopped or false
 	return out
 end

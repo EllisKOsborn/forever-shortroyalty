@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.19.12 (not released yet): a reserved item is rolled for by its reservers only
+
+- **The roll pop-up only comes up for the players who reserved the item.**
+  Before, everyone in the raid got it and could press Main spec, although
+  their roll could never beat a reserver's. If nobody in the raid reserved
+  it, everyone gets the pop-up as before.
+- **A roll by anyone else doesn't count** (typed in chat, or from an older
+  version that still shows the pop-up). The loot master sees it greyed out as
+  "Not reserved". The raid warning says "Roll for [item], reservers only: …".
+- **None of them rolls?** Raid chat says so and the Start button reads **Open
+  to all**: one press starts the roll again for everyone.
+- **Two of the same item:** someone who already won theirs isn't asked again,
+  and their used-up reserve no longer beats the others on the second one.
+
 ## v0.19.11 (28 Dec 2026): only a raid's own drops on its loot list
 
 - **UBRS drops no longer end up on Hyjal's loot list.** The addon added any

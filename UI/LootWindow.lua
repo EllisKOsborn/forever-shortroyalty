@@ -60,6 +60,7 @@ function LW.StatusText(rs)
 	if not rs.night then return "No raid tonight: a loot night starts 3 hours before a raid on the Raids page." end
 	if not rs.cur then return "Alt-click an item (loot window, bags or chat), or pick a drop above." end
 	local res = #rs.reservers == 0 and "Nobody reserved it" or string.format("Reserved by %d", #rs.reservers)
+	if rs.open then return "No reserver rolled  ·  Open to all lets everyone roll" end -- v0.19.12
 	if rs.timeUp then return res .. "  ·  time's up: Award, or Re-roll" end
 	if #rs.waiting > 0 then return res .. "  ·  waiting for " .. table.concat(rs.waiting, ", ") end
 	if #rs.reservers > 0 and #rs.rows > 0 then return res .. "  ·  all of them rolled" end
@@ -187,7 +188,8 @@ function LW:Build()
 	f.start:SetPoint("TOPLEFT", SP.m, -y)
 	f.start.tooltip = "Raid warning \"Roll for <item>\", who reserved it, and the roll timer. " ..
 		"When the timer runs out the results go to raid chat; Stop ends it early and posts them. " ..
-		"Once it's over the button reads Re-roll: the rolls start again."
+		"Once it's over the button reads Re-roll: the rolls start again. " ..
+		"A reserved item is only for the players who reserved it; if none of them rolls, the button reads Open to all."
 	f.clear = W.Button(f, "Clear", nil, S.control, function() LT():Clear() end)
 	f.clear:SetPoint("LEFT", f.start, "RIGHT", SP.s, 0)
 	f.clear.tooltip = "Stops the roll and clears the item and its rolls."
@@ -284,7 +286,7 @@ function LW:Refresh()
 	f.status:SetText(LW.StatusText(rs))
 	local queued = lt.chatQueue and #lt.chatQueue or 0
 	f.start:SetDisabled(cur == nil or off)
-	f.start:SetText(lt.StartLabel(rs.left, lt.RollDone(night)))
+	f.start:SetText(lt.StartLabel(rs.left, lt.RollDone(night), rs.open))
 	f.clear:SetDisabled(cur == nil)
 	f.next:SetShown(queued > 0)
 	f.next:SetText(string.format("Next line (%d)", queued))
