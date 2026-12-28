@@ -199,6 +199,33 @@ function Compat.RequestRoster()
 	end
 end
 
+-- v0.19.9: the guild log (joins, leaves, rank changes), as Blizzard's own
+-- window reads it (Blizzard_Communities/GuildInfo.lua). The answer comes
+-- with GUILD_EVENT_LOG_UPDATE. Returns whether the game has it.
+function Compat.AskGuildLog()
+	local f = rawget(_G, "QueryGuildEventLog")
+	return type(f) == "function" and (pcall(f)) or false
+end
+
+-- The joins in it: { { name, at, rough = a month or more ago } }, and how
+-- many events the log holds.
+function Compat.GuildJoins(now)
+	local count, info = rawget(_G, "GetNumGuildEvents"), rawget(_G, "GetGuildEventInfo")
+	local out = {}
+	if type(count) ~= "function" or type(info) ~= "function" then return out, 0 end
+	local ok, n = pcall(count)
+	n = ok and tonumber(clean(n)) or 0
+	for i = 1, n do
+		local good, kind, name, _, _, y, m, d, h = pcall(info, i)
+		kind, name, y, m, d, h = clean(kind), clean(name), clean(y), clean(m), clean(d), clean(h)
+		if good and kind == "join" and type(name) == "string" and type(y) == "number" and type(m) == "number"
+			and type(d) == "number" and type(h) == "number" then
+			out[#out + 1] = { name = name, at = now - (((y * 365 + m * 30 + d) * 24) + h) * 3600, rough = y > 0 or m > 0 }
+		end
+	end
+	return out, n
+end
+
 -- v0.16.7: guild promotions for the Raider check (Core/Promotion.lua).
 -- C_GuildInfo.Promote(name) moves a member up one rank; it has no
 -- HasRestrictions in Forever's API docs (SetGuildRankOrder does, so we

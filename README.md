@@ -104,7 +104,7 @@ Onyxia's Lair, Forever's first wave) to see who's attuned:
 - A role chip shows its **mains**, then its **backups**, then **unsorted players whose spec fits** (an unsorted Prot warrior under Tanks); each group's line reads like a sentence ("2 main tanks  All at 60 and attuned.") and says who's **away this reset week** in red.
 - **Sign-ups** (menu, optional): pick a raid and the Seen column shows who signed up for it.
 - The Character page gets an **Officers** section (status, roles, away days, attendance, notes) and **Alt of** at the top right. The Main and Backup marks decide the invite order and Auto-fill on the Raids page (v0.19.0), so mark who can tank as a *Backup* tank.
-- **Raider check** (v0.16.7; the officers' full rules since v0.19.0). Over the last two months, out of *all* counted raids (see Attendance credit below; alts count for their main): a **Trial Raider** with **80% or more** should be promoted to **Raider**; a **Raider below 80%** should go back to **Member**. Nobody is judged before there are two months of records and at least 8 raids, and a player with a character in an officer rank never is. Their Status cell reads **Ready** (gold) or **Low** (red), the line above the table counts both, and the Character page's Officers section shows "13 of 16 raids (81%)". Click the cell:
+- **Raider check** (v0.16.7; the officers' full rules since v0.19.0). Over the last two months, out of *all* counted raids since they joined the guild (see Attendance credit below; alts count for their main): a **Trial Raider** with **80% or more** should be promoted to **Raider**; a **Raider below 80%** should go back to **Member**. Nobody is judged before there are two months of records and at least 8 raids, or before they've been in the guild two months (v0.19.9), and a player with a character in an officer rank never is. Their Status cell reads **Ready** (gold) or **Low** (red), the line above the table counts both, and the Character page's Officers section shows "13 of 16 raids (81%)". Click the cell:
   - **Make Raider (status and guild rank)** sets Raider in the planner and asks the game to promote them one rank per press.
   - **Make Member** asks first, then takes Raider off in the planner and asks the game to demote them one rank per press. If Trial Raider sits in between, they stay listed until you press again.
   - It only works if your own rank may promote or demote; otherwise use the guild window. Nothing changes without an officer's press.
@@ -148,7 +148,7 @@ people who were offline get them when they log in. `/sr raids` opens the page.
   2. **Guild rank**, for sign-ups at least 72 hours before the start: Officer, Raider, Trial Raider, Member.
   3. **Who signed up first.** Sign-ups in the last 72 hours go by time alone, after the early ones; Tentative comes last.
 
-  A bright number has a spot, a faint one would wait, and a gold line shows where the raid is full. The line above says what's missing ("Missing: 1 healer, no Mage"). Hover a name for why they're there. Sort by any column and press **Invite order** to go back. On a night with two raids, the buttons above the list (**Barrow**, **Hyjal**) choose whose rules it follows; hover the line for those rules. Members' games don't have the roster planner's main and backup marks, so they go by the role each player signed up as, and their numbers can differ from the officers'.
+  A bright number has a spot, a faint one would wait, and a gold line shows where the raid is full. For officers (`/sr officer`), the line above says what's missing ("Missing: 1 healer, no Mage"); members don't see that (v0.19.9). Hover a name for why they're there. Sort by any column and press **Invite order** to go back. On a night with two raids, the buttons above the list (**Barrow**, **Hyjal**) choose whose rules it follows; hover the line for those rules. Members' games don't have the roster planner's main and backup marks, so they go by the role each player signed up as, and their numbers can differ from the officers'.
 
 <p align="center"><img src="docs/images/raids-invite.png" alt="The invite order for two Barrow Deeps groups: numbered sign-ups with a gold line where the raid is full" width="100%"></p>
 
@@ -217,8 +217,10 @@ make or cancel one.
 
 - **Attendance credit** (v0.19.0, the officers' rules) is all or nothing: you have it when you **signed up and were online at the start** of a mandatory raid, on the character you signed up with, invited or not. **Tentative** counts only if you were also in the raid group. Late, not signed up, or on another character: no credit. The sign-up that counts is the one you had at the start. Voluntary raids and groups give none.
 - It's taken **automatically at each raid's start time** (v0.14.0): online at the start is **On time**, online within 15 minutes is **Late** (shown, no credit), signed up and not online by then is a **No-show**. Hover a name to see whether they got credit, and why not. Any officer's or raid leader's game that's online at the start does it (the more of them, the surer); a game that logs in later never overrules one that saw the start, and a raid nobody saw start says "start not seen". **Bench** is a note only; click a name to tick or untick it.
-- **Players** (v0.19.0): one row per player, alts folded into their main: attendance over the **last two months** and **all time** ("14 of 17  82%", green from 80%), and their **Next step**: *Promote to Raider* or *Demote to Member* (the Raider check above). Percentages are out of **all** raids held, signed up or not. Hover a name for their lates and no-shows. Click a name for their character, or to change their rank when there's a next step; click a header to sort.
-- **Doesn't count** (v0.19.0): a button on *By raid* that takes a raid out of everyone's attendance (called off, a test). Officers share it; press it again to put the raid back.
+- **Players** (v0.19.0): one row per player, alts folded into their main: attendance over the **last two months** and **all time** ("14 of 17  82%", green from 80%), and their **Next step**: *Promote to Raider* or *Demote to Member* (the Raider check above). Percentages are out of **all** raids that count, signed up or not, **since they joined the guild** (v0.19.9). Hover a name for when they joined (if the guild log still showed it), their lates and no-shows. Click a name for their character, or to change their rank when there's a next step; click a header to sort.
+- **Which raids count** (v0.19.9): mandatory raids on the guild's raid days, **Monday and Thursday**. A raid on another day is still recorded, but shown faint and left out of every percentage.
+- **Doesn't count** (v0.19.0): a button on *By raid* that takes a raid out of everyone's attendance (called off, a test). Press it again to put the raid back, or to count one on another day. Officers share it. A raid officers take out by hand also gives no reserve bonus; one that's only on another day still does.
+- **Since they joined** (v0.19.9): someone new is measured only on the raids since they joined the guild, read from the game's guild log and kept from then on. Alts count from the player's first character. For someone who joined before the log starts, every raid counts.
 
 <p align="center"><img src="docs/images/raids-players.png" alt="Attendance per player: last two months, all time and the next step" width="100%"></p>
 
@@ -227,7 +229,7 @@ make or cancel one.
 
 <p align="center"><img src="docs/images/raids-totals.png" alt="Attendance totals per person" width="100%"></p>
 
-- **Totals** per person over 30, 60 or 90 days, or all: raids, on time, late, **no-shows**, bench, **changed** (sign-ups changed away from Signed up, out of the raids they signed up for), **<24h** (of those, changed in the last 24 hours) and attended % (since v0.19.0: raids with credit out of all counted raids in the period). Hover a row for the full name and the raids behind the percentage.
+- **Totals** per person over 30, 60 or 90 days, or all: raids, on time, late, **no-shows**, bench, **changed** (sign-ups changed away from Signed up, out of the raids they signed up for), **<24h** (of those, changed in the last 24 hours) and attended % (since v0.19.0: raids with credit out of all counted raids in the period since they joined). Hover a row for the full name and the raids behind the percentage.
 - **Every officer sees it** (v0.8.1): when a raid's check ends, or Bench is ticked or unticked, the record goes by whisper to the officers and raid leaders online with the addon; officers who were offline get it when they log in (since v0.19.0 everything saved, up to 200 raids, not just 90 days), and since v0.19.6 an officer already online also gets what the one logging in brings. The tab says who recorded each raid. Members never receive attendance. Everything stays in the addon: there's no spreadsheet export.
 
 ### 🎲 Loot (Reserve+)
@@ -587,7 +589,9 @@ from Discord**. No extra program needed.
 At each mandatory raid's start time, the game of every officer and raid
 leader who's online looks at the guild roster. Signed up and online at the
 start, on that character = attendance credit, invited or not. Tentative also
-needs to be in the raid group. Late or not signed up = no credit. The same
+needs to be in the raid group. Late or not signed up = no credit. Only raids
+on Mondays and Thursdays count (officers can count another one by hand), and
+only those since you joined the guild. The same
 credit decides who gets the reserve bonus that night. It also notes sign-ups changed from Signed up to Tentative or Can't
 come, and when. Every officer and raid leader sees it
 on the Attendance tab; members don't.

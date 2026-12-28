@@ -463,6 +463,9 @@ function Commands.RaidLines()
 		SK.Count(SK.Attendance:Store() or {}), tostring(SK.Attendance.lastWhy))
 	add("Attendance raid group (v0.18.46): last check read the group: %s",
 		SK.Attendance.lastGroupWhy and ("no, " .. SK.Attendance.lastGroupWhy) or (rec and "yes" or "not checked yet"))
+	local gl = SK.GuildLog
+	add("Guild log (v0.19.9, who joined when): %s, %d events, %d joins, %d members with a join date",
+		gl.askedAt and "asked" or "not asked", gl.events, gl.joins, gl.known)
 	local as = SK.AttendanceSync.stats
 	add("Attendance sharing (v0.8.1): officers online with the addon: %d, sent %d records / %d asks, received %d / %d, " ..
 		"accepted %d, rejected %d, last reject: %s", #SK.AttendanceSync.Targets(guild, now), as.sentAR, as.sentAQ,

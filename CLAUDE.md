@@ -32,6 +32,32 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.19.9 (not released yet; an officer's list via the owner, 28 Dec:
+  "Only calculate attendance for ordinary raids after the person joined the
+  guild", "only … on ordinary raid days and times … Thursday and Monday",
+  "remove this bit [Missing: …] from the non-officer view"):**
+  `Att.RAID_DAYS` {2, 5} (`date("*t").wday`, local time; days only, no times
+  were given), `IsRaidDay`; `Att.NotCounted(rec)` = `nc.v` if officers said,
+  else not a raid day (so `nc = {v = false}` counts another day);
+  `Att.MarkedOut(rec)` = by hand only, used by `Att.Credit`, so **the reserve
+  bonus doesn't depend on the day** (my call: only attendance was asked for,
+  and 30 Dec's Barrow is on a Wednesday). Raids on other days are still
+  recorded. `Core/GuildLog.lua` (`SK.GuildLog`): lead ranks' games ask for
+  the guild log on ROSTER_UPDATED (≤ every 1800 s; `Compat.AskGuildLog`,
+  `GuildJoins` = QueryGuildEventLog / GetNumGuildEvents / GetGuildEventInfo as
+  in Blizzard_Communities/GuildInfo.lua, times by the hour) and keep the
+  newest join as `guild.members[guid].joinedAt` (local, not synced; no date =
+  joined before the log = every raid counts). `Att.Joined(members)`,
+  `JoinedFirst(chars, joined)` (a player = their first character; nil if one
+  is unknown), new last argument `joined` on `Rates`, `Totals`, `PlayerRows`,
+  `Pr.Check`; `JOIN_SLACK` 2 h for credit. `Pr.Check` `new` = in the guild
+  less than FULL_DAYS: not judged. `RT.InviteText(…, officer)`,
+  `InviteTip(inv, lead, officer)`: missing only for `OfficerView`; members
+  read "Listed in invite order." Old specs run with every day a raid day
+  (`tests/helpers/load.lua`, `REAL_RAID_DAYS`). Tests
+  `tests/v0199_attendance_days_spec.lua`; pictures raids, raids-attendance,
+  raids-players, raids-totals. TESTING 264–267. Unverified in game: the guild
+  log. On release: update the officer guide (Attendance, Invite order).
 - **v0.19.8 (released 28 Dec on `main`, owner: "Release v0.19.8"; owner, 28 Dec, plays a Shadow Priest: "Add
   DPS Priest spot to it all"):** `IO.COMP` 10 and 40 get `dps = { PRIEST =
   1 }` (20 had it), × runs, so two Barrow groups keep two. A DPS-of-a-class
@@ -2480,6 +2506,7 @@ Core/     Init (events, timers, modules), Log (+ error capture: SK:Safe,
           never synced), Overview (numbers for the Overview tab),
           ShortWords (v0.7.0 word game: rules, results, leaderboards),
           RaidBoard (v0.8.0 raids + sign-ups), Attendance (v0.8.0, local),
+          GuildLog (v0.19.9 who joined when, from the game's guild log),
           OfficerDir (v0.10.1 officer roster: roles, notes, alt links),
           Promotion (v0.16.7 Raider check: 80% over two months),
           RaidGroups, Absences, RaidAssign (v0.11.0 groups, away days, boss jobs),

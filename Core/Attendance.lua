@@ -61,6 +61,12 @@
 -- Percentages are out of all counted raids, per player (Att.Rates).
 -- Promotions, the reserve bonus and every percentage use Att.Credit.
 --
+-- v0.19.9 (officers, 28 Dec): only raids on the guild's raid days (RAID_DAYS:
+-- Monday and Thursday) count by themselves; `nc` = { v = false } counts one
+-- on another day anyway. And a raid only counts for a player since they
+-- joined the guild (`joined` = Att.Joined(members), from Core/GuildLog.lua).
+-- The reserve bonus follows Att.Credit, so not the day, only the mark.
+--
 -- Pure parts (tested): NewRecord, AddSnapshot, NewCheck, AddCheck, Rows,
 -- Totals, Credit, Rates, StartSeen, NotCounted, BenchOf, ValidRecord, Merge.
 local _, SK = ...
@@ -77,6 +83,9 @@ Att.MAX_RECORDS = 200
 Att.LATE_FOR = 15 * 60     -- v0.14.0: online this soon after the start = late
 Att.ON_TIME = 2 * 60       -- a check this soon after the start counts as "at the start"
 Att.ROSTER_BEFORE = 90     -- ask the game for a fresh guild roster this long before
+Att.RAID_DAYS = { [2] = true, [5] = true } -- v0.19.9: Monday, Thursday (date("*t").wday)
+Att.RAID_DAYS_TEXT = "Monday or Thursday"
+Att.JOIN_SLACK = 2 * 3600  -- the guild log is by the hour: credit this soon before "joined" still counts
 Att.CHANGED_LATE = 86400   -- a sign-up changed less than this before the start
 
 Att.RESULT_NAME = { full = "On time, whole raid", late = "Late / not the whole raid", missed = "Didn't attend",
@@ -260,8 +269,45 @@ function Att.ReadGroup(raidMembers, members, signups, groupOf, resolve)
 end
 
 -- v0.19.0: officers marked this raid as not counting. Pure.
-function Att.NotCounted(rec)
+function Att.MarkedOut(rec)
 	return type(rec.nc) == "table" and rec.nc.v == true
+end
+
+-- v0.19.9: is this one of the guild's raid days (by its start)? Pure.
+function Att.IsRaidDay(at)
+	return Att.RAID_DAYS[date("*t", at).wday] == true
+end
+
+-- Left out of everyone's attendance: what officers said, else any raid
+-- that isn't on a raid day (v0.19.9). Pure.
+function Att.NotCounted(rec)
+	if type(rec.nc) == "table" then return rec.nc.v == true end
+	return not Att.IsRaidDay(rec.at)
+end
+
+-- v0.19.9: { [guid] = when they joined the guild }, where known. Pure.
+function Att.Joined(members)
+	local out = {}
+	for guid, m in pairs(members or {}) do out[guid] = m.joinedAt end
+	return out
+end
+
+-- When a player (their characters) joined: the first of them, or nil when
+-- one's date isn't known (from before the guild log starts). Pure.
+function Att.JoinedFirst(chars, joined)
+	local first
+	for _, g in ipairs(chars) do
+		local at = joined and joined[g]
+		if not at then return nil end
+		if not first or at < first then first = at end
+	end
+	return first
+end
+
+-- Does a raid at `at` count for someone who joined then? credit = they
+-- earned it there. Pure.
+local function sinceJoined(at, joined, credit)
+	return not joined or at >= joined or (credit and at >= joined - Att.JOIN_SLACK) or false
 end
 
 -- v0.19.0: did a game look at the guild roster at the start (not only
@@ -274,7 +320,7 @@ end
 -- (the character that signed up). Pure.
 function Att.Credit(rec)
 	local out = {}
-	if Att.NotCounted(rec) then return out end
+	if Att.MarkedOut(rec) then return out end
 	if rec.v == 2 then
 		for guid, signed in pairs(rec.signed) do
 			if rec.o[guid] == "s" and (signed == "y" or (signed == "t" and rec.gs ~= nil and rec.gs[guid] ~= nil)) then
@@ -421,22 +467,26 @@ end
 
 -- v0.19.0: attendance per player. records = a list; players = { [main] =
 -- { guid, ... } } (their characters). Out of every counted raid in the
--- list, signed up or not; a raid counts once per player. Returns { [main] =
+-- list, signed up or not, since they joined the guild (v0.19.9: joined =
+-- Att.Joined); a raid counts once per player. Returns { [main] =
 -- { attended, raids, pct (nil without raids) } }. Pure.
-function Att.Rates(records, players)
+function Att.Rates(records, players, joined)
 	local sets = {}
 	for _, rec in ipairs(records) do
-		if not Att.NotCounted(rec) then sets[#sets + 1] = Att.Credit(rec) end
+		if not Att.NotCounted(rec) then sets[#sets + 1] = { at = rec.at, credit = Att.Credit(rec) } end
 	end
 	local out = {}
 	for main, chars in pairs(players or {}) do
-		local n = 0
+		local n, raids, from = 0, 0, Att.JoinedFirst(chars, joined)
 		for _, set in ipairs(sets) do
-			for _, g in ipairs(chars) do
-				if set[g] then n = n + 1; break end
+			local got = false
+			for _, g in ipairs(chars) do got = got or set.credit[g] == true end
+			if sinceJoined(set.at, from, got) then
+				raids = raids + 1
+				if got then n = n + 1 end
 			end
 		end
-		out[main] = { attended = n, raids = #sets, pct = #sets > 0 and math.floor(n / #sets * 100 + 0.5) or nil }
+		out[main] = { attended = n, raids = raids, pct = raids > 0 and math.floor(n / raids * 100 + 0.5) or nil }
 	end
 	return out
 end
@@ -445,15 +495,16 @@ end
 -- rank, rankIndex, chars). Adds nothing to them; returns new rows with
 -- `recent` and `all` (Att.Rates over RECENT_DAYS and everything saved) and
 -- late / missed: raids in RECENT_DAYS they got no credit for because they
--- came late, or signed up and weren't there. Pure.
+-- came late, or signed up and weren't there. v0.19.9: joined = Att.Joined;
+-- `joined` on a row = when the player joined, if known. Pure.
 Att.RECENT_DAYS = 60 -- the same two months as the Raider check
-function Att.PlayerRows(records, players, now)
+function Att.PlayerRows(records, players, now, joined)
 	local chars, recent = {}, {}
 	for _, p in ipairs(players) do chars[p.guid] = p.chars or { p.guid } end
 	for _, rec in ipairs(records) do
 		if rec.at >= now - Att.RECENT_DAYS * 86400 then recent[#recent + 1] = rec end
 	end
-	local r60, all = Att.Rates(recent, chars), Att.Rates(records, chars)
+	local r60, all = Att.Rates(recent, chars, joined), Att.Rates(records, chars, joined)
 	local results = {}
 	for i, rec in ipairs(recent) do
 		results[i] = {}
@@ -464,16 +515,16 @@ function Att.PlayerRows(records, players, now)
 	local out = {}
 	for _, p in ipairs(players) do
 		local row = { guid = p.guid, name = p.name, class = p.class, rank = p.rank or "", rankIndex = p.rankIndex or 99,
-			status = p.status, promo = p.promo,
+			status = p.status, promo = p.promo, joined = Att.JoinedFirst(chars[p.guid], joined),
 			recent = r60[p.guid], all = all[p.guid], late = 0, missed = 0 }
-		for _, by in ipairs(results) do
+		for i, by in ipairs(results) do
 			local got, late, missed
 			for _, g in ipairs(chars[p.guid]) do
 				got = got or by[g] == "credit"
 				late = late or by[g] == "late" or by[g] == "full"
 				missed = missed or by[g] == "missed"
 			end
-			if not got then
+			if not got and sinceJoined(recent[i].at, row.joined) then
 				if late then row.late = row.late + 1 elseif missed then row.missed = row.missed + 1 end
 			end
 		end
@@ -483,7 +534,9 @@ function Att.PlayerRows(records, players, now)
 end
 
 -- v0.19.0: why this row of Att.Rows has credit or not, for the tooltip.
-function Att.CreditText(r)
+-- out = the raid doesn't count (Att.NotCounted).
+function Att.CreditText(r, out)
+	if out then return "Attendance credit: no (this raid doesn't count)" end
 	if r.credit then return "Attendance credit: yes" end
 	local why = r.noSignup and "didn't sign up"
 		or r.signed == "n" and "said can't come"
@@ -499,22 +552,26 @@ end
 -- missed, bench, declined }. "raids" counts every raid they're listed in.
 -- v0.19.0: pct = credit out of all `counted` raids in the list (it left out
 -- raids they didn't sign up for); raids that don't count are left out, and
--- so is coming without a sign-up.
-function Att.Totals(records)
-	local by, counted = {}, 0
+-- so is coming without a sign-up. v0.19.9: joined = Att.Joined; only the
+-- raids since this character joined.
+function Att.Totals(records, joined)
+	local by, counted = {}, {}
+	joined = joined or {}
 	for _, rec in ipairs(records) do
 		local skip = Att.NotCounted(rec)
-		if not skip then counted = counted + 1 end
-		for _, r in ipairs(skip and {} or Att.Rows(rec)) do if not r.noSignup then
+		if not skip then counted[#counted + 1] = rec.at end
+		for _, r in ipairs(skip and {} or Att.Rows(rec)) do if not r.noSignup and sinceJoined(rec.at, joined[r.guid], r.credit) then
 			local t = by[r.guid]
 			if not t then
 				t = { guid = r.guid, name = r.name, class = r.class, raids = 0, full = 0, late = 0, missed = 0,
-					bench = 0, declined = 0, maybe = 0, changed = 0, changedLate = 0, signedUp = 0, credit = 0 }
+					bench = 0, declined = 0, maybe = 0, changed = 0, changedLate = 0, signedUp = 0, credit = 0, early = 0 }
 				by[r.guid] = t
 			end
 			t.raids = t.raids + 1
 			t[r.result] = t[r.result] + 1
 			if r.credit then t.credit = t.credit + 1 end
+			-- Credit from just before the date in the log (JOIN_SLACK).
+			if not sinceJoined(rec.at, joined[r.guid]) then t.early = t.early + 1 end
 			if r.bench then t.bench = t.bench + 1 end
 			-- v0.14.0: signed up at some point (now, or before a change).
 			if r.signed == "y" or r.changed then t.signedUp = t.signedUp + 1 end
@@ -524,8 +581,9 @@ function Att.Totals(records)
 	end
 	local out = {}
 	for _, t in pairs(by) do
-		t.counted = counted
-		t.pct = math.floor(t.credit / counted * 100 + 0.5)
+		t.counted = t.early
+		for _, at in ipairs(counted) do if sinceJoined(at, joined[t.guid]) then t.counted = t.counted + 1 end end
+		t.pct = math.floor(t.credit / t.counted * 100 + 0.5)
 		out[#out + 1] = t
 	end
 	table.sort(out, function(a, b) return a.name:lower() < b.name:lower() end)
@@ -825,8 +883,10 @@ function Att:Close(rec, at)
 	if Att.checking == rec then Att.checking = nil end
 	local rows = Att.Rows(rec)
 	local s = Att.Summary(rows)
-	SK:Print("Attendance for %s: %d on time, %d late, %d no-show%s. Raids > Attendance shows it.",
-		SK.RaidBoard.EventName(rec), s.full, s.late, s.missed, s.missed == 1 and "" or "s")
+	SK:Print("Attendance for %s: %d on time, %d late, %d no-show%s. Raids > Attendance shows it.%s",
+		SK.RaidBoard.EventName(rec), s.full, s.late, s.missed, s.missed == 1 and "" or "s",
+		Att.NotCounted(rec) and not Att.MarkedOut(rec) and
+			(" It isn't on a " .. Att.RAID_DAYS_TEXT .. ", so it doesn't count unless an officer counts it there.") or "")
 	if SK.AttendanceSync then SK.AttendanceSync:Share(rec.id) end
 	SK:Fire("ATTENDANCE_UPDATED")
 end

@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.19.9 (not released yet): attendance on raid days, since you joined
+
+Asked for by an officer, 28 Dec.
+
+- **Attendance only counts raids since the player joined the guild.** Someone
+  who joined a week ago was measured on every raid of the last two months.
+  The date comes from the game's own guild log, on every officer's game, and
+  is kept from then on. Alts count from the player's first character; for
+  someone who joined before the log starts, nothing changes.
+- **Only Monday and Thursday raids count.** A raid on another day (last
+  Saturday's Barrow Deeps) is still recorded, but shown faint and left out of
+  every percentage. Raids already recorded follow this too. To count one
+  anyway, open it under Attendance → By raid and click **Doesn't count** off.
+- Promotions and demotions use the same numbers. Nobody is judged before
+  they've been in the guild for two months, so a new Trial Raider isn't listed
+  after a few weeks at 100%.
+- The soft reserve bonus doesn't depend on the day: a raid on another day
+  still gives it, unless officers mark it as not counting.
+- Raids: members no longer see **"Missing: 1 DPS who can tank, …"** above the
+  sign-ups. Officers do, with `/sr officer` on.
+- `/sr debug` has a **Guild log** line: how many joins the game showed.
+
 ## v0.19.8 (28 Dec 2026): a DPS Priest spot, and raid lists that read in full
 
 - **Invite order and Auto-fill:** every raid now keeps a DPS spot for a

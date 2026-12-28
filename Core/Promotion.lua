@@ -15,6 +15,10 @@
 --              back FULL_DAYS days (so nobody moves after two weeks of
 --              4 out of 4).
 --
+-- v0.19.9 (officers, 28 Dec): only raids since the player joined the guild,
+-- and nobody is judged before they've been in it FULL_DAYS days (so a new
+-- Trial Raider isn't promoted after a month of full attendance).
+--
 -- v0.19.0 (the officers' document, 22 Dec), by the guild rank of their main:
 --   Trial Raider with at least PCT % of ALL those raids -> promote to Raider;
 --   Raider with less                                    -> demote to Member.
@@ -64,14 +68,17 @@ function Pr.Covered(records, now)
 end
 
 -- players = { [mainGuid] = { guid, guid, … } } (their characters).
--- Returns { [mainGuid] = { attended, raids, pct, covered, ready, low } }:
--- ready = PCT or more, low = less, neither while it's too early to judge.
-function Pr.Check(records, now, players)
+-- joined = Att.Joined(members). Returns { [mainGuid] = { attended, raids, pct,
+-- covered, new, ready, low } }: ready = PCT or more, low = less, neither while
+-- it's too early to judge; new = in the guild less than two months.
+function Pr.Check(records, now, players, joined)
 	local raids = Pr.Raids(records, now)
 	local covered = Pr.Covered(records, now)
-	local out = SK.Attendance.Rates(raids, players)
-	for _, c in pairs(out) do
-		local judged = covered and c.raids >= Pr.MIN_RAIDS
+	local out = SK.Attendance.Rates(raids, players, joined)
+	for main, c in pairs(out) do
+		local first = SK.Attendance.JoinedFirst(players[main], joined)
+		c.new = first ~= nil and first > now - Pr.FULL_DAYS * 86400
+		local judged = covered and not c.new and c.raids >= Pr.MIN_RAIDS
 		local enough = c.raids > 0 and c.attended / c.raids * 100 >= Pr.PCT
 		c.covered = covered
 		c.ready = judged and enough
@@ -87,10 +94,13 @@ end
 -- "13 of 16 raids (81%)", plus the rank change it means, or why it's too
 -- early to say.
 function Pr.Text(c)
-	if not c or c.raids == 0 then return "no recorded raids in the last two months" end
+	if not c or c.raids == 0 then
+		return c and c.new and "no recorded raids since they joined" or "no recorded raids in the last two months"
+	end
 	local s = count(c)
 	if c.next == "promote" then return s .. ": ready for Raider" end
 	if c.next == "demote" then return s .. ": below " .. Pr.PCT .. "%, back to Member" end
+	if c.new then return s .. ": in the guild less than two months" end
 	if not c.covered then return s .. ": not two months of records yet" end
 	if c.raids < Pr.MIN_RAIDS then return s .. ": fewer than " .. Pr.MIN_RAIDS .. " raids recorded" end
 	return s
@@ -170,7 +180,7 @@ function Pr.Annotate(rows, records, now, members, moves)
 	members, moves = members or {}, moves or {}
 	local players = {}
 	for _, r in ipairs(rows) do players[r.guid] = r.chars or { r.guid } end
-	local checks = Pr.Check(records, now, players)
+	local checks = Pr.Check(records, now, players, SK.Attendance.Joined(members))
 	local ranks = { raider = Pr.RaiderRank(members), member = Pr.MemberRank(members) }
 	local changes = {}
 	for _, r in ipairs(rows) do

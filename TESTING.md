@@ -989,6 +989,23 @@ addon read.
      and other officers see the same.
 237. (v0.19.4: members see the numbered list too, see 244.)
 
+## v0.19.9 Attendance on raid days, since you joined
+
+264. [ ] Officer, a few minutes after login: `/sr debug` line **Guild log**
+     says *asked*, with more than 0 events and joins. (New to the addon: if
+     it says 0, send the report.)
+265. [ ] Raids → Attendance → **Players**: Durth Durth's raids are only the
+     ones since they joined, and hovering them says "Joined the guild …".
+     Someone from the start of the guild has the same raids as before, minus
+     the ones on other days.
+266. [ ] **By raid**: Saturday's Barrow Deeps is faint, the line at the top
+     says "doesn't count (not a Monday or Thursday)" and **Doesn't count** is
+     lit. Click it off: it counts; click it again: it doesn't. Another officer
+     sees the same within a minute.
+267. [ ] Log in on a character without officer tools (or type `/sr officer` to
+     hide them): the sign-ups say "Listed in invite order." and never
+     "Missing: …", also on the hover. Type `/sr officer` again: it's back.
+
 ## v0.19.8 A DPS Priest spot in every raid
 
 253. [ ] Raids, a Barrow Deeps raid with healer Priests and a Shadow Priest

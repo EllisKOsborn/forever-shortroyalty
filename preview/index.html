@@ -1137,7 +1137,7 @@ function raids() {
       const grp = i === 9 || i === 10 ? '<span class="acc">Bench</span>' : i === 8 ? '<span class="spark">no</span>' : r > 1 ? DASH : '<span class="good">yes</span>';
       return { m, signed: r === 4 ? "Can't come" : r === 3 ? "Tentative" : "Yes", res: RES[r], bench: i === 9 || i === 10, ch, grp };
     });
-    const top = `<div class="abs small" style="left:0;top:${t0 + 4}px;right:0;line-height:1.35">${totals || players ? `<span class="dim">Credit = signed up and online at the start, on that character (Tentative: also in the raid group), out of all mandatory raids.</span>` : `<span class="dim">Onyxia's Lair, Fri 11 Dec, 20:00  ·  recorded by ${nm(M[0])}  ·  checked from 20:00  ·  in the group: 12 (2 pugs)</span>`}</div>
+    const top = `<div class="abs small" style="left:0;top:${t0 + 4}px;right:0;line-height:1.35">${totals || players ? `<span class="dim">Credit = signed up and online at the start (Tentative: also in the group). Monday and Thursday raids since joining.</span>` : `<span class="dim">Onyxia's Lair, Thu 10 Dec, 20:00  ·  recorded by ${nm(M[0])}  ·  checked from 20:00  ·  in the group: 12 (2 pugs)</span>`}</div>
       <div class="abs" style="left:0;top:${t0 + 36}px;display:flex;gap:4px"><span class="chip ${players ? "on" : ""}" data-av="players">Players</span><span class="chip ${totals || players ? "" : "on"}" data-av="raids">By raid</span><span class="chip ${totals ? "on" : ""}" data-av="totals">Totals</span>
       ${totals ? `<span style="width:12px"></span><span class="chip on">30 days</span><span class="chip">60 days</span><span class="chip">90 days</span><span class="chip">All</span>` : players ? "" : `<span style="width:12px"></span><span class="chip">Doesn't count</span>`}</div>`;
     const lt = t0 + 36 + 22 + 12;
@@ -1169,7 +1169,7 @@ function raids() {
         { sort: { key: "n" }, style: `--cellpad:4px;left:0;right:0;top:${lt}px;bottom:0` });
     }
     // v0.18.46: "Came" is now Online; Group = in the raid group, pugs included (– = no officer in the group).
-    const recs = [["11 Dec", "Onyxia", 13, 12], ["9 Dec", "Hyjal + Onyxia", 18, null], ["7 Dec", "Barrow", 10, 10]];
+    const recs = [["10 Dec", "Onyxia", 13, 12], ["7 Dec", "Hyjal + Onyxia", 18, null], ["5 Dec", '<span class="faint">Barrow</span>', 10, 10]];
     return head + top + list([{ key: "d", t: "Date", w: 56 }, { key: "r", t: "Raid", w: 101 }, { key: "c", t: "Online", w: 51, r: 1 }, { key: "g", t: "Group", w: 50, r: 1 }], recs,
       (r, c) => c.key === "d" ? r[0] : c.key === "r" ? r[1] : c.key === "c" ? r[2] : r[3] === null ? `<span class="faint">${DASH}</span>` : r[3],
       { click: true, sel: (r) => r === recs[0], style: `--cellpad:4px;left:0;top:${lt}px;bottom:0;width:270px` }) +
@@ -1232,7 +1232,7 @@ function raids() {
       .map(([f, x, c]) => `<div><b class="display">${f}</b>${x ? `<em>${x}</em>` : ""}<span>${c}</span></div>`).join("")}</div>
     <div class="abs dim small" style="left:${RX}px;right:0;top:${t0 + 194}px;line-height:1.4">${inv ? `0 can't come, <span class="spark">2 more than the raid holds (bench)</span>, Item level 54 to 66.` : `3 tentative, 4 can't come (<span class="bad">2 away</span>)${officer ? ', <span class="spark">4 raiders not answered</span>' : ""}, <span class="bad">3 not attuned</span>, <span class="spark">2 without the amulet in their bags</span>, Item level 52 to 75.`}</div>` +
     (S.multi ? `<div class="abs" style="right:0;top:${LT - 24}px;display:flex;gap:4px"><span class="chip">Hyjal</span><span class="chip on">Onyxia</span></div>` : "") +
-    `<div class="abs dim small" style="left:${RX}px;top:${LT - 20}px">${inv ? "Raid full after 20, 2 more would wait." : `Missing: <span class="spark">1 tank, ${10 - lineup.filter((r) => r.n && r.role === "Healer").length} healers, ${26 - lineup.filter((r) => r.n && r.role === "DPS").length} DPS, no DPS Priest</span>.`}</div>` +
+    `<div class="abs dim small" style="left:${RX}px;top:${LT - 20}px">${inv ? "Raid full after 20, 2 more would wait." : !officer ? "Listed in invite order." : `Missing: <span class="spark">1 tank, ${10 - lineup.filter((r) => r.n && r.role === "Healer").length} healers, ${26 - lineup.filter((r) => r.n && r.role === "DPS").length} DPS, no DPS Priest</span>.`}</div>` +
     list([{ key: "i", t: "#", w: 26, r: 1 }, { key: "n", t: "Name", w: 144 }, { key: "s", t: "Status", w: 73 }, { key: "p", t: "Raid", w: 49 }, { key: "r", t: "Role", w: 41 }, { key: "k", t: "Rank", w: 63 }, { key: "d", t: "Signed", w: 56 }], lineup,
       (r, c) => c.key === "i" ? (r.n ? `<span class="${r.pick ? "" : "faint"}">${r.n}</span>` : "") : c.key === "n" ? (r.m.online ? dot("good") : "") + nm(shortName(r.m)) : c.key === "s" ? `<span class="${r.st[1]}">${r.st[0] === "Can't come" ? "Can't" : r.st[0]}</span>`
         : c.key === "p" ? (r.place === "i" ? '<span class="good">In</span>' : r.place === "b" ? '<span class="acc">Bench</span>' : DASH) : c.key === "r" ? `<span class="${r.guess ? "faint" : ""}">${r.role === "Healer" ? "Heal" : r.role}</span>`

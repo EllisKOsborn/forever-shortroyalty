@@ -284,13 +284,13 @@ function RT.RecordingText(rec, now, shown)
 		local group = shown.v ~= 2 and "" or c.has and string.format("  ·  in the group: %d%s", c.total,
 			c.pugs > 0 and (" (" .. Theme.Count(c.pugs, "pug") .. ")") or "") or "  ·  no raid group seen"
 		-- v0.19.0: a raid officers took out, or one nobody checked at the start.
-		group = group .. (Att.NotCounted(shown) and ("  ·  " .. Theme.Paint("spark", "doesn't count")) or "")
+		group = group .. (Att.NotCounted(shown) and ("  ·  " .. Theme.Paint("spark", "doesn't count" ..
+			(Att.MarkedOut(shown) and "" or " (not a " .. Att.RAID_DAYS_TEXT .. ")"))) or "")
 			.. (shown.v == 2 and not Att.StartSeen(shown) and ("  ·  " .. Theme.Paint("spark", "start not seen")) or "")
 		return string.format("%s, %s  ·  recorded by %s  ·  %s%s", Board.EventName(shown), Board.When(shown.at),
 			who and Theme.ClassText(who.name, who.class) or "an officer", how, group)
 	end
-	return "Credit = signed up and online at the start, on that character (Tentative: also in the raid group), " ..
-		"out of all mandatory raids."
+	return "Credit = signed up and online at the start (Tentative: also in the group). Monday and Thursday raids since joining."
 end
 
 -- v0.18.46: a person's Group cell: yes (in the raid group), Bench, no
@@ -799,7 +799,8 @@ function RT:Build(page)
 	self.inviteHover:SetScript("OnEnter", function(f)
 		GameTooltip:SetOwner(f, "ANCHOR_TOP")
 		Theme.TipLine(GameTooltip, "Invite order")
-		for _, line in ipairs(RT.InviteTip(RT.invite, Board.IsLeadSelf())) do Theme.TipLine(GameTooltip, line, "dim", true) end
+		local lines = RT.InviteTip(RT.invite, Board.IsLeadSelf(), Board.OfficerView())
+		for _, line in ipairs(lines) do Theme.TipLine(GameTooltip, line, "dim", true) end
 		GameTooltip:Show()
 	end)
 	self.inviteHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -852,7 +853,8 @@ function RT:Build(page)
 		local ok, why = Att:SetCounts(rec.id, Att.NotCounted(rec))
 		if not ok then SK:Print("Not changed: %s.", tostring(why)) end
 	end)
-	self.countChip.tooltip = "Leaves this raid out of everyone's attendance (called off, a test…). Officers share it. Click again to count it."
+	self.countChip.tooltip = "Leaves this raid out of everyone's attendance (called off, a test…). Raids that aren't on a " ..
+		Att.RAID_DAYS_TEXT .. " are left out by themselves. Click it off to count one. Officers share it."
 	self.countChip:SetPoint("LEFT", prev, "RIGHT", SP.l, 0)
 	local listTop = chipsY - (S.controlSmall + 2) - SP.m
 	self.records = W.List(at, {
@@ -878,7 +880,7 @@ function RT:Build(page)
 			GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
 			Theme.TipLine(GameTooltip, Theme.ClassText(r.name, r.class))
 			Theme.TipLine(GameTooltip, r.otherChar and Att.OTHER_CHAR or r.resultName, RESULT_TONE[r.result])
-			Theme.TipLine(GameTooltip, Att.CreditText(r), r.credit and "good" or "dim", true)
+			Theme.TipLine(GameTooltip, Att.CreditText(r, r.out), r.credit and not r.out and "good" or "dim", true)
 			if r.noSignup then Theme.TipLine(GameTooltip, "In the raid group without signing up.", "dim", true) end
 			if r.inGroup == false and r.online and r.signed ~= "n" then
 				Theme.TipLine(GameTooltip, "Online, but not in the raid group.", "spark", true)
@@ -911,6 +913,8 @@ function RT:Build(page)
 		onEnter = function(row, r)
 			GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
 			Theme.TipLine(GameTooltip, Theme.ClassText(r.name, r.class))
+			if r.joined then Theme.TipLine(GameTooltip, "Joined the guild " .. date("%d %b", r.joined):gsub("^0", "") ..
+				": only raids since then count.", "dim", true) end
 			Theme.TipLine(GameTooltip, "In the last two months, no credit because:", "dim")
 			Theme.TipDouble(GameTooltip, "Late", tostring(r.late), "dim", "text")
 			Theme.TipDouble(GameTooltip, "No-show", tostring(r.missed), "dim", r.missed > 0 and "bad" or "text")
@@ -1107,8 +1111,9 @@ function RT.InviteKey(keys, picked)
 end
 
 -- The line above the officers' list: "Missing: 1 healer, no Mage, +2" or
--- "Raid full after 20, 5 more would wait." measure(text) = its width. Pure.
-function RT.InviteText(inv, room, measure)
+-- "Raid full after 20, 5 more would wait." measure(text) = its width.
+-- v0.19.9: what's missing is for the officer view only. Pure.
+function RT.InviteText(inv, room, measure, officer)
 	if not inv then return "" end
 	if not inv.key then return "Invite order: by rank and sign-up time until the instance is picked." end
 	if Board.Raid(inv.key).noLoot then return "Invite order: by rank and sign-up time." end
@@ -1123,7 +1128,7 @@ function RT.InviteText(inv, room, measure)
 	end
 	local waiting = 0
 	for _, r in ipairs(inv.list) do if r.invite and r.invite.n and not r.invite.picked then waiting = waiting + 1 end end
-	if #inv.missing > 0 then
+	if officer and #inv.missing > 0 then
 		local head = inv.full and "Raid full. Missing: " or "Missing: "
 		return head .. Theme.Paint("spark", SK.LootTab.FitNames(inv.missing, room - measure(head) - 4, measure)) .. "."
 	end
@@ -1132,16 +1137,18 @@ function RT.InviteText(inv, room, measure)
 			"Raid full after " .. inv.picked .. ", " .. waiting .. " waiting.", "Raid full: " .. inv.picked .. " (+" .. waiting .. ")")
 	end
 	if inv.full then return "Raid full after " .. inv.picked .. "." end
+	if not officer then return "Listed in invite order." end
 	return fit("Everything the raid needs is there.", "Nothing missing.")
 end
 
 -- Its hover: the raid's rules (v0.19.4), everything missing, then the
--- order. lead = officers' games, which have the roster planner's marks.
-function RT.InviteTip(inv, lead)
+-- order. lead = officers' games, which have the roster planner's marks;
+-- officer = the officer view (what's missing, v0.19.9).
+function RT.InviteTip(inv, lead, officer)
 	local out = {}
 	local raid = inv and inv.key and Board.Raid(inv.key)
 	if raid and not raid.noLoot then out[1] = SK.InviteOrder.NeedsText(inv.key, inv.runs or 1) end
-	if inv and #inv.missing > 0 then out[#out + 1] = "Missing: " .. table.concat(inv.missing, ", ") .. "." end
+	if officer and inv and #inv.missing > 0 then out[#out + 1] = "Missing: " .. table.concat(inv.missing, ", ") .. "." end
 	out[#out + 1] = "1. What the raid needs: tanks, healers, DPS and classes. " ..
 		(lead and "Main spec first (the roster planner's marks)." or
 		"By the role everyone signed up as; officers also use main and off specs, so the officers' numbers can differ.")
@@ -1567,7 +1574,7 @@ function RT:PlaceInvite()
 	self.inviteText:SetText(RT.InviteText(RT.invite, room, function(t)
 		self.inviteText:SetText(t)
 		return W.TextWidth(self.inviteText)
-	end))
+	end, Board.OfficerView()))
 end
 
 function RT:RefreshAttendance(now)
@@ -1576,6 +1583,8 @@ function RT:RefreshAttendance(now)
 	local days = s.attDays or 30
 	local store = Att:Store() or {}
 	local list = Att.Sorted(store)
+	local guild = SK.DBM:Guild()
+	local joined = Att.Joined(guild and guild.members)
 	if not RT.record or not store[RT.record] then RT.record = Att.checking and Att.checking.id or (list[1] and list[1].id) end
 	local rec = RT.record and store[RT.record]
 	self.recording:SetText(RT.RecordingText(Att.checking, now, mode == "raids" and rec or nil))
@@ -1594,12 +1603,12 @@ function RT:RefreshAttendance(now)
 		self.records:SetItems(list)
 		self.records:SetSelected(function(r) return r.id == RT.record end)
 		local rows = rec and Att.Rows(rec) or {}
-		for _, r in ipairs(rows) do r.recAt = rec.at end
+		for _, r in ipairs(rows) do r.recAt, r.out = rec.at, Att.NotCounted(rec) end
 		self.people:SetItems(rows)
 	elseif mode == "players" then
-		self.players:SetItems(#list > 0 and Att.PlayerRows(list, (SK.RosterTab:PlanRows()), now) or {})
+		self.players:SetItems(#list > 0 and Att.PlayerRows(list, (SK.RosterTab:PlanRows()), now, joined) or {})
 	else
-		self.totals:SetItems(Att.Totals(Att.Sorted(store, days > 0 and (now - days * 86400) or nil)))
+		self.totals:SetItems(Att.Totals(Att.Sorted(store, days > 0 and (now - days * 86400) or nil), joined))
 	end
 end
 

@@ -14,7 +14,7 @@ local FILES = {
 	"Core/RecipeDB.lua", "Core/Onboarding.lua",
 	"Core/Export.lua", "Core/Learn.lua",
 	"Core/GearIndex.lua", "Core/Feed.lua", "Core/Overview.lua", "Core/ShortWords.lua", "Core/RaidBoard.lua",
-	"Core/InviteOrder.lua", "Core/RaidGroups.lua", "Core/Absences.lua", "Core/RaidAssign.lua", "Core/Attendance.lua",
+	"Core/InviteOrder.lua", "Core/RaidGroups.lua", "Core/Absences.lua", "Core/RaidAssign.lua", "Core/Attendance.lua", "Core/GuildLog.lua",
 	"Core/OfficerDir.lua",
 	"Core/RosterPlan.lua", "Core/Promotion.lua",
 	"Core/Reserves.lua", "Core/LootNight.lua", "Core/Handout.lua", "Core/LootMaster.lua",
@@ -55,6 +55,9 @@ local function load()
 	-- puts the real time back (REAL_FRESH_FROM).
 	SK.Reserves.REAL_FRESH_FROM = SK.Reserves.FRESH_FROM
 	SK.Reserves.FRESH_FROM = 0
+	-- v0.19.9: every day is a raid day in the older specs.
+	SK.Attendance.REAL_RAID_DAYS = SK.Attendance.RAID_DAYS
+	SK.Attendance.RAID_DAYS = { true, true, true, true, true, true, true }
 	-- What ADDON_LOADED would do.
 	SK.DBM:Load({})
 	return SK, W

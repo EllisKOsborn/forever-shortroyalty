@@ -284,7 +284,8 @@ end
 
 function Char:OfficerSection(guild, guid, now)
 	local attText
-	local t = SK.Attendance.Totals(SK.Attendance.Sorted(SK.Attendance:Store(guild) or {}, now - 30 * 86400))
+	local t = SK.Attendance.Totals(SK.Attendance.Sorted(SK.Attendance:Store(guild) or {}, now - 30 * 86400),
+		SK.Attendance.Joined(guild.members))
 	for _, row in ipairs(t or {}) do
 		if row.guid == guid then
 			attText = SK.RosterTab.AttendanceText({ raids = row.counted, pct = row.pct, bench = row.bench }, 30)
