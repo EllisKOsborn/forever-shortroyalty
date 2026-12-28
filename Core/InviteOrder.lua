@@ -1,6 +1,8 @@
 -- The invitation order (v0.19.0; the officers' document, 22 Dec 2026).
 -- Who gets a spot, in this order:
 --   1. Raid composition: tanks, healers, DPS and one of each class first.
+--      Several groups (v0.19.5): the first 10 in the list make a whole
+--      group with one of each class, the first 20 two of each, and so on.
 --   2. Guild rank (Officer, Raider, Trial Raider, Member), but only for
 --      sign-ups made at least 72 hours before the start.
 --   3. Who signed up first. Later sign-ups go by time alone, after the
@@ -12,7 +14,9 @@
 --
 -- Rows are RaidBoard.LineUp's. Build gives each one
 --   r.invite = { n = number (nil: not coming), picked, spot = "TANK" |
---     "OFFTANK" | "HEALER" | "DPS", late, need, only, dupe, reason }
+--     "OFFTANK" | "HEALER" | "DPS", late, need, only, reason,
+--     upto = 10 | 20 … (several groups: the part of the list they're needed
+--     in), offMark = an officer marked Tank: Off in the planner }
 local _, SK = ...
 
 local IO = SK:NewModule("InviteOrder")
@@ -49,6 +53,15 @@ function IO.Needs(key, runs)
 		out.classes[cls] = (c.classes and c.classes[cls] or c.each) * runs
 	end
 	for cls, k in pairs(c.dps or {}) do out.dps[cls] = k * runs end
+	-- v0.19.5: what the first 1, 2 … groups need together; the last is out.
+	if runs > 1 then
+		out.stages = {}
+		for i = 1, runs - 1 do
+			out.stages[i] = IO.Needs(key, i)
+			out.stages[i].stages = nil
+		end
+		out.stages[runs] = out
+	end
 	return out
 end
 
@@ -69,7 +82,8 @@ function IO.NeedsText(key, runs)
 	end
 	for _, c in ipairs(IO.CLASSES) do if n.dps[c] then classes[#classes + 1] = "a DPS " .. IO.CLASS_NAME[c] end end
 	return raid.name .. ", " .. ((runs or 1) > 1 and (runs .. " groups of " .. n.size .. ". Each needs ") or (n.size .. " players: ")) ..
-		join(parts) .. (#classes > 0 and (", with " .. join(classes)) or "") .. "."
+		join(parts) .. (#classes > 0 and (", with " .. join(classes)) or "") .. "." ..
+		((runs or 1) > 1 and (" The first " .. n.size .. " in the list make a whole group.") or "")
 end
 
 function IO.Tier(r) return r.lead and 0 or r.rankTier or 3 end
@@ -128,13 +142,23 @@ end
 -- Returns { list, picked = how many, full, missing = { text … },
 -- spots = { [guid] = spot } }.
 function IO.Build(rows, needs, at, plan, seeds)
-	local open, class, dps, free = {}, {}, {}, 0
-	if needs then
-		for k, v in pairs(needs.spots) do open[k] = v end
-		for k, v in pairs(needs.classes) do class[k] = v end
-		for k, v in pairs(needs.dps) do dps[k] = v end
-		free = needs.size
+	-- What's still needed: a stage's needs less everything used so far.
+	-- One stage per group (v0.19.5), each including the ones before it.
+	local stages = needs and (needs.stages or { needs }) or {}
+	local open, class, dps, free, upto = {}, {}, {}, 0, nil
+	local used = { spots = {}, classes = {}, dps = {}, n = 0 }
+	local function setStage(i)
+		local st = stages[i]
+		if not st then return end
+		open, class, dps = {}, {}, {}
+		for k, v in pairs(st.spots) do open[k] = math.max(0, v - (used.spots[k] or 0)) end
+		for k, v in pairs(st.classes) do class[k] = math.max(0, v - (used.classes[k] or 0)) end
+		for k, v in pairs(st.dps) do dps[k] = math.max(0, v - (used.dps[k] or 0)) end
+		free = st.size - used.n
+		upto = #stages > 1 and st.size or nil
 	end
+	setStage(#stages) -- players already In may use any group's spots
+	local function use(t, k) t[k] = (t[k] or 0) + 1 end
 	local spots, taken = {}, {}
 	local fits = {}
 	local function before(a, b) return IO.Before(a, b, at) end
@@ -144,8 +168,14 @@ function IO.Build(rows, needs, at, plan, seeds)
 	end
 	local function take(r, spot)
 		free = free - 1
-		if spot then open[spot] = open[spot] - 1 end
+		used.n = used.n + 1
 		local c = r.class or ""
+		use(used.classes, c)
+		if spot then
+			open[spot] = open[spot] - 1
+			use(used.spots, spot)
+			if spot == "DPS" then use(used.dps, c) end
+		end
 		if (class[c] or 0) > 0 then class[c] = class[c] - 1 end
 		if spot == "DPS" and (dps[c] or 0) > 0 then dps[c] = dps[c] - 1 end
 		spots[r.guid] = spot or r.role or "DPS"
@@ -208,7 +238,8 @@ function IO.Build(rows, needs, at, plan, seeds)
 	end
 
 	local count = 0
-	local function pick(pool)
+	-- One stage: who's picked for it, those the raid needs first.
+	local function pickStage(pool)
 		local filled = {}
 		-- Rule 1: the need that's hardest to fill first.
 		while free > 0 do
@@ -248,7 +279,7 @@ function IO.Build(rows, needs, at, plan, seeds)
 			got = got or spareGot
 			take(got.r, got.spot)
 			local inv = got.r.invite
-			inv.picked, inv.spot, inv.need = true, got.spot, k
+			inv.picked, inv.spot, inv.need, inv.upto = true, got.spot, k, upto
 			filled[#filled + 1] = got.r
 		end
 		table.sort(filled, before)
@@ -269,10 +300,16 @@ function IO.Build(rows, needs, at, plan, seeds)
 			end
 		end
 		table.sort(rest, before)
-		local over = {}
-		for _, r in ipairs(pool) do if not r.invite.picked then over[#over + 1] = r end end
+		for _, r in ipairs(rest) do filled[#filled + 1] = r end
+		return filled
+	end
+	local function pick(pool)
 		local list = {}
-		for _, part in ipairs({ filled, rest, over }) do for _, r in ipairs(part) do list[#list + 1] = r end end
+		for i = 1, #stages do
+			setStage(i)
+			for _, r in ipairs(pickStage(pool)) do list[#list + 1] = r end
+		end
+		for _, r in ipairs(pool) do if not r.invite.picked then list[#list + 1] = r end end
 		return list
 	end
 
@@ -293,6 +330,8 @@ function IO.Build(rows, needs, at, plan, seeds)
 			local k = v.need
 			if k and (k.spot or k.class) then v.only = (k.class and perClass[k.class] or perSpot[k.spot or ""]) == 1 end
 			v.signedAs = r.role
+			local p = plan and plan[r.guid]
+			v.offMark = v.spot == "OFFTANK" and p and p.tiers and p.tiers.TANK == "b" or nil
 		elseif needs then
 			local as = taken[r.player or r.guid]
 			v.reason = as and ("Already in as " .. as) or full and "Raid full"
@@ -331,13 +370,16 @@ function IO.Why(r)
 	if v.picked then
 		local k = v.need
 		local what = k and (k.class and IO.CLASS_NAME[k.class] or k.dps and ("DPS " .. IO.CLASS_NAME[k.dps]) or IO.SPOT_NAME[k.spot])
-		local line = not what and "DPS spot" or v.only and ("The only " .. what .. " signed up") or ("The raid needs: " .. what)
+		local line = not what and "DPS spot" or v.only and ("The only " .. what .. " signed up") or
+			((v.upto and ("The first " .. v.upto .. " need: ") or "The raid needs: ") .. what)
 		local role = (v.spot == "OFFTANK") and "DPS who can tank" or SK.Data.ROLE_NAMES[v.spot]
 		local signed = v.signedAs
 		if signed and v.spot ~= signed and not (v.spot == "OFFTANK" and signed ~= "HEALER") then
 			line = line .. ", as " .. role .. " (signed up as " .. SK.Data.ROLE_NAMES[signed] .. ")"
 		end
 		out[1] = line
+		-- v0.19.5: so officers see an old mark when it decides a tank spot.
+		if v.offMark then out[2] = "Tank is Off in the roster planner, so they count as a DPS who can tank" end
 	elseif v.reason then
 		out[1] = v.reason
 	end

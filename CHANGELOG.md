@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.19.5 (not released yet): the first 10 make a whole group
+
+- **Invite order** for raids with two groups (Barrow Deeps): the first 10 in
+  the list now make a whole group, with one of each class. The next 10 bring
+  it to two of each class (the officers' document, changed 28 Dec). Before,
+  all 20 spots were filled at once and then listed by rank and sign-up time,
+  so a third healer could stand above the only Druid or the second tank.
+  Auto-fill and Reset order use the same rule.
+- Hovering a name says which part of the list needs them ("The first 10
+  need: healer"). If someone gets the second tank spot because Tank is
+  **Off** in the roster planner, it says that too.
+- **Roster planner marks** could stay out of date for an officer who was
+  already online when another officer logged in with newer ones. Now both
+  sides catch up. (Both need this version.)
+
 ## v0.19.4 (28 Dec 2026): invite order for everyone, answers on the Groups page
 
 - Raids → Groups: every player on **Available** and **Bench** now shows

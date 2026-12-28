@@ -989,6 +989,19 @@ addon read.
      and other officers see the same.
 237. (v0.19.4: members see the numbered list too, see 244.)
 
+## v0.19.5 The first 10 make a whole group
+
+246. [ ] Raids, a Barrow Deeps raid with two groups: the first 10 names have
+     one of each class (as far as the sign-ups allow), a tank, a second tank,
+     2 healers and 6 DPS. The only Druid and the second tank stand above a
+     third healer. Hover: "The first 10 need: …" / "The first 20 need: …".
+247. [ ] Hover a DPS who has Tank: Off in the roster planner and got the
+     second tank spot: it says so. Set their Tank cell to **No** (Roster →
+     Officers): the next main tank takes that spot in the first 10.
+248. [ ] Two officers: the first is online. The second changes a planner mark
+     while the first is offline, logs out, and logs in again after the first
+     is on. Within about 3 minutes the first officer sees the change.
+
 ## v0.19.4 Signed up or tentative on the Groups page
 
 242. [ ] Raids → Groups on a raid with sign-ups: every name on

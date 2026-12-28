@@ -6,7 +6,8 @@
 --                officer online with the addon, a few seconds after a change
 --   OQ  WHISPER  "what I hold" { k = { [key] = u } }, once per session to each
 --                officer online, ~2 minutes after login; answered with an OR
---                of the entries the asker lacks or holds older
+--                of the entries the asker lacks or holds older, and (v0.19.5)
+--                asked back when the asker holds newer ones
 --
 -- Sender and receiver must be lead ranks (checked against their own roster).
 -- Older versions ignore both message types.
@@ -21,6 +22,8 @@ OS.QUERY_DELAY = 110
 OS.MAX_ITEMS = 60           -- entries per OR sent (notes can be 300 characters)
 OS.MAX_RECEIVE = 120        -- entries read from one OR (older versions send 120)
 OS.MAX_ASK = 2000           -- keys read from one OQ
+OS.ASK_BACK = 600           -- seconds between asking the same officer back
+OS.askedBack = {}           -- [guid] = when
 OS.pending = {}
 OS.stats = { sentOR = 0, sentOQ = 0, gotOR = 0, gotOQ = 0, accepted = 0, rejected = 0 }
 OS.lastReject = nil
@@ -73,21 +76,32 @@ function OS:SendPending()
 	return n
 end
 
+local function ask(target)
+	local name = SK.Identity:WhisperTarget(target)
+	if not name then return 0 end
+	local k = {}
+	for key, e in pairs(OD:Get() or {}) do k[key] = e.u end
+	OS.stats.sentOQ = OS.stats.sentOQ + 1
+	SK.Sync:Enqueue("OQ:" .. target, "WHISPER", name, "NORMAL", { t = "OQ", k = k })
+	return 1
+end
+
 function OS:SendQuery()
 	if not Board.IsLeadSelf() then return 0 end
-	local dir = OD:Get() or {}
-	local k = {}
-	for key, e in pairs(dir) do k[key] = e.u end
 	local n = 0
-	for _, target in ipairs(targets()) do
-		local name = SK.Identity:WhisperTarget(target)
-		if name then
-			self.stats.sentOQ = self.stats.sentOQ + 1
-			SK.Sync:Enqueue("OQ:" .. target, "WHISPER", name, "NORMAL", { t = "OQ", k = k })
-			n = n + 1
-		end
-	end
+	for _, target in ipairs(targets()) do n = n + ask(target) end
 	return n
+end
+
+-- Does the asker (their keys and times) hold something newer than we do,
+-- that we'd take? Without this, an officer already online never got what
+-- another one changed while they were apart (v0.19.5). Pure; tested.
+function OS.TheyHaveNewer(dir, theirs, now, isMember)
+	for key, u in pairs(theirs) do
+		local kind, guid = OD.Split(key)
+		if kind and u <= now + OD.MAX_FUTURE and isMember(guid) and (not dir[key] or u > dir[key].u) then return true end
+	end
+	return false
 end
 
 local function allowed(from, dist)
@@ -132,6 +146,12 @@ function OS:HandleOQ(msg, from, dist)
 	end
 	table.sort(keys)
 	sendTo(from, dir, keys)
+	local now = Compat.Now()
+	if now - (self.askedBack[from] or -math.huge) >= OS.ASK_BACK
+		and OS.TheyHaveNewer(dir, theirs, now, function(g) return SK.Identity:IsMember(g) end) then
+		self.askedBack[from] = now
+		ask(from)
+	end
 end
 
 SK.Sync.handlers.OR = function(_, msg, from, dist) OS:HandleOR(msg, from, dist) end

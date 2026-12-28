@@ -32,6 +32,21 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.19.5 (not released; an officer, 28 Dec, screenshot of the 30 Dec Barrow
+  list: "both Dawn and Mazhoka should be higher in the list than Etay"; the
+  document now says one of each class in the first 10, a grand total of two
+  of each among the first 20):** `IO.Needs(key, runs).stages[i]` = needs of
+  the first i groups together (only runs > 1; the last is the table itself);
+  `IO.Build` picks and lists stage by stage (`setStage`, `used` counts), so
+  "In" seeds and Tentative fill the earliest open stage; `invite.upto` →
+  Why "The first 10 need: …"; `invite.offMark` (OFFTANK by a planner "Off")
+  → a second line. Mazhoka is only 2nd tank in the first 10 while no DPS
+  main signed up has Tank: Off (the officer thinks Joe / Plopparn still have
+  an old mark: check their hover). Sync gap fixed: `OS:HandleOQ` asks back
+  (`OS.TheyHaveNewer`, `ASK_BACK` 600 s) when the asker holds newer
+  entries; before, an officer already online never got them. AttendanceSync
+  AQ has the same gap (not fixed). Tests `tests/v0195_first_ten_spec.lua`.
+  TESTING 246–248.
 - **v0.19.4 (released 28 Dec on `main`, owner: "Release v0.19.4"; owner, 28 Dec, Groups screenshot: "it would be
   nice to see in the available list who signed up and who clicked
   tentative", then "It should show the status of them in the
