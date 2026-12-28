@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.19.11 (not released yet): only a raid's own drops on its loot list
+## v0.19.11 (28 Dec 2026): only a raid's own drops on its loot list
 
 - **UBRS drops no longer end up on Hyjal's loot list.** The addon added any
   rare drop an officer saw to that evening's raid, up to 8 hours after its
