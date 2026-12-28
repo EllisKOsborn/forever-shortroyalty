@@ -396,7 +396,7 @@ end
 -- }
 ---------------------------------------------------------------------------
 local openMenu
-W.MENU_ROWS = 12 -- rows a menu shows before it scrolls
+W.MENU_ROWS = 12 -- rows a menu shows before it scrolls (or opts.rows)
 
 -- v0.18.30: menus with opts.search = true get a box at the top: type part
 -- of a name and the list shows only the rows with every word in their text
@@ -494,7 +494,7 @@ function W.Menu(parent, opts)
 		local items = shownItems()
 		local current = opts.get()
 		local h = S.row
-		local shown = math.min(#items, W.MENU_ROWS)
+		local shown = math.min(#items, opts.rows or W.MENU_ROWS)
 		pop.offset = math.max(0, math.min(pop.offset, #items - shown))
 		for i = 1, shown do
 			local it = items[pop.offset + i]

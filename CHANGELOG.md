@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.19.3 (not released yet): Tier tokens in the reserves menu
+
+- Loot → Reserves: the kind menu beside the search box has **Tier tokens**
+  (owner, 28 Dec), right under All items: Corrupted Helm / Chestguard /
+  Gloves… of the Warden, Sentinel and Harbinger. They were under Other. The
+  Corrupted Shards from Barrow Deeps aren't tier and stay under Other.
+- That menu shows every kind at once instead of scrolling after 12.
+
 ## v0.19.2 (27 Dec 2026): roll results a line each
 
 - When the roll timer runs out, raid chat gets **one line per roll**, like the

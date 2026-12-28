@@ -239,6 +239,7 @@ end
 -- list's item kinds, in menu order.
 LT.ITEM_KINDS = {
 	{ key = "all", text = "All items" },
+	{ key = "tier", text = "Tier tokens" }, -- v0.19.3
 	{ key = "cloth", text = "Cloth" },
 	{ key = "leather", text = "Leather" },
 	{ key = "mail", text = "Mail" },
@@ -250,7 +251,7 @@ LT.ITEM_KINDS = {
 	{ key = "weapon", text = "Weapons" },
 	{ key = "offhand", text = "Off-hand" }, -- shields and held in off-hand,
 	{ key = "relic", text = "Relics" },
-	{ key = "other", text = "Other" }, -- tokens, bags, anything else,
+	{ key = "other", text = "Other" }, -- shards, bags, anything else,
 }
 -- The game's equip slots (GetItemInfoInstant) as the loot list's slot
 -- words, for items the list doesn't describe (drops learned in game).
@@ -286,9 +287,21 @@ function LT.ItemKind(look, equipLoc, classID, subClassID)
 	return "other"
 end
 
+-- v0.19.3 (owner, 28 Dec: 'Add a drop-down option for "tier tokens"'):
+-- Forever's tier tokens are "Corrupted Helm of the Warden" and so on, three
+-- per slot. The Corrupted ... Shards aren't tokens. Pure: English name.
+local TIER_SETS = { Warden = true, Sentinel = true, Harbinger = true }
+function LT.IsTierToken(name)
+	local set = type(name) == "string" and name:match("^Corrupted .+ of the (%a+)$")
+	return set and TIER_SETS[set] or false
+end
+
 -- The kind of a loot-list item, from the list or the game.
 function LT.KindOf(id)
 	local look = R.ItemLook(id)
+	-- the list's English name first: the game's may be in another language
+	local listed = SK.Data.LOOT_ITEMS and SK.Data.LOOT_ITEMS[id]
+	if LT.IsTierToken(listed and listed.name or look.name) then return "tier" end
 	if look.slot or look.type then return LT.ItemKind(look) end
 	return LT.ItemKind(look, Compat.ItemEquipInfo(id))
 end
@@ -664,7 +677,7 @@ function LT:Build(page)
 	self.resSearch:SetPoint("TOPLEFT", 0, listTop)
 	-- v0.18.24: filter by kind (Cloth, Rings, Weapons…).
 	self.kindMenu = W.Menu(rv, {
-		width = LT.KIND_W,
+		width = LT.KIND_W, rows = #LT.ITEM_KINDS, -- all at once, no scrolling
 		items = function()
 			local board, st = Board:Get(), R:State()
 			local ev = board and LT.raidID and board.events[LT.raidID]

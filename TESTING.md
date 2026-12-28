@@ -799,7 +799,7 @@ addon read.
      lists kinds with counts (e.g. "Rings (5)"). Pick **Rings**: only
      rings show; pick **Mail** and type "head": only mail helms. The menu
      text isn't cut off. Close and reopen the window: the kind stays.
-     Tokens (Corrupted Helms) are under **Other**.
+     Tokens are under **Tier tokens** (since v0.19.3).
 193. [ ] Open the chat box (Enter), then Shift-click an item on Loot →
      Reserves: its link appears in the chat box (hover it in chat to see
      the item). With the chat box closed, Shift-click opens it with the
@@ -989,6 +989,15 @@ addon read.
      and other officers see the same.
 237. [ ] As a member (or with `/sr officer` off): the list has no numbers and
      looks as before.
+
+## v0.19.3 Tier tokens in the reserves menu
+
+241. [ ] Loot → Reserves on a Hyjal, Barrow or Onyxia raid: open the menu
+     right of the search box. **Tier tokens** is under All items with a
+     number (Hyjal 9, Barrow 6, Onyxia 3), and every kind down to Other
+     shows without scrolling. Pick it: only the Corrupted … of the Warden /
+     Sentinel / Harbinger pieces are listed, and the menu text isn't cut
+     off.
 
 ## v0.19.2 Roll results a line each
 

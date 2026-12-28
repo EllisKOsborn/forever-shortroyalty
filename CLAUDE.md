@@ -32,6 +32,15 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.19.3 (not released yet; owner, 28 Dec: "Add a drop-down option for
+  'tier tokens' into the soft reserves section on Loot > Reserves"):**
+  `LT.ITEM_KINDS` "tier" (second row), pure `LT.IsTierToken(name)`
+  ("Corrupted … of the Warden/Sentinel/Harbinger", the list's English name
+  first so any client language works), checked first in `LT.KindOf`. The
+  Corrupted … Shards (Barrow) aren't tokens: Other. If a new raid names its
+  tokens differently, extend `TIER_SETS`/the pattern. `W.Menu` opts `rows`
+  (kind menu shows all its rows). Tests `tests/v0193_tier_tokens_spec.lua`.
+  TESTING 241. No new picture (the menu's closed look is the same).
 - **v0.19.2 (released 27 Dec on `main`, owner: "Release v0.19.2"; owner, 27 Dec, screenshot of the game's "Need Roll
   - 89 for [item] by Name" lines: "Can we display it like this once the timer
   runs out? If someone soft reserves an item, it should only announce the SR
