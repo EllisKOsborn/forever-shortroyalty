@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.19.9 (not released yet): attendance on raid days, since you joined
+## v0.19.9 (28 Dec 2026): attendance on raid days, since you joined
 
 Asked for by an officer, 28 Dec.
 
