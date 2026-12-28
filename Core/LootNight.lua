@@ -406,12 +406,23 @@ function LN:OnRoll(msg)
 	if LN.AddRoll(night, guid, name, roll, lo, hi, Compat.Now()) then self:Changed() end
 end
 
+-- v0.19.11 (owner, 28 Dec: "why is it showing UBRS loot in hyjal?"): a
+-- raid is "tonight" for hours before and after its start, so an officer in
+-- a dungeon or battleground then isn't in that raid: nothing there counts.
+function LN.Elsewhere(ev)
+	return not Board.IsGroup(ev) and Compat.InInstance() and not Compat.InRaidInstance()
+end
+
 function LN:OnLootOpened()
 	if not LN.Active() then return end
-	local ev, night = self:Current(true)
+	local ev = self:Current(false)
+	if not ev or LN.Elsewhere(ev) then return end
+	local night = self:Night(ev.id, true)
 	if not night then return end
 	self:NoteRaid(night)
-	local new = LN.AddDrops(night, Compat.LootItems(), Compat.Now())
+	local items, quality = Compat.LootItems(), {}
+	for _, it in ipairs(items) do quality[it.itemID] = it.quality end
+	local new = LN.AddDrops(night, items, Compat.Now())
 	if #new > 0 then
 		-- Learn items the raid's list doesn't have yet (shared with everyone).
 		local list = {}
@@ -421,9 +432,12 @@ function LN:OnLootOpened()
 		-- v0.18.30 (owner, 13 Dec: History was "super messy, just including
 		-- all my UBRS runs … should only do it for our raid events"): dungeon
 		-- groups and members' groups learn nothing (they still roll).
-		local learn = ev.raid ~= SK.RaidBoard.TBD and not SK.RaidBoard.IsGroup(ev)
+		-- v0.19.11: only inside a raid, and only what belongs to it.
+		local learn = ev.raid ~= SK.RaidBoard.TBD and not SK.RaidBoard.IsGroup(ev) and Compat.InRaidInstance()
 		for _, i in ipairs(new) do
-			if not list[i] and learn then R:AddLoot(ev.raid, i) end
+			if not list[i] and learn and R.Belongs(ev.raid, i, quality[i], SK.Data.LOOT) then
+				R:AddLoot(ev.raid, i, R.LEARN_REASON)
+			end
 			list[i] = true
 		end
 		if not night.current then night.current = new[1] end
@@ -433,7 +447,9 @@ end
 
 function LN:OnEncounterEnd(id, name, success)
 	if not LN.Active() or not (success == 1 or success == true) then return end
-	local _, night = self:Current(true)
+	local ev = self:Current(false)
+	if not ev or LN.Elsewhere(ev) then return end
+	local night = self:Night(ev.id, true)
 	if not night then return end
 	night.kills[#night.kills + 1] = { id = id, name = name, at = Compat.Now() }
 	self:NoteRaid(night)

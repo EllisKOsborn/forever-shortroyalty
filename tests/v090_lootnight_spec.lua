@@ -219,6 +219,7 @@ describe("v0.9.0 the officer's loot night", function()
 		-- v0.18.32: the bonus goes in at the lock (Dan: not invited, online at the start).
 		for _, g in ipairs({ CAT, BOB }) do assert.equal(10, R.PointsOf(R:State(), g, DEATHBRINGER)) end
 		assert.equal(10, R.PointsOf(R:State(), DAN, SHARD))
+		W.instance = "raid" -- v0.19.11: only drops inside the raid are learned
 		W.fire("ENCOUNTER_END", 1084, "Onyxia", 9, 40, 1)
 		W.loot = { { itemID = DEATHBRINGER, quality = 4 }, { itemID = NEW_ITEM, quality = 4 }, { itemID = 2589, quality = 1 } }
 		W.fire("LOOT_OPENED")

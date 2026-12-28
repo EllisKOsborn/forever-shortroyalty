@@ -1060,7 +1060,38 @@ function R:Undo(id, why)
 	if t.k == "n" and t.e then SK.DB.bonusWaiting[t.e] = nil end
 	return self:Add({ k = "x", x = id, r = why })
 end
-function R:AddLoot(raidKey, itemID) return self:Add({ k = "l", raid = raidKey, i = itemID }) end
+-- v0.19.11 (owner, 28 Dec: "on loot, why is it showing UBRS loot in
+-- hyjal?"): an officer's UBRS run on a Hyjal evening filed its drops under
+-- Hyjal. Every entry now says where it came from (r): LEARN_REASON = seen
+-- in the raid's own loot window, HAND_REASON = an officer added it. An
+-- entry with no reason was learned (or added) by an older version.
+R.LEARN_REASON = "Dropped in the raid"
+R.HAND_REASON = "Added by an officer"
+function R:AddLoot(raidKey, itemID, why)
+	return self:Add({ k = "l", raid = raidKey, i = itemID, r = why or R.HAND_REASON })
+end
+
+-- Does an item seen in a loot window belong on this raid's list? Never one
+-- on another instance's list; and a raid with a full Forever list only
+-- takes epics (its rares are listed, other rares are dungeon and world
+-- drops). true / false, nil = quality not known yet. Pure.
+R.LEARN_QUALITY = 4
+function R.Belongs(raidKey, itemID, quality, data)
+	local own, elsewhere = false, false
+	for key, d in pairs(data or {}) do
+		for _, i in ipairs(d.items or {}) do
+			if i == itemID then
+				if key == raidKey then own = true else elsewhere = true end
+			end
+		end
+	end
+	if own then return true end
+	if elsewhere then return false end
+	local d = data and data[raidKey]
+	if not (d and d.status == "forever" and d.items and #d.items > 0) then return true end
+	if type(quality) ~= "number" then return nil end
+	return quality >= R.LEARN_QUALITY
+end
 
 -- v0.18.3 (owner, 7 Dec: "I don't want to be pasting lines in every time
 -- they add new items to the game. You need to find a way of automating
@@ -1098,8 +1129,13 @@ end
 -- "forever", not empty). Drops learned in game and officers' pastes stay.
 -- Their reserves then stop counting (R.PicksOf), so those players get the
 -- reserve reminder again. Pure: entry ids, oldest first, ≤ max.
+-- v0.19.11: and entries with no reason (learned by versions that didn't
+-- check where the officer was) that don't belong to that raid
+-- (R.Belongs). qualityOf(item) -> number or nil; second result = how many
+-- wait for their quality.
 R.RETIRE_REASON = "No longer on the raid's loot list"
-function R.ToRetire(store, st, data, keys, max)
+R.RETIRE_AGAIN = 20 -- s until a second look at items the game was still loading
+function R.ToRetire(store, st, data, keys, max, qualityOf)
 	local want = {}
 	for _, key in ipairs(keys) do
 		local d = data and data[key]
@@ -1109,17 +1145,22 @@ function R.ToRetire(store, st, data, keys, max)
 			want[key] = set
 		end
 	end
-	local out = {}
+	local out, unknown = {}, 0
 	for _, e in pairs(store and store.ledger or {}) do
-		if e.k == "l" and e.r == R.AUTO_REASON and want[e.raid] and not want[e.raid][e.i]
-			and not (st and st.undone[e.id]) then
-			out[#out + 1] = e
+		if e.k == "l" and want[e.raid] and not want[e.raid][e.i] and not (st and st.undone[e.id]) then
+			if e.r == R.AUTO_REASON then
+				out[#out + 1] = e
+			elseif e.r == nil and qualityOf then
+				local fits = R.Belongs(e.raid, e.i, qualityOf(e.i), data)
+				if fits == false then out[#out + 1] = e
+				elseif fits == nil then unknown = unknown + 1 end
+			end
 		end
 	end
 	table.sort(out, function(a, b) if a.c ~= b.c then return a.c < b.c end return a.id < b.id end)
 	local ids = {}
 	for n = 1, math.min(#out, max or R.MAX_PASTE) do ids[n] = out[n].id end
-	return ids
+	return ids, unknown
 end
 
 function R:PublishBundled()
@@ -1134,9 +1175,15 @@ function R:PublishBundled()
 		n = n + 1
 	end
 	-- v0.18.28: and take off what the lists dropped (same budget per login).
-	for _, id in ipairs(R.ToRetire(self:Get(), self:State(), SK.Data.LOOT, keys, R.MAX_PASTE - n)) do
+	local ids, unknown = R.ToRetire(self:Get(), self:State(), SK.Data.LOOT, keys, R.MAX_PASTE - n,
+		function(i) return R.ItemLook(i).q end) -- asking for the look also loads the item
+	for _, id in ipairs(ids) do
 		if not self:Add({ k = "x", x = id, r = R.RETIRE_REASON }) then break end
 		n = n + 1
+	end
+	if unknown > 0 and not R.retireAgain then
+		R.retireAgain = true -- once per session
+		SK.After(R.RETIRE_AGAIN, function() R:PublishBundled() end)
 	end
 	return n
 end

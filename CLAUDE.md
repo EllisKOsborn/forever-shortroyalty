@@ -32,6 +32,24 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.19.11 (not released yet; owner, 28 Dec, History screenshot: "on loot, why is it
+  showing UBRS loot in hyjal?"):** cause: `LN:OnLootOpened` filed any rare
+  drop an officer in a raid group saw under `LN.Tonight` (-3 h … +8 h)
+  without looking where they were (UBRS on a Hyjal evening). Now
+  `LN.Elsewhere(ev)` (in a pausing instance that isn't kind "raid", for a
+  raid event) skips drops, kills and NoteRaid; learning also needs
+  `Compat.InRaidInstance()` and pure `R.Belongs(key, item, quality, data)`
+  (own list yes; another instance's list no; raid with a "forever" list:
+  epics only, `LEARN_QUALITY` 4; nil = quality unknown). kind l entries now
+  carry `r`: `R.LEARN_REASON` / `R.HAND_REASON` / AUTO_REASON; **no r =
+  added by an older version**, and `R.ToRetire(…, qualityOf)` → ids, unknown
+  takes those off when they don't belong (`PublishBundled`, a second look
+  after `RETIRE_AGAIN` 20 s for items still loading). HistoryRows hides an l
+  entry undone with RETIRE_REASON unless searching. A rare an officer added
+  by hand on an older version goes too (add it again). Older versions keep
+  learning wrong ones until updated; they're taken off again at an updated
+  officer's login. Tests `tests/v01911_wrong_place_spec.lua`. TESTING
+  269–270. No new picture. Unverified in game: that UBRS reads as "party".
 - **v0.19.10 (released 28 Dec on `main`, owner: "Release v0.19.10"; owner, 28 Dec, Loot → Reserves screenshot: "the
   ones with points that I've reserved before should be at the top, then
   alphabetical"):** `LT.ByMyPoints(a, b)` (pure: my points > 0, most first,

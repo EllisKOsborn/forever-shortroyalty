@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.19.11 (not released yet): only a raid's own drops on its loot list
+
+- **UBRS drops no longer end up on Hyjal's loot list.** The addon added any
+  rare drop an officer saw to that evening's raid, up to 8 hours after its
+  start, even when they were in a dungeon. Now it only learns a drop inside
+  a raid, only epics, and never an item from another instance's list.
+- **The wrong ones come off by themselves** a few minutes after an officer
+  on this version logs in: off the reserves for everyone, and out of the
+  History (searching still finds them). Items officers add by hand on Rules
+  from now on always stay.
+
 ## v0.19.10 (28 Dec 2026): your points first when reserving
 
 - **Loot → Reserves lists the items you have points on first**, most points

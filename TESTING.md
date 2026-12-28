@@ -989,6 +989,15 @@ addon read.
      and other officers see the same.
 237. (v0.19.4: members see the numbered list too, see 244.)
 
+## v0.19.11 Only a raid's own drops on its loot list
+
+269. [ ] An officer (loot on) logs in and waits 5 minutes: Loot → History no
+     longer lists the UBRS drops under Hyjal Summit (Shadow Prowler's Cloak,
+     Devout Belt, …), and Loot → Reserves for Hyjal doesn't either.
+     Searching the History for one still finds it, crossed out.
+270. [ ] An officer runs UBRS on the evening of a raid: nothing from it shows
+     up in the History or on the raid's loot list.
+
 ## v0.19.10 Your points first when reserving
 
 268. [ ] Loot → Reserves on a raid where you have points on an item (your

@@ -404,7 +404,10 @@ function LT.HistoryRows(store, st, me, filter, query, nameFn, itemFn)
 		-- (searching still finds them).
 		-- v0.18.30: so do drops learned in dungeon groups (UBRS runs) before
 		-- they stopped being learned.
-		local auto = (e.k == "l" and (e.r == R.AUTO_REASON or Board.IsDungeonKey(e.raid))
+		-- v0.19.11: and drops that were filed under the wrong raid, once an
+		-- officer's addon has taken them off.
+		local by = undone and e.k == "l" and store.ledger[st.undone[e.id]]
+		local auto = (e.k == "l" and (e.r == R.AUTO_REASON or Board.IsDungeonKey(e.raid) or by and by.r == R.RETIRE_REASON)
 			or e.k == "x" and e.r == R.RETIRE_REASON) and not query
 		local shown = filter == "all" or (filter == "mine" and mine) or (filter == "hand" and hand) or (filter == "loot" and loot)
 		if not auto and shown and hit(e) then
