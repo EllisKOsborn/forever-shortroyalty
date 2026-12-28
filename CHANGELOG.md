@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.19.10 (not released yet): your points first when reserving
+## v0.19.10 (28 Dec 2026): your points first when reserving
 
 - **Loot → Reserves lists the items you have points on first**, most points
   at the top, then everything else A–Z. Points are per character, so it's
