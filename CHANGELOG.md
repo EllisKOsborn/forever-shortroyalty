@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.19.8 (not released yet): a DPS Priest spot, and raid lists that read in full
+## v0.19.8 (28 Dec 2026): a DPS Priest spot, and raid lists that read in full
 
 - **Invite order and Auto-fill:** every raid now keeps a DPS spot for a
   Shadow Priest, one per group, as Hyjal Summit did (owner, 28 Dec). So
