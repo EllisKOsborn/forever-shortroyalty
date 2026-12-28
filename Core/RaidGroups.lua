@@ -318,14 +318,18 @@ function RG.Want(L)
 	return want
 end
 
--- Who to invite: In (with or without a group), online, not already in the
--- group, not me; group order first. Pure. inGroup/online = { [guid] = true }.
+-- Who to invite: everyone in the groups who is online, not already in the
+-- game's group, not me; in group order. Since v0.19.4 (owner) nobody else:
+-- not the Bench, not Available, not In without a group; those last come
+-- back as a count, to say so. Pure. inGroup/online = { [guid] = true }.
 function RG.InvitePlan(L, inGroup, online, me)
-	local out = {}
-	local function add(r) if r.guid ~= me and online[r.guid] and not inGroup[r.guid] then out[#out + 1] = r end end
-	for _, list in ipairs(L.groups) do for _, r in ipairs(list) do add(r) end end
-	for _, r in ipairs(L.unplaced) do add(r) end
-	return out
+	local out, without = {}, 0
+	local function free(r) return r.guid ~= me and online[r.guid] and not inGroup[r.guid] end
+	for _, list in ipairs(L.groups) do
+		for _, r in ipairs(list) do if free(r) then out[#out + 1] = r end end
+	end
+	for _, r in ipairs(L.unplaced) do if free(r) then without = without + 1 end end
+	return out, without
 end
 
 -- The next move to bring the raid closer to the plan, or nil when done.
@@ -393,7 +397,9 @@ function RG:Setup(id, key, run)
 	end
 	local guild = SK.DBM:Guild()
 	for guid, m in pairs(guild and guild.members or {}) do if m.online and not m.leftAt then online[guid] = true end end
-	local todo = RG.InvitePlan(L, inGroup, online, Compat.PlayerGUID())
+	local todo, without = RG.InvitePlan(L, inGroup, online, Compat.PlayerGUID())
+	local note = without == 0 and "" or (" " .. without .. (without == 1 and " player In has no group and wasn't invited."
+		or " players In have no group and weren't invited."))
 	local partySize = state == "none" and 1 or (#Compat.PartyNames() + 1)
 	if state == "party" and partySize + #todo > RG.SIZE then
 		local ok = Compat.ConvertToRaid()
@@ -406,11 +412,12 @@ function RG:Setup(id, key, run)
 		if Compat.InviteUnit(todo[i].name) then invited = invited + 1 end
 	end
 	if state == "none" then
-		return invited > 0 and ("Invited " .. invited .. ". When one has joined, press again.") or "Nobody In is online to invite."
+		return (invited > 0 and ("Invited " .. invited .. ". When one has joined, press again.")
+			or "Nobody in the groups is online to invite.") .. note
 	end
-	if state == "party" then return "Invited " .. invited .. "." end
+	if state == "party" then return "Invited " .. invited .. "." .. note end
 	self:StartArrange(id, key, run)
-	return (invited > 0 and ("Invited " .. invited .. ". ") or "") .. "Arranging the groups…"
+	return (invited > 0 and ("Invited " .. invited .. ". ") or "") .. "Arranging the groups…" .. note
 end
 
 function RG:StartArrange(id, key, run)

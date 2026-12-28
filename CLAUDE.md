@@ -45,6 +45,11 @@ bridged to the addon only by copy and paste.
   Grp 1", shorter `GroupsHint`. In-game text is about 10 % wider than the
   preview's. Tests `tests/v0194_available_status_spec.lua`; pictures
   raids-groups*. TESTING 242.
+  Also (owner, 28 Dec: "when clicking invite to raid it should only invite
+  those that are in the groups, not benched or available"): bench/available
+  never were; `RG.InvitePlan` no longer adds `L.unplaced` (In without a
+  group), returns `out, without` and Setup's sentence says how many. Tests in
+  `v0110_groups_spec.lua`. TESTING 243.
 - **v0.19.3 (released 28 Dec on `main`, owner: "Release v0.19.3"; owner, 28 Dec: "Add a drop-down option for
   'tier tokens' into the soft reserves section on Loot > Reserves"):**
   `LT.ITEM_KINDS` "tier" (second row), pure `LT.IsTierToken(name)`

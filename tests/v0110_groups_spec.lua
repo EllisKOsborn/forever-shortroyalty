@@ -223,6 +223,20 @@ describe("v0.11.0 Invite & arrange", function()
 		assert.equal(0, #SK.errors)
 	end)
 
+	it("v0.19.4: invites only players in the groups, never In without a group, Bench or Available", function()
+		for i = 1, 12 do SK.DBM:Guild().members[R(i)].online = true end
+		for i = 2, 6 do RG:Move(e.id, R(i), { kind = "available" }) end
+		B:SetPlace(e.id, R(2), "i") -- In, but in no group
+		B:SetPlace(e.id, R(3), "b")
+		local msg = RG:Setup(e.id)
+		assert.same({ "Raider 1" }, W.invited)
+		assert.truthy(msg:find("1 player In has no group and wasn't invited.", 1, true))
+		RG:Move(e.id, R(1), { kind = "bench" })
+		W.invited = {}
+		assert.truthy(RG:Setup(e.id):find("Nobody in the groups is online to invite.", 1, true))
+		assert.same({}, W.invited)
+	end)
+
 	it("only for officers, not in combat", function()
 		W.combat = true
 		assert.equal("Not in combat.", RG:Setup(e.id))

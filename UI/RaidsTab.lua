@@ -1664,7 +1664,8 @@ function RT:BuildGroups(page, top)
 	end)
 	self.grpReset:SetPoint("RIGHT", self.grpFill, "LEFT", -SP.s, 0)
 	self.grpReset.tooltip = "Undoes every move made by hand: clears these groups and the Bench, then fills them in invite order. Asks first."
-	self.grpSetup.tooltip = "Invites everyone In who is online, makes it a raid, then moves everyone into their group. " ..
+	self.grpSetup.tooltip = "Invites everyone in these groups who is online (not the Bench or Available), " ..
+		"makes it a raid, then moves everyone into their group. " ..
 		"Press it again after each step (the game asks for a press to make a raid)."
 	self.grpCounts = Theme.Text(gp, "small", "dim")
 	-- v0.19.0: on its own line, left of the chips (it was cut off).

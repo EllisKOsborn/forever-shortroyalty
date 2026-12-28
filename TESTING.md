@@ -999,6 +999,10 @@ addon read.
      Bench and back: works as before. With two runs the boxes read "Run 1 ·
      Grp 1" in full, and the line above the groups isn't cut off.
 
+243. [ ] **Invite & arrange**: only players shown in the groups get an
+     invite, nobody from Bench or Available. With someone on **No group**,
+     the line above the groups says they weren't invited.
+
 ## v0.19.3 Tier tokens in the reserves menu
 
 241. [ ] Loot → Reserves on a Hyjal, Barrow or Onyxia raid: open the menu

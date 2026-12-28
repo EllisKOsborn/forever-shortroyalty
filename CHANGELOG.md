@@ -6,6 +6,9 @@
   their answer beside their role: **Signed up**, **Tentative** or **Can't
   come** (owner, 28 Dec). Signed-up players come first. Someone who is In
   but has no group yet shows **No group**.
+- **Invite & arrange** invites only the players in the groups (owner, 28
+  Dec). Someone marked In without a group used to be invited too; now the
+  page says how many were left out. Bench and Available were never invited.
 - "Run 1 · Group 1" and the hint line above the groups were cut off: they
   now read "Run 1 · Grp 1" and a shorter sentence.
 
