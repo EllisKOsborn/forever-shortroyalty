@@ -14,6 +14,10 @@
 - **Roster planner marks** could stay out of date for an officer who was
   already online when another officer logged in with newer ones. Now both
   sides catch up. (Both need this version.)
+- **Attendance** had the same gap: an officer who logged in first never got
+  the raids another officer recorded, or newer changes to them (Bench,
+  Doesn't count), until they logged in again. Now they ask for them. (The
+  one who was already online needs this version.)
 
 ## v0.19.4 (28 Dec 2026): invite order for everyone, answers on the Groups page
 

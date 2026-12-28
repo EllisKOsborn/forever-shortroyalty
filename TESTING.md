@@ -1001,6 +1001,10 @@ addon read.
 248. [ ] Two officers: the first is online. The second changes a planner mark
      while the first is offline, logs out, and logs in again after the first
      is on. Within about 3 minutes the first officer sees the change.
+249. [ ] The same for attendance: the first officer is offline during a raid's
+     start that the second one records. Next time the first is online before
+     the second logs in. Within about 3 minutes the raid shows under Raids →
+     Attendance → By raid for the first officer, without a reload.
 
 ## v0.19.4 Signed up or tentative on the Groups page
 

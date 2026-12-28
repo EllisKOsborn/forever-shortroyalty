@@ -44,9 +44,16 @@ bridged to the addon only by copy and paste.
   main signed up has Tank: Off (the officer thinks Joe / Plopparn still have
   an old mark: check their hover). Sync gap fixed: `OS:HandleOQ` asks back
   (`OS.TheyHaveNewer`, `ASK_BACK` 600 s) when the asker holds newer
-  entries; before, an officer already online never got them. AttendanceSync
-  AQ has the same gap (not fixed). Tests `tests/v0195_first_ten_spec.lua`.
-  TESTING 246–248.
+  entries; before, an officer already online never got them. Tests
+  `tests/v0195_first_ten_spec.lua`. TESTING 246–248.
+  Also (same gap in attendance): `AS:HandleAQ` asks back with our own AQ
+  when pure `AS.TheyHaveNewer(store, theirs, now)` (a record we lack, or
+  more `s` or a later `u`; future and malformed entries ignored). At most
+  once per `AS.ASK_BACK` 600 s per officer via `AS.asked`, which the login
+  AQ sets too (unlike the OQ: its answer is still on the way, and records
+  are big). Store full (`Att.MAX_RECORDS`): a record last changed before our
+  oldest raid's start isn't asked for (`u` is never before `at`, so no wire
+  change). Tests `tests/v0195_attendance_ask_back_spec.lua`. TESTING 249.
 - **v0.19.4 (released 28 Dec on `main`, owner: "Release v0.19.4"; owner, 28 Dec, Groups screenshot: "it would be
   nice to see in the available list who signed up and who clicked
   tentative", then "It should show the status of them in the
@@ -2485,7 +2492,7 @@ players. **Don't go back to AceComm multi-part messages.**
 | `RB` | GUILD | v0.8.0 raids and sign-ups (`Sync/RaidSync.lua`): after a change, and answering RD; v0.10.0 adds `pk` (In/Bench) and sign-up `b`; v0.11.0 adds `gs` (groups) and `as` (assignments); v0.14.0 adds event `rs`, sign-up `w`, and `gs` ids "id@key" |
 | `RD` | GUILD | v0.8.0 once per session: fingerprint per raid held; answered after 2–8 s, duplicates suppressed |
 | `AR` | WHISPER | v0.8.1 one attendance record, officer/raid leader ranks only (`Sync/AttendanceSync.lua`); v0.14.0 records have `v = 2` (online at the start); v0.19.0 adds `nc` (doesn't count) |
-| `AQ` | WHISPER | v0.8.1 officer to officer after login: attendance records held, answered with what's missing |
+| `AQ` | WHISPER | v0.8.1 officer to officer after login: attendance records held, answered with what's missing; v0.19.5 also sent back when the asker holds newer ones |
 | `OR` | WHISPER | v0.10.1 officer roster entries (roles, notes, alt links), officers only (`Sync/OfficerSync.lua`) |
 | `OQ` | WHISPER | v0.10.1 officer to officer after login: officer roster entries held |
 | `WP` | GUILD | v0.9.1 after each daily Short Words guess: `{ d = day, c = "20110,…" }` colours only (`Sync/WordsSync.lua`) |
