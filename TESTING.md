@@ -994,7 +994,8 @@ addon read.
 253. [ ] Raids at **Normal** window width: nothing in either list ends in
      "…": the day and time on the left ("Wed 30 Dec 20:00"), and Status,
      Raid, Role ("Heal"), Rank and Signed ("25 Nov") on the right. Only a
-     very long name may be cut. If a word still is, send a screenshot.
+     very long name is shortened to "Mazhoka P.", with the full name on the
+     hover. If anything is still cut, send a screenshot.
 254. [ ] Hover a name: the role in full ("Signed up as Healer"), the day and
      time they signed up, and "away that day" if they marked it.
 255. [ ] Settings → Display → Window width **Wide**, reload: Signed shows the

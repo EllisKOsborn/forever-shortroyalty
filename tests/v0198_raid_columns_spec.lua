@@ -131,6 +131,45 @@ describe("v0.19.8 the sign-up list's columns", function()
 		assertFits(SK, col, RT.INVITE_PAD, " Etay Summermoon", DOT)
 	end)
 
+	-- The wording picked for a name, measured with the real font and the dot.
+	local function name(row)
+		local col = column(RT.INVITE_COLUMNS, "name")
+		local fs = cell(SK, col, RT.INVITE_PAD)
+		fs.GetUnboundedStringWidth = function(f)
+			return wide(SK, f:GetText()) + (f:GetText():find("|T") and DOT or 0)
+		end
+		RT.SetLineUpCell(fs, row, col)
+		local text = fs:GetText()
+		return (plain(text):gsub("^ ", "")), fs:GetUnboundedStringWidth() <= fs:GetWidth(), text
+	end
+
+	it("shortens a name that doesn't fit to the surname's first letter (owner, 28 Dec)", function()
+		assert.equal("Etay Summermoon", (name({ name = "Etay Summermoon", class = "WARLOCK", online = true })))
+		local text, fits, raw = name({ name = "Mazhoka Plainstrider", class = "DRUID", online = true })
+		assert.equal("Mazhoka P.", text)
+		assert.is_true(fits)
+		assert.is_truthy(raw:find("|T")) -- the online dot stays
+		-- A wider window has the room.
+		SK.Theme.SetWidth("wider")
+		assert.equal("Mazhoka Plainstrider", (name({ name = "Mazhoka Plainstrider", class = "DRUID", online = true })))
+	end)
+
+	it("keeps \"2x\" and \"away\" beside a shortened name", function()
+		local text, fits = name({ name = "Etay Summermoon", class = "WARLOCK", online = true, duplicateOf = "x", away = true })
+		assert.equal("Etay S. 2x away", text)
+		assert.is_true(fits)
+		text, fits = name({ name = "Mazhoka Plainstrider", class = "DRUID", online = true, duplicateOf = "x", away = true })
+		assert.equal("Mazhoka 2x away", text) -- both marks: the first name alone
+		assert.is_true(fits)
+	end)
+
+	it("shortens any name: accents, one word, three words", function()
+		assert.equal("Mazhoka P.", RT.ShortName("Mazhoka Plainstrider"))
+		assert.equal("Åsa É.", RT.ShortName("Åsa Émeraude"))
+		assert.equal("Pip", RT.ShortName("Pip"))
+		assert.equal("Anna v.", RT.ShortName("Anna van Dyke"))
+	end)
+
 	it("keeps every header and the columns inside the list", function()
 		for _, width in ipairs(WIDTHS) do
 			SK.Theme.SetWidth(width)

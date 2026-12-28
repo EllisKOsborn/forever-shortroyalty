@@ -11,8 +11,8 @@
     list again in a Wide or Extra wide window;
   - shorter words: **Heal**, **Can't** and **No reply**. Hover a name for the
     full ones;
-  - names get half as much room again. Only very long ones (more than
-    about 16 letters) are still cut, with the full name on the hover.
+  - names get half as much room again, and one that still doesn't fit is
+    shortened: "Mazhoka P." for Mazhoka Plainstrider (full name on the hover).
 - The hover on a sign-up now also says their role, and when they're away that
   day.
 
