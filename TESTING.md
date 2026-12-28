@@ -994,7 +994,8 @@ addon read.
 253. [ ] Raids at **Normal** window width: nothing in either list ends in
      "…": the day and time on the left ("Wed 30 Dec 20:00"), and Status,
      Raid, Role ("Heal"), Rank and Signed ("25 Nov") on the right. Only a
-     very long name may be cut. If a word still is, send a screenshot.
+     very long name is shortened to "Mazhoka P.", with the full name on the
+     hover. If anything is still cut, send a screenshot.
 254. [ ] Hover a name: the role in full ("Signed up as Healer"), the day and
      time they signed up, and "away that day" if they marked it.
 255. [ ] Settings → Display → Window width **Wide**, reload: Signed shows the
@@ -1002,7 +1003,7 @@ addon read.
 256. [ ] A night with two raids reads "Hyjal +1" in the raid list; hover it
      for both names.
 257. [ ] Raids → Attendance at **Normal** width, *By raid* and *Totals*: no
-     name of normal length, date, raid, result or "23h before" ends in "…",
+     name (a very long one reads "Mazhoka P."), date, raid, result or "23h before" ends in "…",
      and no header touches the one beside it, also with the sort arrow on it
      (click each Totals header).
 258. [ ] Hover a row in *Totals*: the full name and "Attendance credit for 5

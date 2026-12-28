@@ -44,8 +44,10 @@ bridged to the addon only by copy and paste.
   Heal, `RT.STATUS_SHORT` Can't / No reply, `RT.SignedDay(at, time)` (day;
   with the time when `RT.signedTime` = wider than Normal), `RT.RaidWords(r)`
   + `fitCell` ("Hyjal +1"), pure `RT.RowStatus(r)` (hover: role, away).
-  Names over about 16 letters are still cut: **asked the owner** whether
-  that's fine or "Mazhoka P." is better. Tests
+  Names over about 16 letters: pure `RT.ShortName(name)` → "Mazhoka P."
+  (owner, 28 Dec: "Shorten to Mazhoka P."); with "2x" and "away" both, the
+  first name alone. Also used by the
+  three Attendance lists (`RT.SetName`). Tests
   `tests/v0198_raid_columns_spec.lua`; pictures raids, raids-signed,
   raids-invite, raids-multi. TESTING 253–256.
   Also the **Attendance view**, measured the same way: `RT.ATT_PAD` 4 (By

@@ -352,6 +352,19 @@ function RT.ShortRaids(ev)
 	return (raids[1].short or raids[1].name) .. " +" .. (#raids - 1)
 end
 
+-- "Mazhoka Plainstrider" → "Mazhoka P." (owner, 28 Dec): the surname's first
+-- letter, a whole UTF-8 character. A single name stays as it is. Pure.
+function RT.ShortName(name)
+	local first, letter = name:match("^(%S+)%s+([%z\1-\127\194-\244][\128-\191]*)")
+	return first and (first .. " " .. letter .. ".") or name
+end
+
+-- A name in an attendance list, short when it doesn't fit (the hover has it
+-- in full).
+function RT.SetName(fs, r)
+	fitCell(fs, { Theme.ClassText(r.name, r.class), Theme.ClassText(RT.ShortName(r.name), r.class) })
+end
+
 -- The raid's name with "vol" (v0.18.21: voluntary, come if you want) and a
 -- dot for my answer, longest first. A night with several raids can read
 -- "Hyjal +1". Pure.
@@ -392,8 +405,12 @@ local function setLineUpCell(fs, r, col)
 		local bright = r.invite and (r.invite.picked or not (RT.invite and RT.invite.needs))
 		fs:SetText(r.invite and r.invite.n and Theme.Paint(bright and "text" or "faint", tostring(r.invite.n)) or "")
 	elseif k == "name" then
-		fs:SetText((r.online and (SK.RosterTab.DOT.addon .. " ") or "") .. Theme.ClassText(r.name, r.class) ..
-			(r.duplicateOf and (" " .. C("spark") .. "2x|r") or "") .. (r.away and (" " .. C("bad") .. "away|r") or ""))
+		local dot = r.online and (SK.RosterTab.DOT.addon .. " ") or ""
+		local marks = (r.duplicateOf and (" " .. C("spark") .. "2x|r") or "") .. (r.away and (" " .. C("bad") .. "away|r") or "")
+		-- The full name is on the hover; both marks can leave room for the first name only.
+		local words = { r.name, RT.ShortName(r.name), marks ~= "" and r.name:match("^%S+") or nil }
+		for i, name in ipairs(words) do words[i] = dot .. Theme.ClassText(name, r.class) .. marks end
+		fitCell(fs, words)
 	elseif k == "status" then
 		fs:SetText(Theme.Paint(STATUS_TONE[r.status], RT.STATUS_SHORT[r.status] or r.statusName))
 	elseif k == "place" then
@@ -458,7 +475,7 @@ end
 local function setPersonCell(fs, r, col)
 	local k = col.key
 	if k == "name" then
-		fs:SetText(Theme.ClassText(r.name, r.class))
+		RT.SetName(fs, r)
 	elseif k == "signed" then
 		fs:SetText(Theme.Paint(r.signed and STATUS_TONE[r.signed] or "faint", r.signedName))
 	elseif k == "result" then
@@ -487,7 +504,7 @@ end
 local function setPlayerCell(fs, r, col)
 	local k = col.key
 	if k == "name" then
-		fs:SetText(Theme.ClassText(r.name, r.class))
+		RT.SetName(fs, r)
 	elseif k == "rank" then
 		fs:SetText(Theme.Paint("dim", r.rank))
 	elseif k == "recent" or k == "all" then
@@ -509,7 +526,7 @@ end
 local function setTotalCell(fs, r, col)
 	local k = col.key
 	if k == "name" then
-		fs:SetText(Theme.ClassText(r.name, r.class))
+		RT.SetName(fs, r)
 	elseif k == "pct" then
 		fs:SetText(r.pct and (r.pct .. "%") or Theme.DASH)
 	elseif k == "missed" then

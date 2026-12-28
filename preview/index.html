@@ -1206,6 +1206,8 @@ function raids() {
     L.sort(cmp).forEach((r, i) => { r.n = i + 1; r.pick = !inv || i < 20; });
     lineup.splice(0, lineup.length, ...L.slice(inv ? 13 : 0), ...rest);
   }
+  // v0.19.8: "Mazhoka P." when the whole name doesn't fit (the addon measures it; here by letters).
+  const shortName = (m) => m.name.length > 16 ? { ...m, name: m.name.replace(/^(\S+)\s+(\S).*/, "$1 $2.") } : m;
   const DAYS = ["Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Mon"];
   const signedDay = (m) => `${Math.floor(m / 1440)} Dec`; // v0.19.8: the time is on the hover (and in wider windows)
   const signedFull = (m) => { const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mi = m % 60;
@@ -1230,7 +1232,7 @@ function raids() {
     (S.multi ? `<div class="abs" style="right:0;top:${LT - 24}px;display:flex;gap:4px"><span class="chip">Hyjal</span><span class="chip on">Onyxia</span></div>` : "") +
     `<div class="abs dim small" style="left:${RX}px;top:${LT - 20}px">${inv ? "Raid full after 20, 2 more would wait." : `Missing: <span class="spark">1 tank, ${10 - lineup.filter((r) => r.n && r.role === "Healer").length} healers, ${26 - lineup.filter((r) => r.n && r.role === "DPS").length} DPS</span>.`}</div>` +
     list([{ key: "i", t: "#", w: 26, r: 1 }, { key: "n", t: "Name", w: 144 }, { key: "s", t: "Status", w: 73 }, { key: "p", t: "Raid", w: 49 }, { key: "r", t: "Role", w: 41 }, { key: "k", t: "Rank", w: 63 }, { key: "d", t: "Signed", w: 56 }], lineup,
-      (r, c) => c.key === "i" ? (r.n ? `<span class="${r.pick ? "" : "faint"}">${r.n}</span>` : "") : c.key === "n" ? (r.m.online ? dot("good") : "") + nm(r.m) : c.key === "s" ? `<span class="${r.st[1]}">${r.st[0] === "Can't come" ? "Can't" : r.st[0]}</span>`
+      (r, c) => c.key === "i" ? (r.n ? `<span class="${r.pick ? "" : "faint"}">${r.n}</span>` : "") : c.key === "n" ? (r.m.online ? dot("good") : "") + nm(shortName(r.m)) : c.key === "s" ? `<span class="${r.st[1]}">${r.st[0] === "Can't come" ? "Can't" : r.st[0]}</span>`
         : c.key === "p" ? (r.place === "i" ? '<span class="good">In</span>' : r.place === "b" ? '<span class="acc">Bench</span>' : DASH) : c.key === "r" ? `<span class="${r.guess ? "faint" : ""}">${r.role === "Healer" ? "Heal" : r.role}</span>`
         : c.key === "k" ? `<span class="${["", "", "dim", "faint"][r.tier]}">${["Officer", "Raider", "Trial", "Member"][r.tier]}</span>`
         : r.signed != null ? signedDay(r.signed) : DASH,
