@@ -191,41 +191,49 @@ describe("v0.19.15 locking", function()
 		assert.is_false((SK2.RaidGroups:SetLock(e2.id, "barrow", 1, true)))
 	end)
 
-	it("a locked run can't be changed: no moves in, out, swaps, In/Bench clicks or fewer runs", function()
+	-- Owner, 30 Dec: "locked group can be changed, only by officers."
+	it("officers can still change a locked run, and everyone sees it at once; members can't", function()
 		local me = W.player.guid
 		RG:SetLock(e.id, "barrow", 1, true)
-		local function no(...)
-			local ok, why = RG:Move(...)
-			assert.is_false(ok)
-			assert.truthy(why:find("run 1 is locked", 1, true), why)
-		end
-		no(e.id, me, { kind = "group", n = 3 })
-		no(e.id, me, { kind = "bench" })
-		no(e.id, me, { kind = "available" })
-		no(e.id, R(2), { kind = "group", n = 1 })
-		no(e.id, CAT, { kind = "group", n = 2 }, me)
-		assert.is_false((B:SetPlace(e.id, me, "b")))
-		assert.equal("i", B.PlaceOf(board, e.id, me))
-		-- the other run is free
-		assert.is_true(RG:Move(e.id, R(2), { kind = "group", n = 4 }))
+		-- in from the list, a swap with the other run, onto the bench
+		assert.is_true(RG:Move(e.id, R(2), { kind = "group", n = 1 }))
+		assert.same({ 1, "barrow" }, { RG.SeenGroup(board, e, R(2)) })
+		assert.is_true(RG:Move(e.id, CAT, { kind = "group", n = 2 }, me))
+		assert.equal("i", RG.SeenPlace(board, e, CAT))
+		assert.is_nil(RG.SeenPlace(board, e, me)) -- now in run 2, not locked
 		assert.is_true(RG:Move(e.id, CAT, { kind = "bench" }))
-		-- marks still work
+		assert.is_nil(RG.SeenPlace(board, e, CAT))
+		assert.is_true(B:SetPlace(e.id, R(2), "-"))
 		assert.is_true(RG:CycleMark(e.id, me, "barrow"))
-		RG:SetLock(e.id, "barrow", 2, true)
-		local ok, why = RG:SetRuns(e.id, "barrow", 1)
-		assert.is_false(ok)
-		assert.truthy(why:find("run 2 is locked", 1, true), why)
-		RG:SetLock(e.id, "barrow", 1, false)
-		assert.is_true(RG:Move(e.id, me, { kind = "bench" }))
+		assert.is_true(RG.IsLocked(e, "barrow", 1)) -- still locked
+		local SK2, W2 = setup(false)
+		local e2, board2 = night(SK2, W2, { barrow = "1" })
+		assert.is_false((SK2.RaidGroups:Move(e2.id, R(2), { kind = "group", n = 1 })))
+		assert.is_false((SK2.RaidBoard:SetPlace(e2.id, W2.player.guid, "b")))
+		assert.is_nil(SK2.RaidBoard.PlaceOf(board2, e2.id, R(2)))
 	end)
 
-	it("with one run it's just called the raid", function()
-		e.ru = nil
-		board.slots[e.id][CAT] = nil
+	it("taking a locked run away takes its lock too, so a new run 2 starts unlocked", function()
 		RG:SetLock(e.id, "barrow", 1, true)
-		local _, why = RG:Move(e.id, R(2), { kind = "group", n = 1 })
-		assert.truthy(why:find("the raid is locked", 1, true), why)
+		RG:SetLock(e.id, "barrow", 2, true)
+		assert.is_true(RG:SetRuns(e.id, "barrow", 1))
 		assert.is_true(RG.AllShown(e))
+		assert.is_true(RG:SetRuns(e.id, "barrow", 2))
+		assert.is_true(RG.IsLocked(e, "barrow", 1))
+		assert.is_false(RG.IsLocked(e, "barrow", 2))
+	end)
+
+	it("Reset order never takes someone out of the night's other raid while that's locked", function()
+		local now = W.now
+		e.ru, e.rs, e.raid, e.lk = nil, "hyjal,barrow", "hyjal", { hyjal = "1" }
+		board.slots[e.id .. "@hyjal"], board.slots[e.id .. "@barrow"] = {}, {}
+		for i = 3, 22 do
+			board.signups[e.id][R(i)] = { s = "y", r = "DPS", u = now }
+			board.places[e.id][R(i)] = { v = "i", u = now, by = BOB }
+			board.slots[e.id .. "@hyjal"][R(i)] = { n = math.floor((i - 3) / 5) + 1, m = "", u = now, by = BOB }
+		end
+		RG:Reset(e.id, "barrow")
+		for i = 3, 22 do assert.equal("i", RG.SeenPlace(board, e, R(i)), "Raider " .. i) end
 	end)
 
 	it("Auto-fill and Reset order leave a locked run alone and fill the other", function()

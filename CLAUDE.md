@@ -46,9 +46,10 @@ bridged to the addon only by copy and paste.
   `ctx.hide` (not `Board.ManageView(ev)`, or public = Discord text and bot
   code) → `Board.LineUp` rows and `sum.partly` (no Bench numbers);
   `RG.Layout(…, hide)`. Your own line, Calendar and Overview follow the lock
-  for officers too. My calls, not asked: locked = frozen (`RG:Move`,
-  `Board:SetPlace`, `SetRuns` refuse; `AutoFill` counts it as full, `reset`
-  leaves it), Bench only once every run is locked, member groups have no
+  for officers too. Owner: "locked group can be changed, only by
+  officers": moves work as before and show at once (don't freeze it).
+  `SetRuns` drops a removed run's lock. My calls, not asked: `AutoFill`
+  counts a locked run as full and `reset` leaves it, Bench only once every run is locked, member groups have no
   lock, existing raids start unlocked. It hides in the UI only: `gs`/`pk`
   still go to every game, and older versions show them. UI: `RT.grpLocks`,
   `RT.GroupSpots` (box and lock places), `RT.LockText`, `RT.RunWords` ("In

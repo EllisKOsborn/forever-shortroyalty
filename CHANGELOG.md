@@ -13,8 +13,9 @@
   tools on still see and arrange everything.
 - **The Bench shows once every run of the night is locked**, because until
   then someone on it could still go in a run.
-- **A locked run can't be changed.** Dragging, In / Bench clicks, Auto-fill
-  and Reset order leave it alone. Unlock it, change it, lock it again.
+- **Officers can still change a locked run**, and everyone sees the change
+  straight away. **Auto-fill** and **Reset order** leave it alone, so you can
+  use them on the other run.
 - Raids that already have groups start unlocked. Groups that members make
   themselves (UBRS, alt runs) don't have a lock.
 - On a night with several runs, your own line now names yours ("In run 2,

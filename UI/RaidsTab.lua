@@ -1996,7 +1996,8 @@ function RT:BuildGroups(page, top)
 			RT:Refresh()
 		end), text = Theme.Text(gp, "small", "faint") }
 		lock.chip.tooltip = "Members see who's In (and their group) only once it's locked, and who's on the Bench once " ..
-			"everything is. Locked groups can't be changed: unlock them first. Auto-fill and Reset order leave them alone."
+			"everything is. Officers can still move people in a locked group: everyone sees it at once. " ..
+			"Auto-fill and Reset order leave it alone."
 		lock.text:SetWordWrap(false)
 		lock.chip:Hide()
 		self.grpLocks[run] = lock

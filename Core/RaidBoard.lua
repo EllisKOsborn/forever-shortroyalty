@@ -1540,10 +1540,6 @@ function Board:SetPlace(id, guid, v)
 	if not board or not board.events[id] then return false, "unknown raid" end
 	if not Board.CanManage(id, officer) then return false, "only officers and raid leaders can pick the raid" end
 	if v ~= "i" and v ~= "b" and v ~= "-" then return false, "bad place" end
-	local key, run = SK.RaidGroups.LockedIn(board, board.events[id], guid) -- v0.19.15
-	if key and v ~= "i" then
-		return false, SK.RaidGroups.RunName(board.events[id], key, run) .. " is locked (unlock it on the Groups page to change it)"
-	end
 	local list = board.places[id] or {}
 	board.places[id] = list
 	local have = list[guid]
