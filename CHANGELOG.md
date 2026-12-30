@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.19.16 (not released yet): View raid on the sign-up pop-up
+## v0.19.16 (30 Dec 2026): View raid on the sign-up pop-up
 
 - **The "Sign up" pop-up has a View raid button.** It opens the Raids page on
   that raid, so you can see who's coming before you answer. The pop-up closes
