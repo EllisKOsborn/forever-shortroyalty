@@ -57,12 +57,31 @@ function SK:On(message, fn)
 	list[#list + 1] = fn
 end
 
+-- Messages held back by SK:Batch: message -> true once one was fired.
+local held = {}
+
 function SK:Fire(message, ...)
+	if held[message] ~= nil then held[message] = true; return end
 	local list = messageHandlers[message]
 	if not list then return end
 	for i = 1, #list do
 		SK:Safe(message, list[i], ...)
 	end
+end
+
+-- v0.19.14: run fn(...), and fire `message` (one without arguments) once at
+-- the end however often fn fired it: an Auto-fill redrew the Groups page 58
+-- times. Returns what fn returns; an error in fn still fires, then goes on up.
+function SK:Batch(message, fn, ...)
+	if held[message] ~= nil then return fn(...) end
+	held[message] = false
+	return (function(ok, ...)
+		local fired = held[message]
+		held[message] = nil
+		if fired then SK:Fire(message) end
+		if not ok then error((...), 0) end
+		return ...
+	end)(pcall(fn, ...))
 end
 
 ---------------------------------------------------------------------------
@@ -85,6 +104,18 @@ function SK:Debounce(key, delay, fn)
 		if debounceGen[key] == gen then
 			fn()
 		end
+	end)
+end
+
+-- Run fn once, `delay` seconds after the FIRST call with this key; calls
+-- until then don't put it off (v0.19.14).
+local soonWaiting = {}
+function SK:Soon(key, delay, fn)
+	if soonWaiting[key] then return end
+	soonWaiting[key] = true
+	C_Timer.After(delay, function()
+		soonWaiting[key] = nil
+		fn()
 	end)
 end
 

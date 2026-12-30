@@ -32,6 +32,22 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.19.14 (not released yet; owner, 30 Dec: "When we move people around
+  in the group maker, we really need it to update quicker"):** cause:
+  `RS:Queue` was a trailing 3 s debounce that every further move restarted,
+  then Sync's 2 s tick, then a trailing 1 s "raidsui" debounce. Now own
+  changes sit in `RS.mine` (answers stay in `RS.pending`): `RS.CHANGE_DELAY`
+  0.3 (`SK:Soon` = once after the FIRST call), `RS:SendMine` → `SendPending
+  (true)` + `Sync:FlushNow(item)`, then `RS.resting` for `RS.SEND_GAP` 2 s
+  (30 messages a minute; receivers drop beyond `Sync.RATE_MAX` 60 and the
+  game allows an addon about one a second, so **don't lower the gap**).
+  Paused: they stay in `mine`, OnLogin's ticker sends the latest state.
+  `RS.SHOW_DELAY` 0.2. `SK:Batch(message, fn, …)` = one Fire at the end:
+  `RG:Move/Fill/Reset` (Auto-fill redrew 58 times). RAIDS_UPDATED doesn't
+  redraw the Raids page while `RT.dragging`. Tests: `helpers/load.lua` has a
+  quiet transport; `tests/v01914_faster_groups_spec.lua`. TESTING 274–276.
+  No new picture. (v0.19.13 was the Loot lists bot's release, 29 Dec.)
+  Unverified in game: the real delay.
 - **v0.19.12 (released 28 Dec on `main`, owner: "Release v0.19.12"; owner, 28 Dec: "why can people roll on the
   item as MS if someone has soft reserved it? doesn't make sense for it to
   even come up with the pop-up for them right?"):** a reserved item is rolled
@@ -2622,7 +2638,7 @@ players. **Don't go back to AceComm multi-part messages.**
 | `PR` | WHISPER | One profile per message |
 | `SQ` | GUILD | Once per session: what I hold, and (`a`, v0.3.6) who I know runs the addon |
 | `SO` | GUILD | Backfill offer, random 2–8 s delay, suppressed if someone else offers first |
-| `RB` | GUILD | v0.8.0 raids and sign-ups (`Sync/RaidSync.lua`): after a change, and answering RD; v0.10.0 adds `pk` (In/Bench) and sign-up `b`; v0.11.0 adds `gs` (groups) and `as` (assignments); v0.14.0 adds event `rs`, sign-up `w`, and `gs` ids "id@key" |
+| `RB` | GUILD | v0.8.0 raids and sign-ups (`Sync/RaidSync.lua`): 0.3 s after a change, at most every 2 s (v0.19.14), and answering RD; v0.10.0 adds `pk` (In/Bench) and sign-up `b`; v0.11.0 adds `gs` (groups) and `as` (assignments); v0.14.0 adds event `rs`, sign-up `w`, and `gs` ids "id@key" |
 | `RD` | GUILD | v0.8.0 once per session: fingerprint per raid held; answered after 2–8 s, duplicates suppressed |
 | `AR` | WHISPER | v0.8.1 one attendance record, officer/raid leader ranks only (`Sync/AttendanceSync.lua`); v0.14.0 records have `v = 2` (online at the start); v0.19.0 adds `nc` (doesn't count) |
 | `AQ` | WHISPER | v0.8.1 officer to officer after login: attendance records held, answered with what's missing; v0.19.6 also sent back when the asker holds newer ones |

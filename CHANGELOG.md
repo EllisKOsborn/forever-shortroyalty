@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.19.14 (not released yet): moves in the groups show up faster
+
+- **Moving someone on Raids → Groups reaches everyone else in about a
+  second.** Before, the addon waited until the officer had stopped for 3
+  seconds, and every further move started that wait again, so the others saw
+  nothing until the officer was done. Now the first move goes out at once,
+  and while you keep moving people, an update goes out every 2 seconds.
+- **The same goes for every change to a raid:** sign-ups, In / Bench, marks,
+  runs, boss assignments, moved or cancelled raids.
+- **Less work for your own game:** a swap redrew the page 4 times and
+  Auto-fill 58 times; now it's once each.
+- **The page holds still while you drag a name**, also when another officer
+  is moving people. Letting go shows everything that changed.
+- Updates still wait while you're in combat or in a dungeon or raid.
+
 ## v0.19.13 (29 Dec 2026): loot lists updated
 
 Made automatically by the Loot lists job from warcraft.wiki.gg and

@@ -941,7 +941,9 @@ function RT:Build(page)
 	self.totals:SetEmptyText("No raids recorded in this period.")
 	self.totals.sortCol = 1
 
-	SK:On("RAIDS_UPDATED", function() if page:IsShown() then RT:Refresh() end end)
+	-- v0.19.14: not under a drag (letting go redraws): other officers' moves
+	-- come in faster now, and the name you're aiming for has to stay put.
+	SK:On("RAIDS_UPDATED", function() if page:IsShown() and not RT.dragging then RT:Refresh() end end)
 	SK:On("ATTENDANCE_UPDATED", function() if page:IsShown() then RT:Refresh() end end)
 	SK:On("ROSTER_UPDATED", function() if page:IsShown() then SK:Debounce("raidstab", 1, function() RT:Refresh() end) end end)
 end
@@ -2058,7 +2060,8 @@ function RT:DropOn(target, onto)
 	if not carry or not target or not RT.selected then return RT:Refresh() end
 	local t = { kind = target.kind, n = target.n }
 	local ok, why = SK.RaidGroups:Move(RT.selected, carry.guid, t, onto ~= carry.guid and onto or nil, RT.grpKey)
-	if not ok then SK:Print("Couldn't move %s: %s.", tostring(carry.name), tostring(why)) end
+	if ok then return end -- the move itself redrew the page (RAIDS_UPDATED)
+	SK:Print("Couldn't move %s: %s.", tostring(carry.name), tostring(why))
 	RT:Refresh()
 end
 

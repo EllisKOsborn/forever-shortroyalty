@@ -989,6 +989,17 @@ addon read.
      and other officers see the same.
 237. (v0.19.4: members see the numbered list too, see 244.)
 
+## v0.19.14 Faster groups
+
+274. [ ] Two officers on v0.19.14, both outside instances, with Raids →
+     Groups open on the same raid. One moves a player: the other sees it
+     within about a second. One keeps moving people without stopping: the
+     other's page keeps up (every 2 seconds or so).
+275. [ ] While you're dragging a name, the other officer moves someone: your
+     page doesn't change until you let go, then it shows both moves.
+276. [ ] Auto-fill and Reset order don't make the game stutter. After a few
+     minutes of moving people, `/sr debug` shows no new send errors.
+
 ## v0.19.12 A reserved item is for its reservers
 
 Everyone needs v0.19.12 for this: an older version still shows the pop-up to

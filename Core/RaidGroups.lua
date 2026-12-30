@@ -208,7 +208,8 @@ end
 -- target = { kind = "group", n = 1..8 } | { kind = "bench" } | { kind = "available" };
 -- with swap = guid, the player already in that spot trades places.
 -- key = the instance (v0.14.0; nil = the first). Returns ok, why.
-function RG:Move(id, guid, target, swap, key)
+-- v0.19.14: everything a move changes is one RAIDS_UPDATED (SK:Batch).
+local function move(id, guid, target, swap, key)
 	local B = SK.RaidBoard
 	local board, officer, now = B:Get(), Compat.PlayerGUID(), Compat.Now()
 	local ev = board and board.events[id]
@@ -255,6 +256,8 @@ function RG:Move(id, guid, target, swap, key)
 	if SK.RaidSync then SK.RaidSync:Queue(keys) end
 	return true
 end
+
+function RG:Move(...) return SK:Batch("RAIDS_UPDATED", move, ...) end
 
 -- v0.18.15: officers set how many runs an instance has tonight. Fewer
 -- runs: the players of the runs taken away go back to In without a group.
@@ -593,25 +596,27 @@ end
 
 -- The button. Returns how many players it placed and benched, and
 -- InviteOrder's result (what's missing).
-function RG:Fill(id, key)
+local function fill(id, key)
 	local board, ev, rows = ready(id, "fill the raid")
 	if not board then return nil, ev end
 	local L = RG.Layout(board, ev, rows, key)
 	local moves, out = RG.AutoFill(L, L.key, ev.at, RG.PlanFor(rows))
 	local placed, benched = 0, 0
 	for _, m in ipairs(moves) do
-		if self:Move(id, m.guid, { kind = m.kind, n = m.n }, nil, L.key) then
+		if RG:Move(id, m.guid, { kind = m.kind, n = m.n }, nil, L.key) then
 			if m.kind == "bench" then benched = benched + 1 else placed = placed + 1 end
 		end
 	end
 	return placed, benched, out
 end
 
+function RG:Fill(...) return SK:Batch("RAIDS_UPDATED", fill, ...) end
+
 -- v0.19.0 "Reset order": the groups of this instance as if nobody had been
 -- moved by hand, filled in invite order. Marks (late, …) stay, and so do
 -- players in a group of the night's other instance. Only what's different
 -- is changed. Returns the same as Fill.
-function RG:Reset(id, key)
+local function reset(id, key)
 	local board, ev, rows = ready(id, "reset the groups")
 	if not board then return nil, ev end
 	local L = RG.Layout(board, ev, rows, key)
@@ -637,14 +642,16 @@ function RG:Reset(id, key)
 	for _, r in ipairs(rows) do
 		local w = want[r.guid]
 		if not w then
-			if r.place then self:Move(id, r.guid, { kind = "available" }, nil, L.key) end
+			if r.place then RG:Move(id, r.guid, { kind = "available" }, nil, L.key) end
 		else
 			if w.kind == "bench" then benched = benched + 1 else placed = placed + 1 end
 			local same = w.kind == "bench" and r.place == "b"
 				or w.kind == "group" and r.place == "i" and RG.SlotOf(board, L.sid, r.guid) == w.n
-			if not same then self:Move(id, r.guid, { kind = w.kind, n = w.n }, nil, L.key) end
+			if not same then RG:Move(id, r.guid, { kind = w.kind, n = w.n }, nil, L.key) end
 		end
 	end
 	SK:Fire("RAIDS_UPDATED")
 	return placed, benched, out
 end
+
+function RG:Reset(...) return SK:Batch("RAIDS_UPDATED", reset, ...) end

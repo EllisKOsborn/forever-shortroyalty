@@ -5,7 +5,7 @@
 --              pk = {In/Bench choice...} (v0.10.0; older versions ignore pk),
 --              gs = {group and mark...} (v0.11.0; older versions ignore gs),
 --              as = {boss assignment block...} (v0.11.0) }
---              sent a few seconds after a change, and in answer to RD
+--              sent right after a change (v0.19.14), and in answer to RD
 --   RD  GUILD  "the raids I hold" { d = { [id] = fingerprint } }, once per
 --              session after login. Anyone holding a raid that differs
 --              answers with an RB after a random 2-8 s delay; anyone missing
@@ -22,7 +22,16 @@ local Board = SK.RaidBoard
 
 RS.DIGEST_DELAY = 75       -- RD this long after login (after Sync's SQ)
 RS.ANSWER_MIN, RS.ANSWER_MAX = 2, 8
-RS.CHANGE_DELAY = 3        -- RB this long after our own change
+-- v0.19.14 (owner, 30 Dec: moves in the groups "need to update quicker"):
+-- our own change goes out CHANGE_DELAY after it (long enough to take in the
+-- rest of a swap or an Auto-fill), then at most one RB per SEND_GAP with
+-- everything since. Before, it waited for 3 quiet seconds, and every
+-- further move started that wait again. The gap keeps us at 30 messages a
+-- minute: other games drop a sender's messages beyond Sync.RATE_MAX (60),
+-- and the game itself lets an addon send about one a second.
+RS.CHANGE_DELAY = 0.3
+RS.SEND_GAP = 2
+RS.SHOW_DELAY = 0.2        -- redraw this long after someone else's change
 RS.MAX_ITEMS = 120         -- raids + sign-ups per RB
 RS.MAX_DIGEST = 150        -- raids per RD (v0.16.2: was 60; a player can hold Board.MAX_STORED 150)
 RS.DIGEST_AGAIN = 300      -- an RD in answer to someone else's, at most every 5 minutes
@@ -36,7 +45,9 @@ RS.RECHECK_GAP = 300
 RS.RECHECK_WAIT = 5        -- after combat / a loading screen, before checking
 
 RS.heard = {}              -- item key -> newest `u` seen on the channel
-RS.pending = {}            -- item keys waiting to be sent
+RS.pending = {}            -- item keys waiting to be sent as an answer
+RS.mine = {}               -- item keys we changed ourselves, waiting to be sent
+RS.resting = false         -- true for SEND_GAP after sending our own changes
 RS.stats = { sentRB = 0, sentRD = 0, gotRB = 0, gotRD = 0, accepted = 0, rejected = 0, rechecks = 0, prunedLeft = 0 }
 RS.lastReject = nil
 RS.digestAt = nil
@@ -86,31 +97,52 @@ local function raidKeys(board, id)
 end
 RS.raidKeys = raidKeys
 
--- Mark keys to send. delay = nil: our own change (a few seconds);
+-- Mark keys to send. delay = nil: our own change (right away);
 -- "answer": a random 2-8 s so only one of many answers goes out.
 function RS:Queue(keys, delay)
-	for _, k in ipairs(keys or {}) do self.pending[k] = true end
+	local list = delay == "answer" and self.pending or self.mine
+	for _, k in ipairs(keys or {}) do list[k] = true end
 	if delay == "answer" then
 		SK.After(RS.ANSWER_MIN + math.random() * (RS.ANSWER_MAX - RS.ANSWER_MIN), function() self:SendPending() end)
 	else
-		SK:Debounce("raidsync", RS.CHANGE_DELAY, function() self:SendPending() end)
+		SK:Soon("raidsync", RS.CHANGE_DELAY, function() self:SendMine() end)
 	end
 end
 
--- Send what's pending and newer than anything heard. Returns messages queued.
-function RS:SendPending()
+-- Our own changes, unless some went out less than SEND_GAP ago (they go
+-- together when it's over) or sync is paused (OnLogin's ticker sends them
+-- when it isn't, as they are by then).
+function RS:SendMine()
+	if self.resting or not next(self.mine) or SK.Sync:IsPaused() then return end
+	self.resting = true
+	SK.After(RS.SEND_GAP, function()
+		self.resting = false
+		self:SendMine()
+	end)
+	self:SendPending(true)
+end
+
+-- Send what's waiting and newer than anything heard: our own changes, and
+-- the answers unless mineOnly. Returns messages queued.
+function RS:SendPending(mineOnly)
 	local board = Board:Get()
 	if not board then return 0 end
 	local keys = {}
-	for k in pairs(self.pending) do keys[#keys + 1] = k end
+	for k in pairs(self.mine) do keys[#keys + 1] = k end
+	self.mine = {}
+	if not mineOnly then
+		for k in pairs(self.pending) do keys[#keys + 1] = k end
+		self.pending = {}
+	end
 	table.sort(keys) -- raids ("E:") before sign-ups ("S:")
-	self.pending = {}
 	local msg, count, sentMsgs = { t = "RB", e = {}, su = {}, pk = {}, gs = {}, as = {} }, 0, 0
 	local function flush()
 		if count == 0 then return end
 		sentMsgs = sentMsgs + 1
 		self.stats.sentRB = self.stats.sentRB + 1
-		SK.Sync:Enqueue("RB:" .. tostring(Compat.Now()) .. ":" .. sentMsgs .. ":" .. math.random(1e6), "GUILD", nil, "NORMAL", msg)
+		local item = SK.Sync:Enqueue("RB:" .. tostring(Compat.Now()) .. ":" .. sentMsgs .. ":" .. math.random(1e6), "GUILD", nil,
+			"NORMAL", msg)
+		if mineOnly and item then SK.Sync:FlushNow(item) end
 		msg, count = { t = "RB", e = {}, su = {}, pk = {}, gs = {}, as = {} }, 0
 	end
 	for _, k in ipairs(keys) do
@@ -134,7 +166,7 @@ function RS:SendDigest()
 	if SK.Identity.loaded then
 		local gone = Board.PruneLeft(board, SK.DBM:Guild())
 		self.stats.prunedLeft = self.stats.prunedLeft + gone
-		if gone > 0 then SK:Debounce("raidsui", 1, function() SK:Fire("RAIDS_UPDATED") end) end
+		if gone > 0 then SK:Soon("raidsui", RS.SHOW_DELAY, function() SK:Fire("RAIDS_UPDATED") end) end
 	end
 	local d, n = {}, 0
 	for id, h in pairs(Board.Digest(board)) do
@@ -240,7 +272,7 @@ function RS:HandleRB(msg, from)
 	end
 	if #ours > 0 then self:Queue(ours, "answer") end
 	if changed then
-		SK:Debounce("raidsui", 1, function() SK:Fire("RAIDS_UPDATED") end)
+		SK:Soon("raidsui", RS.SHOW_DELAY, function() SK:Fire("RAIDS_UPDATED") end)
 	end
 	SK:Debug("raids from %s: %s", tostring(from), changed and "changed" or "nothing new")
 end
@@ -298,6 +330,7 @@ function RS:OnLogin()
 	SK.After(RS.DIGEST_DELAY + math.random() * 15, function() self:SendDigest() end)
 	-- A little under RECHECK_EVERY, so the gap check never skips a tick.
 	SK.NewTicker(RS.RECHECK_EVERY, function() RS:Recheck() end)
+	SK.NewTicker(RS.SEND_GAP, function() RS:SendMine() end) -- v0.19.14: made while sync was paused
 end
 
 local function recheckSoon()

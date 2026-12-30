@@ -58,6 +58,12 @@ local function load()
 	-- v0.19.9: every day is a raid day in the older specs.
 	SK.Attendance.REAL_RAID_DAYS = SK.Attendance.RAID_DAYS
 	SK.Attendance.RAID_DAYS = { true, true, true, true, true, true, true }
+	-- v0.19.14: raid changes send themselves (a timer, not only Sync:Flush);
+	-- with no send library in the stub, and no captureSends, they go nowhere.
+	local transport = SK.Sync.transport
+	SK.Sync.transport = function(...)
+		if _G.ChatThrottleLib or SK.Sync.SendCommMessage then return transport(...) end
+	end
 	-- What ADDON_LOADED would do.
 	SK.DBM:Load({})
 	return SK, W

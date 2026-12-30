@@ -314,6 +314,22 @@ function Sync:SendGroup(dist, msg)
 	return true
 end
 
+-- v0.19.14: a queued message goes out now instead of at the next tick
+-- (raid changes, Sync/RaidSync.lua). While paused it stays in the queue.
+function Sync:FlushNow(item)
+	if self:IsPaused() or not self:CanSend() then return false end
+	for i, x in ipairs(self.queue) do
+		if x == item then
+			table.remove(self.queue, i)
+			if item.key then self.queued[item.key] = nil end
+			item.requeued = false
+			self:SendItem(item, Compat.Now())
+			return true
+		end
+	end
+	return false
+end
+
 function Sync:Flush()
 	if #self.queue == 0 then return end
 	if self:IsPaused() or not self:CanSend() then return end
