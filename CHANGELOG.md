@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.19.15 (not released yet): lock a raid group
+## v0.19.15 (30 Dec 2026): lock a raid group
 
 - **Members only see who's in a raid group once an officer locks it.** On
   Raids → Groups there's a **Lock** button under each run's groups. Barrow
