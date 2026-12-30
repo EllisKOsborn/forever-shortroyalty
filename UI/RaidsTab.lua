@@ -1449,10 +1449,12 @@ function RT:CopyLineUp()
 	SK.DebugWindow:ShowText("Raid line-up", Board.Text(ev, rows, sum))
 end
 
+-- v0.19.16: Open, not Select: Select only switches pages, so from a pop-up
+-- with the window closed nothing would show.
 function RT:ShowRaid(id)
 	RT.selected = id
 	SK.DB.settings.raidsView = "upcoming"
-	SK.MainFrame:Select("raids")
+	SK.MainFrame:Open("raids")
 end
 
 -- v0.19.15: ev = the raid a line-up is for: whoever can't arrange it (or

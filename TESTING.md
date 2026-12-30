@@ -989,6 +989,15 @@ addon read.
      and other officers see the same.
 237. (v0.19.4: members see the numbered list too, see 244.)
 
+## v0.19.16 View raid on the sign-up pop-up
+
+281. [ ] A Raider or Trial Raider with a mandatory raid in the next 10 days
+     not answered: log in, keep the Short Royalty window closed, and wait
+     about 90 seconds for the "Sign up: …" box. Press **View raid**: the
+     window opens on Raids with that raid chosen, and the box closes.
+     Nothing in the box is cut off, and it isn't answered until you press
+     an answer on the page.
+
 ## v0.19.15 Lock a raid group
 
 Members need v0.19.15 for this: older versions show the groups at once.

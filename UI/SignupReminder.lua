@@ -13,6 +13,9 @@
 -- 30 mins, just shortly after logging in once per login"); if they're in
 -- combat or an instance then, as soon as they're out. Never in combat or
 -- inside an instance. Raids only, not dungeon groups. No sound.
+--
+-- v0.19.16 (a guildmate, via the owner): View raid opens that raid on the
+-- Raids page, to see who's coming before answering.
 local _, SK = ...
 
 local SR = SK:NewModule("SignupReminder")
@@ -123,6 +126,9 @@ function SR:Build()
 		f.buttons[#f.buttons + 1] = btn
 		prev = btn
 	end
+	f.view = W.Button(f, "View raid", nil, S.control, function() SR:Open() end)
+	f.view:SetPoint("RIGHT", prev, "LEFT", -SP.xs, 0)
+	prev = f.view
 	f.title = Theme.Text(f, "body", "text")
 	f.title:SetPoint("TOPLEFT", icon, "TOPRIGHT", SP.s + SP.xxs, 2)
 	f.title:SetPoint("RIGHT", prev, "LEFT", -SP.s, 0)
@@ -142,6 +148,7 @@ function SR:ShowBox(say)
 	f.text:SetText(say.text)
 	local right = { f.close }
 	for _, b in ipairs(f.buttons) do right[#right + 1] = b end
+	right[#right + 1] = f.view
 	W.FitBox(f, { left = SP.m + 20 + SP.s + SP.xxs, right = right, edge = SP.xs, min = S.signupBox }) -- v0.18.5
 	self.raidID = say.ev.id
 	if not f:IsShown() then Motion.In(f, M.open, M.openScale, "TOP") end
@@ -152,7 +159,14 @@ function SR:HideBox()
 	if self.box and self.box:IsShown() then Motion.Out(self.box, M.close) end
 end
 
--- One of the three buttons: answer for this character, then the next raid.
+-- View raid: the Raids page on the raid the box is about. The box closes (it
+-- would lie over the window); the answer buttons are on the page too.
+function SR:Open()
+	self:HideBox()
+	if self.raidID then SK.RaidsTab:ShowRaid(self.raidID) end
+end
+
+-- One of the three answers: answer for this character, then the next raid.
 function SR:Answer(status)
 	local id = self.raidID
 	if not id then return self:HideBox() end

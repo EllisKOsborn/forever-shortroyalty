@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.19.16 (not released yet): View raid on the sign-up pop-up
+
+- **The "Sign up" pop-up has a View raid button.** It opens the Raids page on
+  that raid, so you can see who's coming before you answer. The pop-up closes
+  when you press it; Sign up, Tentative and Can't come are on the raid's page
+  too.
+
 ## v0.19.15 (30 Dec 2026): lock a raid group
 
 - **Members only see who's in a raid group once an officer locks it.** On

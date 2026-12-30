@@ -1538,7 +1538,7 @@ function reminderShot() {
 }
 // v0.18.1 sign-up reminder: a raider rank with a raid in the next 10 days not answered.
 function signupShot() {
-  const box = (title, text) => `<div class="flightbox remind calm" style="width:720px"><i class="edge"></i><i class="mask fi"></i><div class="ft"><div style="white-space:nowrap">${title}</div><div class="dim">${text}</div></div>${btn("Sign up", "primary")}${btn("Tentative")}${btn("Can't come")}<div class="close"><i></i></div></div>`;
+  const box = (title, text) => `<div class="flightbox remind calm" style="width:850px"><i class="edge"></i><i class="mask fi"></i><div class="ft"><div style="white-space:nowrap">${title}</div><div class="dim">${text}</div></div>${btn("View raid")}${btn("Sign up", "primary")}${btn("Tentative")}${btn("Can't come")}<div class="close"><i></i></div></div>`;
   return `<div class="flightshot remindshot"><div><div class="cap">Raider or Trial Raider rank, a raid in the next 10 days not answered (once per login)</div>${box("Sign up: Onyxia, Thu 10 Dec 20:00", "2 raids to answer. Not sure yet? Tentative is fine for now.")}</div></div>`;
 }
 // v0.19.0 officer ranks: who to promote or demote (UI/RankNotice.lua).

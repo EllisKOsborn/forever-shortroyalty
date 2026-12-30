@@ -32,6 +32,16 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.19.16 (not released yet; a request via the owner, 30 Dec: "if we get
+  pop-ups for 'sign up to X raid' there should be a button to take them to
+  that event"):** `SR.box.view` "View raid" (left of the answers, not in
+  `f.buttons`) → `SR:Open()` = hide the box (it lies over the window) and
+  `RT:ShowRaid(raidID)`, which now uses `MainFrame:Open` (Select did nothing
+  with the window closed). The box isn't shown again until the next login,
+  also with more raids unanswered (my call). Tests
+  `tests/v01916_view_raid_spec.lua`; picture signup-reminder. TESTING 281.
+  The officer guide's Sign-up reminder paragraph needs it on release.
+  Unverified in game.
 - **v0.19.15 (released 30 Dec on `main`, owner: "Release v0.19.15"; owner, 30 Dec: "A 'lock this raid group'
   needs to be created … members don't see themselves as being in the raid
   group until we select lock the raid. Needs to be PER GROUP on barrows
