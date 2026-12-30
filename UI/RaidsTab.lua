@@ -203,7 +203,7 @@ function RT.MonthGrid(year, month, board, now, me, mine, guild)
 		for _, e in ipairs(list) do
 			local su = Board.SignupOf(board, e.id, me)
 			raids[#raids + 1] = { id = e.id, at = e.at, text = date("%H:%M", e.at) .. " " .. Board.EventName(e, true),
-				mine = su and su.s or nil, place = Board.PlaceOf(board, e.id, me or ""), vo = Board.IsVoluntary(e),
+				mine = su and su.s or nil, place = SK.RaidGroups.SeenPlace(board, e, me or ""), vo = Board.IsVoluntary(e),
 				moved = Board.MovedText(e) }
 		end
 		cells[i] = { at = at, day = d.day, inMonth = d.month == month, today = key == todayKey,
@@ -250,12 +250,33 @@ end
 
 -- "You: Signed up as Healer  ·  You're in" / "You haven't answered yet".
 -- place = "i" | "b" | nil (v0.10.0: officers' pick, shown to everyone);
--- group = 1..8 when they're In with a group (v0.11.0).
+-- group = 1..8 when they're In with a group (v0.11.0), or RT.RunWords'
+-- text on a night with several runs (v0.19.15).
 RT.PLACE_TEXT = { i = Theme.Paint("good", "You're in"), b = Theme.Paint("accent", "You're on the bench") }
 -- vo (v0.18.21) = a voluntary raid: no red "haven't answered" nag.
+function RT.RunWords(n, per, runs)
+	if (n or 0) < 1 or (runs or 1) <= 1 then return n end
+	local run, g = SK.RaidGroups.RunOf(n, per)
+	return "run " .. run .. ", group " .. g
+end
+
+-- v0.19.15: my jobs on a raid, once I'm shown as In (a job gives it away).
+function RT.SeenJobs(board, ev, me)
+	if not RT.Everything(ev) and SK.RaidGroups.SeenPlace(board, ev, me) ~= "i" then return {} end
+	return SK.RaidAssign.JobsOf(board, ev.id, me)
+end
+
+-- v0.19.15: every run is locked (or needs no lock): nothing to hide.
+function RT.Everything(ev) return SK.RaidGroups.AllShown(ev) end
+
 function RT.MineText(su, place, group, jobs, vo)
-	local tail = place and ("  ·  " .. RT.PLACE_TEXT[place] ..
-		((place == "i" and group and group > 0) and Theme.Paint("good", ", group " .. group) or "")) or ""
+	local tail = ""
+	if place == "i" and type(group) == "string" then
+		tail = "  ·  " .. Theme.Paint("good", "In " .. group)
+	elseif place then
+		tail = "  ·  " .. RT.PLACE_TEXT[place] ..
+			((place == "i" and group and group > 0) and Theme.Paint("good", ", group " .. group) or "")
+	end
 	if jobs and #jobs > 0 then
 		tail = tail .. "  ·  " .. Theme.Paint("accent", jobs[1] .. (#jobs > 1 and (" +" .. (#jobs - 1)) or ""))
 	end
@@ -1080,7 +1101,7 @@ function RT.LineUpFigures(sum)
 		{ figure = tostring(roles.TANK), caption = "Tanks" },
 		{ figure = tostring(roles.HEALER), caption = "Healers" },
 		{ figure = tostring(roles.DPS), caption = "DPS" },
-		placed and { figure = tostring(sum.placedBench or 0), caption = "Bench" }
+		(placed and not sum.partly) and { figure = tostring(sum.placedBench or 0), caption = "Bench" }
 			or { figure = tostring(sum.maybe or 0), caption = "Tentative" },
 	}
 end
@@ -1091,7 +1112,7 @@ function RT.LineUpCaption(sum, rows)
 	local placed = (sum.placedIn or 0) > 0
 	local roles = placed and sum.inRoles or sum.roles
 	local parts = {}
-	if placed and (sum.maybe or 0) > 0 then parts[#parts + 1] = sum.maybe .. " tentative" end
+	if placed and not sum.partly and (sum.maybe or 0) > 0 then parts[#parts + 1] = sum.maybe .. " tentative" end
 	parts[#parts + 1] = RT.OutText(rows)
 	if (roles.unknown or 0) > 0 then parts[#parts + 1] = roles.unknown .. " role unknown" end
 	local shown = 0
@@ -1192,7 +1213,8 @@ function RT:CopyDiscord()
 	local board = Board:Get()
 	local ev = board and RT.selected and board.events[RT.selected]
 	if not ev then return end
-	local rows, sum = Board.LineUp(board, ev, RT.Ctx())
+	-- v0.19.15: Discord is for everyone, so only what's locked.
+	local rows, sum = Board.LineUp(board, ev, RT.Ctx(ev, true))
 	SK.DebugWindow:ShowText("Copy for Discord", Board.DiscordText(ev, rows, sum))
 end
 
@@ -1201,7 +1223,7 @@ function RT:CopyBot()
 	local board = Board:Get()
 	local ev = board and RT.selected and board.events[RT.selected]
 	if not ev then return end
-	local rows = Board.LineUp(board, ev, RT.Ctx())
+	local rows = Board.LineUp(board, ev, RT.Ctx(ev, true)) -- v0.19.15
 	SK.DebugWindow:ShowText("Post with the Discord bot", Board.BotCode(ev, rows, board.signups[ev.id], Compat.Now()))
 end
 
@@ -1423,7 +1445,7 @@ function RT:CopyLineUp()
 	local board = Board:Get()
 	local ev = board and RT.selected and board.events[RT.selected]
 	if not ev then return end
-	local rows, sum = Board.LineUp(board, ev, RT.Ctx())
+	local rows, sum = Board.LineUp(board, ev, RT.Ctx(ev))
 	SK.DebugWindow:ShowText("Raid line-up", Board.Text(ev, rows, sum))
 end
 
@@ -1433,7 +1455,13 @@ function RT:ShowRaid(id)
 	SK.MainFrame:Select("raids")
 end
 
-RT.Ctx = Board.Ctx
+-- v0.19.15: ev = the raid a line-up is for: whoever can't arrange it (or
+-- anyone, with public) gets In and Bench only once they're locked.
+function RT.Ctx(ev, public)
+	local ctx = Board.Ctx()
+	ctx.hide = ev ~= nil and (public or not Board.ManageView(ev)) or false
+	return ctx
+end
 
 ---------------------------------------------------------------------------
 -- Refresh
@@ -1522,10 +1550,12 @@ function RT:RefreshUpcoming(board, now, me)
 		local picks = #R:MyPicks(ev.id)
 		self.reserveBtn:SetText(string.format("Reserve loot  %d/%d", picks, R.EventPicks(R:State(), ev)))
 	end
-	local myGroup = SK.RaidGroups.SlotOf(board, SK.RaidGroups.SlotId(ev), me or "")
-	self.mine:SetText(RT.MineText(mine, Board.PlaceOf(board, ev.id, me or ""), myGroup,
-		SK.RaidAssign.JobsOf(board, ev.id, me or ""), Board.IsVoluntary(ev)))
-	local rows2, sum = Board.LineUp(board, ev, RT.Ctx())
+	-- v0.19.15: my own line is what everyone sees, for officers too.
+	local myGroup, myKey = SK.RaidGroups.SeenGroup(board, ev, me or "")
+	if myKey then myGroup = RT.RunWords(myGroup, SK.RaidGroups.Groups(myKey), SK.RaidGroups.Runs(ev, myKey)) end
+	self.mine:SetText(RT.MineText(mine, SK.RaidGroups.SeenPlace(board, ev, me or ""), myGroup,
+		RT.SeenJobs(board, ev, me or ""), Board.IsVoluntary(ev)))
+	local rows2, sum = Board.LineUp(board, ev, RT.Ctx(ev))
 	-- v0.19.0: numbered in invite order, by the rules for the raid picked;
 	-- another raid (v0.19.4: or the night's other one) starts unsorted.
 	local IO, G = SK.InviteOrder, SK.RaidGroups
@@ -1655,6 +1685,8 @@ RT.GRP_SIDE_W = 220 -- v0.19.4: was 200; room for name, role and answer
 RT.GRP_W = S.contentW - RT.GRP_SIDE_W - SP.s
 RT.GRP_COLS = 4
 RT.GRP_ROW = 18
+RT.GRP_BOX_H = RT.GRP_ROW * (SK.RaidGroups.SIZE + 1) + SP.xs
+RT.GRP_LOCK_H = S.controlSmall + 2 -- v0.19.15: the lock line under a run
 local ROLE_LETTER = { TANK = "T", HEALER = "H", DPS = "D" }
 local MARK_TONE = { l = "spark", e = "spark", a = "bad" }
 
@@ -1666,8 +1698,39 @@ function RT.SlotText(r)
 	return Theme.ClassText(r.name, r.class) .. " " .. Theme.Paint(r.roleGuess and "faint" or "dim", ROLE_LETTER[r.role or ""] or "?") .. mark
 end
 
+-- v0.19.15: where the group boxes go, and under each run its lock line
+-- (locks). per = groups per run. Offsets from the first box. Pure.
+function RT.GroupSpots(per, runs, locks)
+	local colW, y, out = math.floor(RT.GRP_W / RT.GRP_COLS), 0, { boxes = {}, locks = {} }
+	local count, first = per * runs, 1
+	while first <= count do
+		local last = math.min(count, first + RT.GRP_COLS - 1)
+		for g = first, last do out.boxes[g] = { x = (g - first) * colW, y = y } end
+		y = y + RT.GRP_BOX_H + SP.xs
+		local ends = false
+		for g = first, last do
+			if locks and g % per == 0 then
+				local from = math.max(first, g - per + 1)
+				out.locks[g / per] = { x = (from - first) * colW, y = y, w = (g - from + 1) * colW - SP.xs }
+				ends = true
+			end
+		end
+		y = y + (ends and RT.GRP_LOCK_H or 0) + SP.xs
+		first = last + 1
+	end
+	return out
+end
+
+-- The lock's button and the words beside it. Pure.
+function RT.LockText(run, runs, locked)
+	local what = runs > 1 and ("run " .. run) or "raid"
+	return (locked and "Unlock " or "Lock ") .. what,
+		locked and Theme.Paint("good", "Everyone sees it") or Theme.Paint("spark", "Only officers see it")
+end
+
 -- What the line under the menu says. per/runs (v0.18.15): groups per run.
-function RT.GroupsHint(officer, mine, per, runs)
+-- shown (v0.19.15) = every run is locked.
+function RT.GroupsHint(officer, mine, per, runs, shown)
 	if officer then
 		-- v0.19.4: shorter (it was cut off in game).
 		return "Drag a name to where it goes, or click it and then the place. Right-click: late, leaving early, absent."
@@ -1677,6 +1740,7 @@ function RT.GroupsHint(officer, mine, per, runs)
 		return "You're in run " .. run .. ", group " .. g .. "."
 	end
 	if mine and mine > 0 then return "You're in group " .. mine .. "." end
+	if shown == false then return "The groups aren't final yet. You'll see yours here once the officers lock it." end
 	return "Officers and raid leaders arrange the groups; you'll see yours here."
 end
 
@@ -1871,12 +1935,11 @@ function RT:BuildGroups(page, top)
 	self.grpHint:SetWordWrap(false)
 	local y0 = S.control + SP.s + 20 + 16 + SP.s
 	local colW = math.floor(RT.GRP_W / RT.GRP_COLS)
-	local boxH = RT.GRP_ROW * (SK.RaidGroups.SIZE + 1) + SP.xs
+	RT.grpTop = y0
 	self.grpBoxes = {}
 	for g = 1, SK.RaidGroups.MAX_GROUPS do
 		local box = CreateFrame("Frame", nil, gp)
-		box:SetSize(colW - SP.xs, boxH)
-		box:SetPoint("TOPLEFT", ((g - 1) % RT.GRP_COLS) * colW, -(y0 + math.floor((g - 1) / RT.GRP_COLS) * (boxH + SP.s)))
+		box:SetSize(colW - SP.xs, RT.GRP_BOX_H) -- placed by RefreshGroups
 		Theme.Panel(box, { bg = "surface", border = "line" })
 		box:EnableMouse(true)
 		box.count = Theme.Text(box, "label", "dim")
@@ -1920,6 +1983,23 @@ function RT:BuildGroups(page, top)
 			box.slots[i] = b
 		end
 		self.grpBoxes[g] = box
+	end
+	-- v0.19.15: a lock under each run's groups.
+	self.grpLocks = {}
+	for run = 1, SK.RaidGroups.MAX_RUNS do
+		local lock = { chip = W.Chip(gp, "Lock", function()
+			local L = RT.grpLayout
+			if not L then return end
+			RT:CancelCarry()
+			local ok, why = SK.RaidGroups:SetLock(RT.selected, L.key, run, not L.locked[run])
+			if not ok then SK:Print("Couldn't change the lock: %s.", tostring(why)) end
+			RT:Refresh()
+		end), text = Theme.Text(gp, "small", "faint") }
+		lock.chip.tooltip = "Members see who's In (and their group) only once it's locked, and who's on the Bench once " ..
+			"everything is. Locked groups can't be changed: unlock them first. Auto-fill and Reset order leave them alone."
+		lock.text:SetWordWrap(false)
+		lock.chip:Hide()
+		self.grpLocks[run] = lock
 	end
 	-- Right side: Available (signed up, not placed) and Bench.
 	local side = CreateFrame("Frame", nil, gp)
@@ -2099,6 +2179,7 @@ function RT:RefreshGroups(now)
 	local ev = RT.selected and board.events[RT.selected]
 	local officer = Board.ManageView(ev) -- v0.16.8: or this dungeon group's maker
 	for _, box in ipairs(self.grpBoxes) do box:Hide() end
+	for _, lock in ipairs(self.grpLocks) do lock.chip:Hide(); lock.text:SetText("") end
 	self.grpAvail:SetShown(ev ~= nil)
 	self.grpBench:SetShown(ev ~= nil)
 	self.grpEmpty:SetShown(ev == nil)
@@ -2149,8 +2230,8 @@ function RT:RefreshGroups(now)
 		self.grpEmpty:SetText(self.grpEmptyText or "No raids yet. When one is made, its groups show here.")
 		return
 	end
-	local rows, sum = Board.LineUp(board, ev, RT.Ctx())
-	local L = SK.RaidGroups.Layout(board, ev, rows, RT.grpKey)
+	local rows, sum = Board.LineUp(board, ev, RT.Ctx(ev))
+	local L = SK.RaidGroups.Layout(board, ev, rows, RT.grpKey, not officer)
 	RT.grpLayout = L
 	if L.runs > 1 then
 		-- v0.18.15: room for every run of this instance.
@@ -2163,8 +2244,9 @@ function RT:RefreshGroups(now)
 	end
 	if (sum.away or 0) > 0 then marks[#marks + 1] = Theme.Paint("bad", "Away " .. sum.away) end
 	self.grpCounts:SetText(Board.CountsText(sum) .. (#marks > 0 and ("  ·  " .. table.concat(marks, "  ·  ")) or ""))
-	local mine = (SK.RaidGroups.SlotOf(board, L.sid, me or ""))
-	if Board.PlaceOf(board, ev.id, me or "") ~= "i" then mine = 0 end
+	-- v0.19.15: officers see their own group before it's locked too.
+	local mine = 0
+	for g, list in ipairs(L.groups) do for _, r in ipairs(list) do if r.guid == me then mine = g end end end
 	self.grpSetup:SetShown(officer)
 	self.grpFill:SetShown(officer)
 	self.grpReset:SetShown(officer)
@@ -2172,18 +2254,37 @@ function RT:RefreshGroups(now)
 	self.grpSetup:SetText(lead and ("Invite & arrange run " .. lead) or "Invite & arrange")
 	self.grpHint:SetText(RT.carry and Theme.Paint("accent", "Moving " .. RT.carry.name ..
 		": click a group, the Bench or Available. Click them again to stop.")
-		or (officer and RT.setupMsg and Theme.Paint("text", RT.setupMsg)) or RT.GroupsHint(officer, mine, L.per, L.runs))
+		or (officer and RT.setupMsg and Theme.Paint("text", RT.setupMsg)) or RT.GroupsHint(officer, mine, L.per, L.runs, G.AllShown(ev)))
+	local locks = G.NeedsLock(ev)
+	local spots = RT.GroupSpots(L.per, L.runs, locks)
+	for run, at in ipairs(spots.locks) do
+		local lock = self.grpLocks[run]
+		local button, words = RT.LockText(run, L.runs, L.locked[run])
+		lock.chip:SetShown(officer)
+		lock.chip:SetText(button)
+		lock.chip:SetActive(L.locked[run] == true)
+		lock.chip:ClearAllPoints()
+		lock.chip:SetPoint("TOPLEFT", at.x, -(RT.grpTop + at.y))
+		lock.text:ClearAllPoints()
+		if officer then lock.text:SetPoint("LEFT", lock.chip, "RIGHT", SP.s, 0)
+		else lock.text:SetPoint("TOPLEFT", at.x + SP.xs, -(RT.grpTop + at.y + SP.xs)) end
+		lock.text:SetText(officer and words or not L.locked[run] and "Not final yet" or "")
+	end
 	for g = 1, L.count do
 		local box = self.grpBoxes[g]
+		box:ClearAllPoints()
+		box:SetPoint("TOPLEFT", spots.boxes[g].x, -(RT.grpTop + spots.boxes[g].y))
+		-- A run members can't see yet: no "0/5", no "empty".
+		local hidden = not officer and locks and not L.locked[G.RunOf(g, L.per)]
 		box:Show()
 		local list = L.groups[g]
 		box.title:SetText(RT.GroupTitle(g, L))
-		box.count:SetText(#list .. "/" .. SK.RaidGroups.SIZE)
+		box.count:SetText(hidden and "" or #list .. "/" .. SK.RaidGroups.SIZE)
 		Theme.SetBorderColor(box, (g == mine) and "accent" or "line")
 		for i, b in ipairs(box.slots) do
 			local r = list[i]
 			b.item = r or false -- false, not nil: an empty slot
-			b.text:SetText(RT.SlotText(r))
+			b.text:SetText(hidden and "" or RT.SlotText(r))
 			b.hl:SetShown(r ~= nil and RT.carry ~= nil and r.guid == RT.carry.guid)
 		end
 	end
@@ -2191,7 +2292,7 @@ function RT:RefreshGroups(now)
 	self.grpAvail:SetEmptyText(#rows == 0 and "Nobody has signed up yet." or "Everyone signed up is placed.")
 	self.grpAvail:SetSelected(function(r) return RT.carry ~= nil and r.guid == RT.carry.guid end)
 	self.grpBench:SetItems(RT.ByAnswer(L.bench))
-	self.grpBench:SetEmptyText("Nobody on the bench.")
+	self.grpBench:SetEmptyText((officer or G.AllShown(ev)) and "Nobody on the bench." or "Not final yet.")
 	self.grpBench:SetSelected(function(r) return RT.carry ~= nil and r.guid == RT.carry.guid end)
 end
 
@@ -2205,13 +2306,16 @@ RT.ASG_BOSS_W = 190
 RT.ASG_IN_W = 190
 RT.ASG_MID_W = S.contentW - RT.ASG_BOSS_W - RT.ASG_IN_W - 2 * SP.l
 
--- A line's players as text. Pure apart from the roster.
-function RT.LinePlayers(l, guild)
-	local names = {}
+-- A line's players as text. board and ev (v0.19.15) = only players shown
+-- as In to everyone. Pure apart from the roster.
+function RT.LinePlayers(l, guild, board, ev)
+	local names, hidden = {}, false
 	for _, g in ipairs(l.g) do
 		local m = guild and guild.members[g]
-		names[#names + 1] = m and Theme.ClassText(m.name, m.class) or "?"
+		if ev and not RT.Everything(ev) and SK.RaidGroups.SeenPlace(board, ev, g) ~= "i" then hidden = true
+		else names[#names + 1] = m and Theme.ClassText(m.name, m.class) or "?" end
 	end
+	if hidden then names[#names + 1] = Theme.Paint("faint", "not final yet") end
 	return #names > 0 and table.concat(names, ", ") or Theme.Paint("faint", "nobody yet")
 end
 
@@ -2297,7 +2401,11 @@ function RT:BuildAssign(page, top)
 	self.asgLines = W.List(mid, {
 		columns = { { key = "task", title = "Job", width = 100 }, { key = "who", title = "Who", width = RT.ASG_MID_W - 100 - SP.m } },
 		setCell = function(fs, l, col)
-			if col.key == "task" then fs:SetText(SK.RaidAssign.TASK_NAME[l.t]) else fs:SetText(RT.LinePlayers(l, SK.DBM:Guild())) end
+			if col.key == "task" then fs:SetText(SK.RaidAssign.TASK_NAME[l.t]) else
+				local board = Board:Get()
+				local ev = board and board.events[RT.selected or ""]
+				fs:SetText(RT.LinePlayers(l, SK.DBM:Guild(), board, not Board.ManageView(ev) and ev or nil))
+			end
 		end,
 		onClick = function(l, button)
 			if not RT.Manage() then return end
@@ -2368,17 +2476,18 @@ function RT:RefreshAssign(now)
 	self.asgTask:Refresh()
 	local inRows = {}
 	if ev then
-		local rows = Board.LineUp(board, ev, RT.Ctx())
+		local rows = Board.LineUp(board, ev, RT.Ctx(ev))
 		for _, r in ipairs(rows) do if r.place == "i" then inRows[#inRows + 1] = r end end
 	end
 	self.asgIn:SetItems(inRows)
-	self.asgIn:SetEmptyText("Nobody is In yet (Groups or the Raids tab).")
+	self.asgIn:SetEmptyText((not ev or officer or RT.Everything(ev)) and "Nobody is In yet (Groups or the Raids tab)."
+		or "The groups aren't final yet.")
 	local onLine = {}
 	if block and RT.asgLine and block.lines[RT.asgLine] then
 		for _, g in ipairs(block.lines[RT.asgLine].g) do onLine[g] = true end
 	end
 	self.asgIn:SetSelected(function(r) return onLine[r.guid] == true end)
-	local jobs = ev and SK.RaidAssign.JobsOf(board, ev.id, Compat.PlayerGUID() or "") or {}
+	local jobs = ev and RT.SeenJobs(board, ev, Compat.PlayerGUID() or "") or {}
 	local hint
 	if RT.asgMsg then hint = Theme.Paint("text", RT.asgMsg)
 	elseif officer and RT.asgLine then

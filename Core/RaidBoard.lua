@@ -315,6 +315,7 @@ function Board.ValidEvent(e, now)
 	if e.g ~= nil and e.g ~= true then return false, "bad group flag" end
 	if e.tt ~= nil and (not str(e.tt, Board.TITLE_MAX) or e.tt:find("[%c|]")) then return false, "bad name" end
 	if e.ru ~= nil and not Board.ValidRuns(e.ru, e) then return false, "bad runs" end
+	if e.lk ~= nil and not SK.RaidGroups.ValidLocks(e.lk, e) then return false, "bad locks" end -- v0.19.15
 	if e.vo ~= nil and e.vo ~= true then return false, "bad voluntary flag" end
 	if e.ns ~= nil and e.ns ~= true then return false, "bad reserves flag" end
 	-- v0.18.37: the start time before the raid was last moved.
@@ -474,10 +475,11 @@ function Board.MergeEvent(board, e, now, isLead, isMember)
 	-- and ours lost them (a copy relayed by a version before v0.18.15
 	-- has the same time without them): take the runs.
 	-- v0.18.21: the same for the voluntary mark (v0.18.23: and reserves off).
-	-- v0.18.37: and the "moved from" time.
-	if have and have.u == e.u and ((have.ru == nil and e.ru ~= nil) or (have.vo == nil and e.vo == true)
+	-- v0.18.37: and the "moved from" time; v0.19.15: and the locks.
+	if have and have.u == e.u and ((have.lk == nil and e.lk ~= nil) or (have.ru == nil and e.ru ~= nil) or (have.vo == nil and e.vo == true)
 		or (have.ns == nil and e.ns == true) or (have.mv == nil and e.mv ~= nil)) then
 		if have.ru == nil and e.ru ~= nil then have.ru = Board.CopyRuns(e.ru) end
+		if have.lk == nil and e.lk ~= nil then have.lk = Board.CopyRuns(e.lk) end
 		if e.vo == true then have.vo = true end
 		if e.ns == true then have.ns = true end
 		if have.mv == nil and e.mv ~= nil then have.mv = e.mv end
@@ -491,8 +493,12 @@ function Board.MergeEvent(board, e, now, isLead, isMember)
 			return false, "too many dungeon groups"
 		end
 	end
+	-- v0.19.15: a change made on an older version comes without the locks
+	-- (this version always sends "" for an unlocked one): keep ours.
+	local lk = e.lk and Board.CopyRuns(e.lk) or have and SK.RaidGroups.KeepLocks(have.lk, e) or nil
 	board.events[e.id] = { id = e.id, by = e.by, c = e.c, raid = e.raid, rs = e.rs, at = e.at, u = e.u, x = e.x, eb = e.eb,
-		sr = e.sr, g = e.g, tt = e.tt, ru = Board.CopyRuns(e.ru), vo = e.vo, ns = e.ns, mv = e.mv }
+		sr = e.sr, g = e.g, tt = e.tt, ru = Board.CopyRuns(e.ru), vo = e.vo, ns = e.ns, mv = e.mv,
+		lk = lk }
 	return true
 end
 
@@ -658,6 +664,11 @@ function Board.Digest(board)
 		for k in pairs(e.ru or {}) do runKeys[#runKeys + 1] = k end
 		table.sort(runKeys)
 		for _, k in ipairs(runKeys) do parts[#parts + 1] = "R" .. k .. "=" .. tostring(e.ru[k]) end
+		-- v0.19.15: and the locks.
+		local lockKeys = {}
+		for k in pairs(e.lk or {}) do lockKeys[#lockKeys + 1] = k end
+		table.sort(lockKeys)
+		for _, k in ipairs(lockKeys) do parts[#parts + 1] = "L" .. k .. "=" .. e.lk[k] end
 		-- v0.18.21: and the voluntary mark.
 		if e.vo then parts[#parts + 1] = "V" end
 		-- v0.18.23: and soft reserves off.
@@ -718,7 +729,8 @@ end
 ---------------------------------------------------------------------------
 -- Line-up for one raid (from v0.4.0's Raids tab)
 ---------------------------------------------------------------------------
--- ctx = { guild, now, profile = fn(guid), isOwn = fn(guid) }
+-- ctx = { guild, now, profile = fn(guid), isOwn = fn(guid),
+--   hide = as members see it: In and Bench only once locked (v0.19.15) }
 -- Returns rows (coming first, then by role and name) and a summary.
 function Board.LineUp(board, ev, ctx)
 	local raid = Board.AttRaid(ev) or { status = "none" }
@@ -737,6 +749,8 @@ function Board.LineUp(board, ev, ctx)
 			local spec, tree
 			if p and not gearHidden then spec, tree = SK.Talents.Summary(p.talents) end
 			local att, attNote = SK.Attunements.StateOf(p, raid)
+			local place = ctx.hide and SK.RaidGroups.SeenPlace(board, ev, guid)
+			if not ctx.hide then place = Board.PlaceOf(board, ev.id, guid) end
 			rows[#rows + 1] = {
 				guid = guid, name = (m and m.name) or (p and p.name) or "?", class = class,
 				level = (m and m.level) or (p and p.level) or 0,
@@ -747,7 +761,7 @@ function Board.LineUp(board, ev, ctx)
 				stale = p ~= nil and not ctx.isOwn(guid) and type(p.updated) == "number"
 					and ctx.now - p.updated > SK.Overview.STALE_AFTER or false,
 				enchants = (p and p.gear and not gearHidden) and #SK.Data.Enchants.Missing(p.gear, p.class, p.level) or 0,
-				place = Board.PlaceOf(board, ev.id, guid), byOfficer = su.b ~= nil,
+				place = place, byOfficer = su.b ~= nil,
 				away = SK.Absences and SK.Absences.IsAway(SK.Absences.Of(ctx.guild, guid), ev.at) or false, -- v0.11.0
 				-- v0.18.14: the guild's order after composition: rank, then sign-up time.
 				rankTier = Board.PlayerRankTier(ctx.guild, guid, players), rank = m and m.rank or nil,
@@ -789,7 +803,9 @@ function Board.LineUp(board, ev, ctx)
 		roles = { TANK = 0, HEALER = 0, DPS = 0, unknown = 0 }, guesses = 0,
 		notAttuned = 0, noItem = 0, enchants = 0, stale = 0, noData = 0,
 		ilvlMin = nil, ilvlMax = nil, duplicates = dupes, size = Board.EventSize(ev),
-		placedIn = 0, placedBench = 0, inRoles = { TANK = 0, HEALER = 0, DPS = 0, unknown = 0 }, away = 0 }
+		placedIn = 0, placedBench = 0, inRoles = { TANK = 0, HEALER = 0, DPS = 0, unknown = 0 }, away = 0,
+		-- v0.19.15: some of it isn't locked, so nothing about the Bench.
+		partly = ctx.hide and not SK.RaidGroups.AllShown(ev) or false }
 	for _, r in ipairs(rows) do
 		s[r.group] = s[r.group] + 1
 		if r.away and r.group ~= "out" then s.away = s.away + 1 end
@@ -974,7 +990,7 @@ function Board.CountsText(s)
 		local parts = { (s.size and ("In " .. s.placedIn .. " / " .. s.size) or ("In " .. s.placedIn)) .. ": Tanks " .. r.TANK,
 			"Healers " .. r.HEALER, "DPS " .. r.DPS }
 		if r.unknown > 0 then parts[#parts + 1] = "Role unknown " .. r.unknown end
-		parts[#parts + 1] = "Bench " .. s.placedBench
+		if not s.partly then parts[#parts + 1] = "Bench " .. s.placedBench end
 		return table.concat(parts, "  ·  ")
 	end
 	local parts = { "Tanks " .. s.roles.TANK, "Healers " .. s.roles.HEALER, "DPS " .. s.roles.DPS }
@@ -1051,7 +1067,9 @@ function Board.DiscordText(ev, rows, s)
 	end))
 	if picked then
 		add("Bench", names(function(r) return r.place == "b" end))
-		add("Signed up, not picked yet", names(function(r) return not r.place and r.group == "coming" end))
+		-- v0.19.15: some of them may be in a run that isn't locked.
+		add(s.partly and "Signed up, groups not final yet" or "Signed up, not picked yet",
+			names(function(r) return not r.place and r.group == "coming" end))
 	end
 	add("Tentative", names(function(r) return r.group == "maybe" and not r.place end))
 	add("Can't come", names(function(r) return r.group == "out" end))
@@ -1454,6 +1472,7 @@ function Board:SetRaids(id, keys)
 		for _, k in ipairs(keys) do keep[k] = e.ru[k] end
 		e.ru = next(keep) and keep or nil
 	end
+	e.lk = SK.RaidGroups.KeepLocks(e.lk, e) -- v0.19.15
 	if not member then e.ru = Board.DefaultRuns(keys, e.ru, had) end -- v0.19.0
 	e.eb, e.u = guid, math.max(now, e.u + 1)
 	local out = { "E:" .. id }
@@ -1521,6 +1540,10 @@ function Board:SetPlace(id, guid, v)
 	if not board or not board.events[id] then return false, "unknown raid" end
 	if not Board.CanManage(id, officer) then return false, "only officers and raid leaders can pick the raid" end
 	if v ~= "i" and v ~= "b" and v ~= "-" then return false, "bad place" end
+	local key, run = SK.RaidGroups.LockedIn(board, board.events[id], guid) -- v0.19.15
+	if key and v ~= "i" then
+		return false, SK.RaidGroups.RunName(board.events[id], key, run) .. " is locked (unlock it on the Groups page to change it)"
+	end
 	local list = board.places[id] or {}
 	board.places[id] = list
 	local have = list[guid]

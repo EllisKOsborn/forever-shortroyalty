@@ -20,6 +20,7 @@ describe("v0.10.2 raid calendar", function()
 		B:Cancel(e3.id)
 		B:SignUp(e1.id, "y")
 		B:SetPlace(e1.id, W.player.guid, "b")
+		assert.is_true(SK.RaidGroups:SetLock(e1.id, "ony", 1, true)) -- v0.19.15: members see it once locked
 		local g = RT.MonthGrid(2026, 12, B:Get(), W.now, W.player.guid)
 		assert.equal("December 2026", g.title)
 		assert.equal(42, #g.cells)

@@ -32,6 +32,29 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.19.15 (not released yet; owner, 30 Dec: "A 'lock this raid group'
+  needs to be created … members don't see themselves as being in the raid
+  group until we select lock the raid. Needs to be PER GROUP on barrows
+  deep"):** a lock per **run** (the ten, not the five): event field `lk =
+  { [key] = "12" }` = locked runs' digits, "" = unlocked (written down on
+  purpose: no `lk` = an older version's copy, `MergeEvent` keeps ours via
+  `RG.KeepLocks`); synced like `ru` (Digest "L", HandleRB answers a copy
+  without it). Pure `RG.NeedsLock` (not `Board.IsGroup`), `IsLocked`,
+  `RunShown`, `AllShown`, `ValidLocks`, `LockedIn`, **`SeenPlace` /
+  `SeenGroup` = what everyone sees: use these, not `Board.PlaceOf` /
+  `SlotOf`, for anything a member reads.** `RT.Ctx(ev, public)` sets
+  `ctx.hide` (not `Board.ManageView(ev)`, or public = Discord text and bot
+  code) → `Board.LineUp` rows and `sum.partly` (no Bench numbers);
+  `RG.Layout(…, hide)`. Your own line, Calendar and Overview follow the lock
+  for officers too. My calls, not asked: locked = frozen (`RG:Move`,
+  `Board:SetPlace`, `SetRuns` refuse; `AutoFill` counts it as full, `reset`
+  leaves it), Bench only once every run is locked, member groups have no
+  lock, existing raids start unlocked. It hides in the UI only: `gs`/`pk`
+  still go to every game, and older versions show them. UI: `RT.grpLocks`,
+  `RT.GroupSpots` (box and lock places), `RT.LockText`, `RT.RunWords` ("In
+  run 2, group 1"). Tests `tests/v01915_lock_groups_spec.lua`; pictures
+  raids-groups*, raids-groups-member (new). TESTING 277–280. The officer
+  guide needs the lock on release. Unverified in game.
 - **v0.19.14 (released 30 Dec on `main`, owner: "Release v0.19.14"; owner, 30 Dec: "When we move people around
   in the group maker, we really need it to update quicker"):** cause:
   `RS:Queue` was a trailing 3 s debounce that every further move restarted,

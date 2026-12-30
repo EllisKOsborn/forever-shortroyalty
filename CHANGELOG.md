@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.19.15 (not released yet): lock a raid group
+
+- **Members only see who's in a raid group once an officer locks it.** On
+  Raids → Groups there's a **Lock** button under each run's groups. Barrow
+  Deeps with two runs has **Lock run 1** and **Lock run 2**, so you can lock
+  one while you're still working on the other. A raid with one run has
+  **Lock raid**.
+- **Until then nobody is told they're in or on the bench:** not on the raid,
+  the Groups page, boss assignments, the Overview, the Calendar, or in the
+  text for Discord. Members read "Not final yet". Officers with officer
+  tools on still see and arrange everything.
+- **The Bench shows once every run of the night is locked**, because until
+  then someone on it could still go in a run.
+- **A locked run can't be changed.** Dragging, In / Bench clicks, Auto-fill
+  and Reset order leave it alone. Unlock it, change it, lock it again.
+- Raids that already have groups start unlocked. Groups that members make
+  themselves (UBRS, alt runs) don't have a lock.
+- On a night with several runs, your own line now names yours ("In run 2,
+  group 1").
+- Players on an older version still see the groups before they're locked.
+
 ## v0.19.14 (30 Dec 2026): moves in the groups show up faster
 
 - **Moving someone on Raids → Groups reaches everyone else in about a

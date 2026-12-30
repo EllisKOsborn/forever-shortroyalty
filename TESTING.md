@@ -989,6 +989,22 @@ addon read.
      and other officers see the same.
 237. (v0.19.4: members see the numbered list too, see 244.)
 
+## v0.19.15 Lock a raid group
+
+Members need v0.19.15 for this: older versions show the groups at once.
+
+277. [ ] Barrow Deeps with two runs, players in both. A member on v0.19.15
+     sees no "You're in" anywhere (Raids, Groups, Assignments, Calendar,
+     Overview) and "Not final yet" on Groups. To see it yourself, type
+     `/sr officer` (it hides the officer tools; type it again after).
+278. [ ] Press **Lock run 1**: within a few seconds that member sees run 1's
+     players, and "In run 1, group …" if they're in it. Run 2 still says
+     "Not final yet" and the Bench is empty. Lock run 2: everything shows.
+279. [ ] With run 1 locked, drag someone out of it: chat says it's locked and
+     nothing moves. **Auto-fill** and **Reset order** only change run 2.
+     **Unlock run 1**: you can move them again, and members stop seeing it.
+280. [ ] Nothing on the lock line is cut off, also for Onyxia and Hyjal.
+
 ## v0.19.14 Faster groups
 
 274. [ ] Two officers on v0.19.14, both outside instances, with Raids →

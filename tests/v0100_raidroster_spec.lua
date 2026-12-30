@@ -67,6 +67,9 @@ describe("v0.10.0 raid roster: In and Bench", function()
 		assert.is_nil(SK.RaidsTab.MineText({ s = "y" }, nil):find("bench", 1, true))
 		B:Get().signups[e.id][W.player.guid] = { s = "y", u = W.now }
 		B:SetPlace(e.id, W.player.guid, "b")
+		-- v0.19.15: once the raid is locked.
+		assert.is_nil(SK.Overview.Build(SK.DBM:Guild(), W.now).nextRaid.place)
+		for run = 1, SK.RaidGroups.Runs(e) do SK.RaidGroups:SetLock(e.id, SK.RaidBoard.Keys(e)[1], run, true) end
 		local o = SK.Overview.Build(SK.DBM:Guild(), W.now)
 		assert.equal("b", o.nextRaid.place)
 		assert.truthy(SK.OverviewTab.RaidText(o):find("on the bench", 1, true))

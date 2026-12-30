@@ -158,7 +158,7 @@ function Overview.Build(guild, now)
 	if nextRaid then
 		local mine = SK.RaidBoard.SignupOf(board, nextRaid.id, SK.Compat.PlayerGUID())
 		o.nextRaid = { ev = nextRaid, counts = SK.RaidBoard.Counts(board, nextRaid.id, guild), mine = mine and mine.s,
-			place = SK.RaidBoard.PlaceOf(board, nextRaid.id, SK.Compat.PlayerGUID() or ""),
+			place = SK.RaidGroups.SeenPlace(board, nextRaid, SK.Compat.PlayerGUID() or ""),
 			more = #SK.RaidBoard.Upcoming(board, now) - 1 }
 	end
 

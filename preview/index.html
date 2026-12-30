@@ -1035,15 +1035,21 @@ function raids() {
     const GW = T.sizes.contentW - 220 - 8, CW = Math.floor(GW / 4), RH = 18, BH = RH * 6 + 4, y0 = t0 + 24 + 8 + 20 + 16 + 8;
     // v0.18.15 (runs=1): Barrow Deeps run by two teams, groups 1-2 and 3-4.
     const runs = S.runs === "1", nBox = runs ? 4 : 8;
-    let boxes = "";
+    // v0.19.15: a lock under each run; members see a run once it's locked.
+    const lockRow = (left, top, run, locked) => officer
+      ? `<div class="abs" style="left:${left}px;top:${top}px;display:flex;gap:8px;align-items:center;white-space:nowrap"><span class="chip${locked ? " on" : ""}">${locked ? "Unlock" : "Lock"} ${run ? "run " + run : "raid"}</span><span class="small ${locked ? "good" : "spark"}">${locked ? "Everyone sees it" : "Only officers see it"}</span></div>`
+      : locked ? "" : `<div class="abs small faint" style="left:${left + 4}px;top:${top + 4}px">Not final yet</div>`;
+    let boxes = runs ? lockRow(0, y0 + BH + 4, 1, true) + lockRow(2 * CW, y0 + BH + 4, 2, false) : lockRow(0, y0 + 2 * BH + 12, 0, true);
     for (let g = 0; g < nBox; g++) {
+      const hid = runs && !officer && g > 1;
       const from = Math.min(g, 6) * 5, ms = M.slice(from, from + (runs ? (g === 3 ? 4 : 5) : g < 6 ? 5 : g === 6 ? 3 : 0));
       const title = runs ? `Run ${Math.floor(g / 2) + 1} · Grp ${g % 2 + 1}` : `Group ${g + 1}`;
       boxes += `<div class="abs" style="left:${(g % 4) * CW}px;top:${y0 + Math.floor(g / 4) * (BH + 8)}px;width:${CW - 4}px;height:${BH}px;background:var(--surface);border:1px solid var(--${g === 1 ? "accent" : "line"})">
-        <div class="dim" style="font-size:12px;padding:2px 8px;display:flex;justify-content:space-between;white-space:nowrap"><span>${title}</span><span>${ms.length}/5</span></div>
-        ${[0, 1, 2, 3, 4].map((i) => `<div class="small" style="height:${RH}px;line-height:${RH}px;padding:0 6px;white-space:nowrap;overflow:hidden">${slot(ms[i], g === 3 && i === 1 ? ' <span class="spark">late</span>' : g === 5 && i === 0 ? ' <span class="bad">away</span>' : "")}</div>`).join("")}</div>`;
+        <div class="dim" style="font-size:12px;padding:2px 8px;display:flex;justify-content:space-between;white-space:nowrap"><span>${title}</span><span>${hid ? "" : ms.length + "/5"}</span></div>
+        ${[0, 1, 2, 3, 4].map((i) => `<div class="small" style="height:${RH}px;line-height:${RH}px;padding:0 6px;white-space:nowrap;overflow:hidden">${hid ? "" : slot(ms[i], g === 3 && i === 1 ? ' <span class="spark">late</span>' : g === 5 && i === 0 ? ' <span class="bad">away</span>' : "")}</div>`).join("")}</div>`;
     }
-    const av = runs ? M.slice(19, 22) : M.slice(33, 40), nT = runs ? 1 : 2, bench = runs ? M.slice(22, 24) : M.slice(40, 43);
+    const early = runs && !officer;
+    const av = early ? M.slice(10, 24) : runs ? M.slice(19, 22) : M.slice(33, 40), nT = runs ? 1 : 2, bench = early ? [] : runs ? M.slice(22, 24) : M.slice(40, 43);
     // v0.19.4: each Available / Bench row says the player's answer.
     const LAST = ["Underhill", "Tinywand", "Summermoon", "Copperkettle", "Placeholder", "Efternamn", "Guardian"];
     const side = (rows, tent) => rows.map((m, i) => ({ m, name: m.name + " " + LAST[i % LAST.length], t: i >= rows.length - tent }));
@@ -1053,7 +1059,7 @@ function raids() {
     const keyChips = runs ? (officer ? `<div class="abs" style="right:0;top:${t0 + 28}px;display:flex;gap:2px"><span class="chip on">Runs: 2</span></div>` : "")
       : S.multi ? `<div class="abs" style="right:0;top:${t0 + 28}px;display:flex;gap:2px"><span class="chip">Hyjal</span><span class="chip on">Onyxia</span></div>` : "";
     const raidName = runs ? "Thu 10 Dec 20:00  Barrow Deeps" : S.multi ? "Today 20:00  Hyjal + Onyxia" : "Today 20:00  Onyxia's Lair";
-    const counts = runs ? "In 19 / 20: Tanks 4  ·  Healers 6  ·  DPS 9  ·  Bench 2" : "In 33 / 40: Tanks 4  ·  Healers 9  ·  DPS 20  ·  Bench 3  ·  Late 1";
+    const counts = early ? "In 10 / 20: Tanks 2  ·  Healers 3  ·  DPS 5" : runs ? "In 19 / 20: Tanks 4  ·  Healers 6  ·  DPS 9  ·  Bench 2" : "In 33 / 40: Tanks 4  ·  Healers 9  ·  DPS 20  ·  Bench 3  ·  Late 1";
     const setup = runs ? "Invite & arrange run 1" : "Invite & arrange";
     const mine = runs ? "You're in run 1, group 2." : "You're in group 2.";
     return head + keyChips + `<div class="menu abs" style="left:0;top:${t0}px;width:260px">${btn(raidName).replace("</span>", '<i class="arrow"></i></span>')}</div>
@@ -1062,7 +1068,7 @@ function raids() {
       <div class="abs faint small ell" style="left:0;right:0;top:${t0 + 52}px">${officer ? "Drag a name to where it goes, or click it and then the place. Right-click: late, leaving early, absent." : mine}</div>
       ${boxes}
       ${list([{ key: "n", t: "Available", w: 208 }], avail, sideRow, { click: true, style: `left:${GW + 8}px;right:0;top:${y0}px;height:230px` })}
-      ${list([{ key: "n", t: "Bench", w: 208 }], onBench, sideRow, { click: true, style: `left:${GW + 8}px;right:0;top:${y0 + 238}px;bottom:0` })}`;
+      ${list([{ key: "n", t: "Bench", w: 208 }], onBench, sideRow, { click: true, empty: "Not final yet.", style: `left:${GW + 8}px;right:0;top:${y0 + 238}px;bottom:0` })}`;
   }
   if (view === "assign") {
     const y0 = t0 + 24 + 8 + 16 + 8, BW = 190, IW = 190, MW = T.sizes.contentW - BW - IW - 32;

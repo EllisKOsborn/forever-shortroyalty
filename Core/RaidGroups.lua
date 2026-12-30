@@ -21,6 +21,15 @@
 -- 2 = groups 3-4), so it stays within MAX_GROUPS and older clients keep
 -- the slots (they show run 2's players as In without a group).
 --
+-- v0.19.15 (owner, 30 Dec: "members don't see themselves as being in the
+-- raid group until we select lock the raid ... PER GROUP"): the event's
+-- `lk[key]` = the locked runs' numbers ("1", "12", "" = none). Until a run
+-- is locked only those who can arrange it see who's in it (SeenPlace,
+-- SeenGroup, Board.LineUp with ctx.hide); once locked everyone does, and
+-- it can't be changed until it's unlocked. Members' dungeon groups have no
+-- lock. It hides, it doesn't keep secret: the groups are still sent to
+-- everyone's game, and versions before v0.19.15 show them at once.
+--
 -- Pure parts (tested): Groups, SlotId, ValidSlot, MergeSlot, SlotOf, Layout,
 -- MaxRuns, Runs, RunOf, RunLayout.
 local _, SK = ...
@@ -63,6 +72,54 @@ end
 function RG.RunOf(n, per)
 	if not n or n < 1 then return nil, nil end
 	return math.floor((n - 1) / per) + 1, (n - 1) % per + 1
+end
+
+---------------------------------------------------------------------------
+-- Locks (v0.19.15)
+---------------------------------------------------------------------------
+-- Officers' raids have one; members' dungeon groups are open as they fill.
+function RG.NeedsLock(ev) return not SK.RaidBoard.IsGroup(ev) end
+
+function RG.IsLocked(ev, key, run)
+	key = key or SK.RaidBoard.Keys(ev)[1]
+	local s = key and type(ev.lk) == "table" and ev.lk[key]
+	return type(s) == "string" and s:find(tostring(run or 1), 1, true) ~= nil
+end
+
+-- Does everyone see this run's groups?
+function RG.RunShown(ev, key, run) return not RG.NeedsLock(ev) or RG.IsLocked(ev, key, run) end
+
+-- Every run of every raid of the night: then the Bench is final too.
+function RG.AllShown(ev)
+	if not RG.NeedsLock(ev) then return true end
+	local keys = SK.RaidBoard.Keys(ev)
+	for _, key in ipairs(keys) do
+		for run = 1, RG.Runs(ev, key) do if not RG.IsLocked(ev, key, run) then return false end end
+	end
+	return #keys > 0
+end
+
+-- "run 2", or "the raid" when there's only one.
+function RG.RunName(ev, key, run) return RG.Runs(ev, key) > 1 and ("run " .. run) or "the raid" end
+
+-- Checked on arrival: only the night's raids, run numbers that can exist.
+function RG.ValidLocks(lk, ev)
+	if type(lk) ~= "table" then return false end
+	local keys, n = {}, 0
+	for _, k in ipairs(SK.RaidBoard.Keys(ev)) do keys[k] = true end
+	for k, v in pairs(lk) do
+		n = n + 1
+		if type(k) ~= "string" or not keys[k] or type(v) ~= "string" or #v > RG.MAX_RUNS or v:find("[^1-4]") then return false end
+		for d in v:gmatch("%d") do if tonumber(d) > RG.MaxRuns(k) then return false end end
+	end
+	return n > 0
+end
+
+-- The locks of the raids the night (still) has, or nil.
+function RG.KeepLocks(lk, ev)
+	local out = {}
+	for _, k in ipairs(SK.RaidBoard.Keys(ev)) do out[k] = lk and lk[k] end
+	return next(out) and out or nil
 end
 
 -- Where one instance's groups live. key = nil: the night's first instance.
@@ -126,22 +183,56 @@ function RG.SlotOf(board, id, guid)
 	return s.n, s.m
 end
 
+-- v0.19.15: the locked run this player is in: key, run (nil = none).
+function RG.LockedIn(board, ev, guid)
+	if SK.RaidBoard.PlaceOf(board, ev.id, guid) ~= "i" then return nil end
+	for _, key in ipairs(SK.RaidBoard.Keys(ev)) do
+		local run = RG.RunOf(RG.SlotOf(board, RG.SlotId(ev, key), guid), RG.Groups(key))
+		if run and RG.IsLocked(ev, key, run) then return key, run end
+	end
+	return nil
+end
+
+-- v0.19.15: "i" / "b" / nil as every member sees it: In once the player's
+-- run is locked, the Bench once every run is (they could still go in one).
+function RG.SeenPlace(board, ev, guid)
+	local p = SK.RaidBoard.PlaceOf(board, ev.id, guid)
+	if not p or RG.AllShown(ev) then return p end
+	return RG.LockedIn(board, ev, guid) and "i" or nil
+end
+
+-- The group everyone sees this player in: number (0 = none), instance.
+function RG.SeenGroup(board, ev, guid)
+	if SK.RaidBoard.PlaceOf(board, ev.id, guid) == "i" then
+		for _, key in ipairs(SK.RaidBoard.Keys(ev)) do
+			local n = RG.SlotOf(board, RG.SlotId(ev, key), guid)
+			if n > 0 and RG.RunShown(ev, key, (RG.RunOf(n, RG.Groups(key)))) then return n, key end
+		end
+	end
+	return 0
+end
+
 -- The page's layout from the line-up rows (Board.LineUp): groups[1..n] =
 -- rows (In with that group), unplaced = In without a group, bench, and
 -- available = signed up or tentative, not yet In or Bench. Rows get
 -- .group and .mark. A group over five (two officers at once) keeps all.
--- key = which instance (nil: the first).
-function RG.Layout(board, ev, rows, key)
+-- key = which instance (nil: the first). hide (v0.19.15) = as members see
+-- it: players of a run that isn't locked are listed by their answer.
+function RG.Layout(board, ev, rows, key, hide)
 	key = key or SK.RaidBoard.Keys(ev)[1]
 	local sid = RG.SlotId(ev, key)
 	local per, runs = RG.Groups(key), RG.Runs(ev, key)
 	local count = per * runs
 	local out = { count = count, per = per, runs = runs, key = key, sid = sid, groups = {}, unplaced = {}, bench = {},
-		available = {}, declined = {}, marks = { l = 0, e = 0, a = 0 } }
+		available = {}, declined = {}, marks = { l = 0, e = 0, a = 0 }, locked = {} }
 	for i = 1, count do out.groups[i] = {} end
+	for run = 1, runs do out.locked[run] = key ~= nil and RG.IsLocked(ev, key, run) or nil end
 	for _, r in ipairs(rows) do
 		r.group, r.mark = RG.SlotOf(board, sid, r.guid)
 		if r.mark ~= "" then out.marks[r.mark] = out.marks[r.mark] + 1 end
+		if hide and r.place == "i" and r.group > 0 and not RG.RunShown(ev, key, (RG.RunOf(r.group, per))) then
+			r.place, r.group = nil, 0
+		end
 		if r.place == "i" then
 			local g = out.groups[r.group]
 			table.insert(g or out.unplaced, r)
@@ -219,6 +310,27 @@ local function move(id, guid, target, swap, key)
 	local sid = RG.SlotId(ev, key)
 	local fromN = RG.SlotOf(board, sid, guid)
 	local fromPlace = B.PlaceOf(board, id, guid)
+	-- v0.19.15: a locked run stays as it is, whoever would leave or join it.
+	local function lockedText(k, run)
+		return RG.RunName(ev, k, run) .. " is locked (unlock it on the Groups page to change it)"
+	end
+	local function leaves(g)
+		local k, run = RG.LockedIn(board, ev, g)
+		return k and lockedText(k, run) or nil
+	end
+	if target.kind == "group" then
+		local per = RG.Groups(key)
+		for _, n in ipairs({ target.n, fromPlace == "i" and fromN or 0 }) do
+			local run = RG.RunOf(n, per)
+			if run and RG.IsLocked(ev, key, run) then return false, lockedText(key, run) end
+		end
+		-- Trading places with someone who isn't In puts the other one out.
+		local why = swap and swap ~= guid and fromPlace ~= "i" and leaves(swap)
+		if why then return false, why end
+	else
+		local why = leaves(guid)
+		if why then return false, why end
+	end
 	if target.kind == "group" then
 		if target.n < 1 or target.n > RG.Groups(key) * RG.Runs(ev, key) then return false, "no such group" end
 		if not swap then
@@ -274,6 +386,9 @@ function RG:SetRuns(id, key, runs)
 	if not found then return false, "pick the night's instance first" end
 	if type(runs) ~= "number" or runs < 1 or runs > RG.MaxRuns(key) then return false, "no room for that many runs" end
 	runs = math.floor(runs)
+	for run = runs + 1, RG.Runs(ev, key) do -- v0.19.15
+		if RG.IsLocked(ev, key, run) then return false, "run " .. run .. " is locked (unlock it first)" end
+	end
 	local ru = B.CopyRuns(ev.ru) or {}
 	ru[key] = runs > 1 and runs or nil
 	ev.ru = next(ru) and ru or nil
@@ -285,6 +400,35 @@ function RG:SetRuns(id, key, runs)
 	end
 	SK:Fire("RAIDS_UPDATED")
 	if SK.RaidSync then SK.RaidSync:Queue(keys) end
+	return true
+end
+
+-- v0.19.15: officers lock a run (everyone sees who's in it, nobody can
+-- change it) or unlock it. Returns ok, why.
+function RG:SetLock(id, key, run, on)
+	local B = SK.RaidBoard
+	local board, officer, now = B:Get(), Compat.PlayerGUID(), Compat.Now()
+	local ev = board and board.events[id]
+	if not ev or ev.x then return false, "unknown raid" end
+	if not B.CanManage(id, officer) then return false, "only officers and raid leaders can lock the raid" end
+	if not RG.NeedsLock(ev) then return false, "a dungeon group has no lock" end
+	local found = false
+	for _, k in ipairs(B.Keys(ev)) do if k == key then found = true end end
+	if not found or type(run) ~= "number" or run < 1 or run > RG.Runs(ev, key) then return false, "no such run" end
+	local s = ""
+	for k = 1, RG.MaxRuns(key) do
+		local locked
+		if k == run then locked = on else locked = RG.IsLocked(ev, key, k) end
+		if locked then s = s .. k end
+	end
+	-- Unlocked is written down too (""), so it isn't taken for a copy from
+	-- a version that doesn't know about locks.
+	local lk = RG.KeepLocks(ev.lk, ev) or {}
+	lk[key] = s
+	ev.lk = lk
+	ev.eb, ev.u = officer, math.max(now, ev.u + 1)
+	SK:Fire("RAIDS_UPDATED")
+	if SK.RaidSync then SK.RaidSync:Queue({ "E:" .. id }) end
 	return true
 end
 
@@ -485,7 +629,8 @@ function RG.AutoFill(L, raidKey, at, plan)
 	-- What officers already decided: In with a group, then In without one.
 	local filled, seeds, room = {}, {}, 0
 	for n = 1, L.count do
-		filled[n] = #L.groups[n]
+		-- v0.19.15: a locked run counts as full.
+		filled[n] = L.locked and L.locked[RG.RunOf(n, per)] and RG.SIZE or #L.groups[n]
 		room = room + math.max(0, RG.SIZE - filled[n])
 		for _, r in ipairs(L.groups[n]) do seeds[#seeds + 1] = r end
 	end
@@ -620,9 +765,16 @@ local function reset(id, key)
 	local board, ev, rows = ready(id, "reset the groups")
 	if not board then return nil, ev end
 	local L = RG.Layout(board, ev, rows, key)
-	local V = { count = L.count, per = L.per, runs = L.runs, groups = {}, unplaced = {}, available = {} }
-	for n = 1, L.count do V.groups[n] = {} end
-	for _, r in ipairs(rows) do
+	local V = { count = L.count, per = L.per, runs = L.runs, groups = {}, unplaced = {}, available = {}, locked = L.locked }
+	-- v0.19.15: players in a locked run stay where they are.
+	local stays = {}
+	for n = 1, L.count do
+		V.groups[n] = L.locked[RG.RunOf(n, L.per)] and L.groups[n] or {}
+		for _, r in ipairs(V.groups[n]) do stays[r.guid] = true end
+	end
+	local free = {}
+	for _, r in ipairs(rows) do if not stays[r.guid] then free[#free + 1] = r end end
+	for _, r in ipairs(free) do
 		local elsewhere = false
 		for _, s in ipairs(r.place == "i" and RG.SlotIds(board, id) or {}) do
 			if s ~= L.sid and RG.SlotOf(board, s, r.guid) > 0 then elsewhere = true end
@@ -634,12 +786,12 @@ local function reset(id, key)
 	for _, m in ipairs(moves) do want[m.guid] = m end
 	local placed, benched, officer, now, keys = 0, 0, Compat.PlayerGUID(), Compat.Now(), {}
 	-- Out of their old group first, so no group is full on the way.
-	for _, r in ipairs(rows) do
+	for _, r in ipairs(free) do
 		local n, w = RG.SlotOf(board, L.sid, r.guid), want[r.guid]
 		if n > 0 and not (w and w.n == n) then keys[#keys + 1] = setSlot(board, L.sid, r.guid, 0, nil, officer, now) end
 	end
 	if #keys > 0 and SK.RaidSync then SK.RaidSync:Queue(keys) end
-	for _, r in ipairs(rows) do
+	for _, r in ipairs(free) do
 		local w = want[r.guid]
 		if not w then
 			if r.place then RG:Move(id, r.guid, { kind = "available" }, nil, L.key) end
