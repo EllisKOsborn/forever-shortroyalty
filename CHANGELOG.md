@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.19.14 (not released yet): moves in the groups show up faster
+## v0.19.14 (30 Dec 2026): moves in the groups show up faster
 
 - **Moving someone on Raids → Groups reaches everyone else in about a
   second.** Before, the addon waited until the officer had stopped for 3
