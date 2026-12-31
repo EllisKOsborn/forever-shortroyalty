@@ -69,7 +69,7 @@ describe("v0.19.8 the sign-up list's columns", function()
 		return fs:GetText(), col
 	end
 
-	it("fits every role, status, place, rank and number", function()
+	it("fits every role, status, rank and number", function()
 		for _, width in ipairs(WIDTHS) do
 			SK.Theme.SetWidth(width)
 			for role in pairs(SK.Data.ROLE_NAMES) do
@@ -79,10 +79,6 @@ describe("v0.19.8 the sign-up list's columns", function()
 			for _, s in ipairs({ { "y", "Signed up" }, { "t", "Tentative" }, { "n", "Can't come" }, { "a", "Away" }, { "q", "No answer" } }) do
 				local text, col = shown({ status = s[1], statusName = s[2] }, "status")
 				assert.is_truthy(plain(text):find("%a"))
-				assertFits(SK, col, RT.INVITE_PAD, text)
-			end
-			for _, place in ipairs({ "i", "b" }) do
-				local text, col = shown({ place = place }, "place")
 				assertFits(SK, col, RT.INVITE_PAD, text)
 			end
 			for tier = 1, 3 do
@@ -145,7 +141,9 @@ describe("v0.19.8 the sign-up list's columns", function()
 
 	it("shortens a name that doesn't fit to the surname's first letter (owner, 28 Dec)", function()
 		assert.equal("Etay Summermoon", (name({ name = "Etay Summermoon", class = "WARLOCK", online = true })))
-		local text, fits, raw = name({ name = "Mazhoka Plainstrider", class = "DRUID", online = true })
+		-- v0.19.17: the Raid column's room is the names' now
+		assert.equal("Mazhoka Plainstrider", (name({ name = "Mazhoka Plainstrider", class = "DRUID", online = true })))
+		local text, fits, raw = name({ name = "Mazhoka Plainstriderwalker", class = "DRUID", online = true })
 		assert.equal("Mazhoka P.", text)
 		assert.is_true(fits)
 		assert.is_truthy(raw:find("|T")) -- the online dot stays
@@ -158,8 +156,8 @@ describe("v0.19.8 the sign-up list's columns", function()
 		local text, fits = name({ name = "Etay Summermoon", class = "WARLOCK", online = true, duplicateOf = "x", away = true })
 		assert.equal("Etay S. 2x away", text)
 		assert.is_true(fits)
-		text, fits = name({ name = "Mazhoka Plainstrider", class = "DRUID", online = true, duplicateOf = "x", away = true })
-		assert.equal("Mazhoka 2x away", text) -- both marks: the first name alone
+		text, fits = name({ name = "Mazhokawynneth Plainstrider", class = "DRUID", online = true, duplicateOf = "x", away = true })
+		assert.equal("Mazhokawynneth 2x away", text) -- both marks: the first name alone
 		assert.is_true(fits)
 	end)
 

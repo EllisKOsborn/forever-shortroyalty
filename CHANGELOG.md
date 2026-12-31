@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.19.17 (not released yet): no "In" before the groups are locked, Shamans in the invite order
+
+- **The Raid column (In / Bench) is gone from the Raids page.** Names get its
+  room, so far fewer are shortened.
+- **Nobody sees "In" or "Bench" on the Raids page until the groups are
+  locked**, officers included. Before that the page shows who's coming: the
+  numbers, the hover on a name and the copied line-up say nothing about In or
+  Bench. Officers still see and arrange everything on **Groups**.
+- **Clicking a name in the list opens their character for officers too.** It
+  used to switch them between In, Bench and undecided. Put people in a group
+  or on the Bench on the Groups page.
+- **Shamans now count for "one of each class" in the invite order.** They
+  were left out, so the only Shaman signed up was listed by rank and sign-up
+  time alone. Auto-fill follows the same order, and officers read "no
+  Shaman" when a raid is missing one.
+
 ## v0.19.16 (30 Dec 2026): View raid on the sign-up pop-up
 
 - **The "Sign up" pop-up has a View raid button.** It opens the Raids page on

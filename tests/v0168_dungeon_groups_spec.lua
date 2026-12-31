@@ -162,7 +162,7 @@ describe("v0.16.8 dungeon groups: the Raids page", function()
 		local items = RT:DetailOptions()
 		assert.equal("Cancel this dungeon group", items[#items].text)
 		B:SignUp(e.id, "y", "TANK")
-		RT:CyclePlace({ guid = W.player.guid, place = nil })
+		assert.is_true(B:SetPlace(e.id, W.player.guid, "i"))
 		assert.equal("i", B.PlaceOf(B:Get(), e.id, W.player.guid))
 		SK.DB.settings.raidsView = "groups"
 		RT:Refresh()

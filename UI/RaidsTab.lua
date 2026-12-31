@@ -42,14 +42,14 @@ RT.EVENT_COLUMNS = {
 -- (Core/InviteOrder.lua); v0.19.4 (owner): for everyone, not only officers.
 -- Narrower cell sides (INVITE_PAD), so the number fits and every word still
 -- reads in full.
+-- v0.19.17 (owner, 31 Dec): no Raid column (In / Bench): "it's not needed".
 RT.INVITE_PAD = SP.xs
 local function inviteRank(r) return r.invite and r.invite.n or 999 end
 RT.INVITE_COLUMNS = {
 	{ key = "n", title = "#", width = 26, align = "RIGHT", sort = function(a, b) return inviteRank(a) < inviteRank(b) end },
-	{ key = "name", title = "Name", width = RT.RIGHT_W - 26 - 73 - 49 - 41 - 63 - 56 - SP.m,
+	{ key = "name", title = "Name", width = RT.RIGHT_W - 26 - 73 - 41 - 63 - 56 - SP.m,
 		sort = function(a, b) return a.name:lower() < b.name:lower() end },
 	{ key = "status", title = "Status", width = 73, sort = function(a, b) return a.statusName < b.statusName end },
-	{ key = "place", title = "Raid", width = 49, sort = function(a, b) return (a.place or "z") > (b.place or "z") end },
 	{ key = "role", title = "Role", width = 41, sort = function(a, b) return (a.role or "") > (b.role or "") end },
 	{ key = "rank", title = "Rank", width = 63, sort = function(a, b)
 		local ta, tb = SK.InviteOrder.Tier(a), SK.InviteOrder.Tier(b)
@@ -434,8 +434,6 @@ local function setLineUpCell(fs, r, col)
 		fitCell(fs, words)
 	elseif k == "status" then
 		fs:SetText(Theme.Paint(STATUS_TONE[r.status], RT.STATUS_SHORT[r.status] or r.statusName))
-	elseif k == "place" then
-		fs:SetText(r.place == "i" and Theme.Paint("good", "In") or r.place == "b" and Theme.Paint("accent", "Bench") or Theme.DASH)
 	elseif k == "role" then
 		fs:SetText(r.role and Theme.Paint(r.roleGuess and "faint" or "text",
 			RT.ROLE_SHORT[r.role] or SK.Data.ROLE_NAMES[r.role]) or Theme.DASH)
@@ -737,13 +735,12 @@ function RT:Build(page)
 	local function lineList(columns, more)
 		local opts = {
 			columns = columns, setCell = setLineUpCell,
-			-- Officers: click = In, Bench, undecided in turn; right-click = their
-			-- character. Everyone else: click = their character.
+			-- Click = their character. v0.19.17: for officers too; they put
+			-- people in groups or on the Bench on the Groups page.
 			onClick = function(r, button, row)
 				-- v0.16.4: right-click = a small menu (their character; remove from
 				-- this raid for officers and for your own characters).
 				if button == "RightButton" and row then return RT.rowMenu:Open(row, RT.RowItems(r)) end
-				if RT.Manage() then return RT:CyclePlace(r) end
 				SK.CharacterTab:ShowCharacter(r.guid)
 			end,
 			onEnter = function(row, r)
@@ -751,12 +748,7 @@ function RT:Build(page)
 				Theme.TipLine(GameTooltip, Theme.ClassText(r.name, r.class))
 				Theme.TipLine(GameTooltip, RT.RowStatus(r), r.awayOnly and "bad" or "dim")
 				for _, line in ipairs(RT.RowTipLines(r)) do Theme.TipLine(GameTooltip, line, "dim") end
-				if RT.Manage() and not r.awayOnly and not r.noAnswer then
-					Theme.TipLine(GameTooltip, "Click: In, then Bench, then undecided. Right-click: their character, or remove them.",
-						"accent", true)
-				else
-					Theme.TipLine(GameTooltip, "Click to open their character. Right-click for more.", "accent", true)
-				end
+				Theme.TipLine(GameTooltip, "Click to open their character. Right-click for more.", "accent", true)
 				GameTooltip:Show()
 			end,
 		}
@@ -1065,8 +1057,6 @@ function RT.ToggleKey(keys, key)
 	return Board.ParseKeys(table.concat(out, ",")) or {}
 end
 
--- Officers: undecided -> In -> Bench -> undecided.
-RT.NEXT_PLACE = { i = "b", b = "-" }
 -- v0.16.2 (owner: keep Away and Can't come separate, count them together):
 -- "3 can't come (1 away)". Away = no answer but marked away that day, or
 -- answered Can't come and marked away. Pure.
@@ -1197,15 +1187,6 @@ function RT:RemoveRow(r)
 	local ok, why = Board:RemoveSignup(RT.selected, r.guid)
 	if ok then SK:Print("%s was taken off this raid.", r.name)
 	else SK:Print("Couldn't remove them: %s.", tostring(why)) end
-	RT:Refresh()
-end
-
-function RT:CyclePlace(r)
-	if not RT.selected then return end
-	-- Not signed up (away, or v0.18.1 no answer): nothing to place.
-	if r.awayOnly or r.noAnswer then return SK.CharacterTab:ShowCharacter(r.guid) end
-	local ok, why = Board:SetPlace(RT.selected, r.guid, RT.NEXT_PLACE[r.place or ""] or "i")
-	if not ok then SK:Print("Couldn't change it: %s.", tostring(why)) end
 	RT:Refresh()
 end
 
@@ -1445,7 +1426,7 @@ function RT:CopyLineUp()
 	local board = Board:Get()
 	local ev = board and RT.selected and board.events[RT.selected]
 	if not ev then return end
-	local rows, sum = Board.LineUp(board, ev, RT.Ctx(ev))
+	local rows, sum = Board.LineUp(board, ev, RT.Ctx(ev, true)) -- v0.19.17: as the page shows it
 	SK.DebugWindow:ShowText("Raid line-up", Board.Text(ev, rows, sum))
 end
 
@@ -1557,7 +1538,9 @@ function RT:RefreshUpcoming(board, now, me)
 	if myKey then myGroup = RT.RunWords(myGroup, SK.RaidGroups.Groups(myKey), SK.RaidGroups.Runs(ev, myKey)) end
 	self.mine:SetText(RT.MineText(mine, SK.RaidGroups.SeenPlace(board, ev, me or ""), myGroup,
 		RT.SeenJobs(board, ev, me or ""), Board.IsVoluntary(ev)))
-	local rows2, sum = Board.LineUp(board, ev, RT.Ctx(ev))
+	-- v0.19.17: In and Bench only once locked, for officers too (they
+	-- arrange on Groups).
+	local rows2, sum = Board.LineUp(board, ev, RT.Ctx(ev, true))
 	-- v0.19.0: numbered in invite order, by the rules for the raid picked;
 	-- another raid (v0.19.4: or the night's other one) starts unsorted.
 	local IO, G = SK.InviteOrder, SK.RaidGroups
@@ -2483,7 +2466,7 @@ function RT:RefreshAssign(now)
 		for _, r in ipairs(rows) do if r.place == "i" then inRows[#inRows + 1] = r end end
 	end
 	self.asgIn:SetItems(inRows)
-	self.asgIn:SetEmptyText((not ev or officer or RT.Everything(ev)) and "Nobody is In yet (Groups or the Raids tab)."
+	self.asgIn:SetEmptyText((not ev or officer or RT.Everything(ev)) and "Nobody is in a group yet (see Groups)."
 		or "The groups aren't final yet.")
 	local onLine = {}
 	if block and RT.asgLine and block.lines[RT.asgLine] then

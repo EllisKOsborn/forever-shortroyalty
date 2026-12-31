@@ -197,11 +197,8 @@ addon read.
 
 ## v0.10.0 In or Bench, Discord by copy and paste
 
-49. [ ] **In or Bench** (officer with `/sr officer`): on a raid, click a
-    name: *In*, again: *Bench*, again: nothing. Right-click opens their
-    character. A guildmate on v0.10.0 sees the same *Raid* column within a
-    minute, and their own "You're in" / "You're on the bench" on the Raids
-    page and on the Overview.
+49. (v0.19.17: the Raid column and clicking a name for In / Bench are gone,
+    see 282–283.)
 50. [ ] **Copy for Discord**, paste into a Discord channel: the time shows
     in your own time zone, names are grouped by role.
 51. [ ] **Import sign-ups from Discord**: copy a sign-up list from Discord
@@ -411,8 +408,8 @@ addon read.
     says **NEW DUNGEON GROUP** with a UBRS chip; **Create group** makes an
     "Upper Blackrock Spire (10)" group. Guildmates on this version see it and
     can sign up.
-106. [ ] The group's maker: click names in its list (In / Bench), Groups
-    page (two groups, Auto-fill, Invite & arrange), ··· → Cancel this
+106. [ ] The group's maker: Groups
+    page (put people in or on the Bench, two groups, Auto-fill, Invite & arrange), ··· → Cancel this
     dungeon group. Another member can't change it; an officer can.
 107. [ ] No attendance check runs for a UBRS group, and it has no Reserve
     loot button.
@@ -988,6 +985,20 @@ addon read.
      Clear and fill in invite order: the groups are as Auto-fill made them,
      and other officers see the same.
 237. (v0.19.4: members see the numbered list too, see 244.)
+
+## v0.19.17 No In before the lock, Shamans in the invite order
+
+282. [ ] Raids, as an officer with the tools on, a raid with groups filled
+     but **not locked**: the list has no **Raid** column, the figures say
+     **Coming** and **Tentative**, and hovering a name says nothing about In
+     or Bench. The Groups page still shows who you placed. Lock every run:
+     the figures switch to **In** and **Bench**, and the hover says it too.
+283. [ ] Click a name in that list: their character opens and nothing about
+     the raid changes. Long names have more room; nothing is cut off.
+284. [ ] The raid on Monday: Nymo, the only Shaman, is up with the players
+     the raid needs (in the first 10 for Barrow Deeps), and the hover says
+     "The only Shaman signed up". A raid without a Shaman says "no Shaman"
+     in the officers' line above the list.
 
 ## v0.19.16 View raid on the sign-up pop-up
 

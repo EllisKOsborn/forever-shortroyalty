@@ -78,7 +78,7 @@ describe("v0.16.2 raid section walk-through", function()
 		assert.equal("Signed up", names[OFF])
 		assert.equal("Away", names[ALT])
 		-- 5. In / Bench, groups per instance, auto-fill, marks, assignments.
-		RT:CyclePlace({ guid = MEM })
+		assert.is_true(SK.RaidBoard:SetPlace(first.id, MEM, "i"))
 		for _, k in ipairs({ "hyjal", "ony" }) do
 			RG:Fill(first.id, k)
 			RG:Move(first.id, HEAL, { kind = "group", n = 2 }, false, k)

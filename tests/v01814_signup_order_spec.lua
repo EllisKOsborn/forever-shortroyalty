@@ -162,10 +162,10 @@ describe("v0.18.14 the guild's picking order", function()
 		-- v0.19.8: the day in the list, with the time in a wider window
 		assert.equal(tonumber(date("%d", W.now - 400)) .. date(" %b", W.now - 400), RT.SignedDay(W.now - 400))
 		assert.equal(tonumber(date("%d", W.now - 400)) .. date(" %b, %H:%M", W.now - 400), RT.SignedDay(W.now - 400, true))
-		-- the number, then Name, Status, Raid, Role, Rank, Signed (no item level, attunement or spec)
+		-- the number, then Name, Status, Role, Rank, Signed (no item level, attunement or spec)
 		local keys = {}
 		for _, c in ipairs(RT.INVITE_COLUMNS) do keys[#keys + 1] = c.key end
-		assert.same({ "n", "name", "status", "place", "role", "rank", "signed" }, keys)
+		assert.same({ "n", "name", "status", "role", "rank", "signed" }, keys)
 		assert.same({ "Raider", "Trial", "Member" }, RT.TIER_SHORT)
 		-- an Alt-rank character counted as a Raider says so; an old sign-up says it's the last answer
 		local alt = { rank = "Alt", rankTier = 1, signedAt = W.now, signedExact = false }

@@ -112,7 +112,7 @@ describe("v0.19.8 a DPS Priest spot in every raid", function()
 		for t = 1, 300 do
 			local rows, by = {}, {}
 			for i = 1, math.random(14, 30) do
-				local c = IO.CLASSES[math.random(8)]
+				local c = IO.CLASSES[math.random(#IO.CLASSES)]
 				local rs = roles[c] or { "DPS" }
 				rows[i] = row("P" .. i, c, rs[math.random(#rs)], math.random(1, 600), math.random(3))
 				by[rows[i].guid] = rows[i]
@@ -131,15 +131,15 @@ describe("v0.19.8 a DPS Priest spot in every raid", function()
 	end)
 
 	it("one of each class still comes first: no DPS Priest when that costs a class", function()
-		-- Only Priests heal and only Warriors tank: six other classes, six DPS spots.
+		-- A Priest and a Shaman heal and only Warriors tank: six other classes, six DPS spots.
 		local rows = { row("T1", "WARRIOR", "TANK", 500), row("T2", "WARRIOR", "TANK", 490), row("H1", "PRIEST", "HEALER", 480),
-			row("H2", "PRIEST", "HEALER", 470), row("Shadow", "PRIEST", "DPS", 900, 1) }
+			row("H2", "SHAMAN", "HEALER", 470), row("Shadow", "PRIEST", "DPS", 900, 1) }
 		for i, c in ipairs({ "PALADIN", "HUNTER", "ROGUE", "MAGE", "WARLOCK", "DRUID" }) do rows[#rows + 1] = row(c, c, "DPS", 100 - i) end
 		local out = build(rows, "barrow")
 		assert.is_false(byName(out.list).Shadow.invite.picked)
 		assert.same({ "no DPS Priest" }, out.missing)
-		-- With a healer who isn't a Priest there's room.
-		rows[4] = row("H2", "DRUID", "HEALER", 470)
+		-- With a Druid who can tank there's room.
+		rows[2] = row("T2", "DRUID", "TANK", 490)
 		out = build(rows, "barrow")
 		assert.is_true(byName(out.list).Shadow.invite.picked)
 		assert.same({}, out.missing)

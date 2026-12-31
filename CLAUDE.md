@@ -32,6 +32,26 @@ our own **Discord bot** (v0.12.0, `discord-bot/`, a Cloudflare Worker),
 bridged to the addon only by copy and paste.
 
 ## Start here (handover, 14 Nov 2026)
+- **v0.19.17 (not released yet; owner, 31 Dec: "Remove the 'raid' column that
+  displays 'In' on the raids tab, it's not needed. We don't want people
+  seeing 'in' either until we've 'locked' the groups."):** `place` column gone
+  from `RT.INVITE_COLUMNS` (its 49 px went to Name: 193 at Normal).
+  `RefreshUpcoming` and `CopyLineUp` use `RT.Ctx(ev, true)` for officers too,
+  so figures, hover and copy say In / Bench only once locked; Groups and
+  Assignments keep the officers' view (`RT.Ctx(ev)`). `RT:CyclePlace` /
+  `NEXT_PLACE` removed: a click opens the character for everyone (my call:
+  it would have changed something nobody can see), so In / Bench is set on
+  Groups only (a TBD night has none until its raid is picked). Members'
+  groups have no lock and still show it at once.
+  Also (owner: "Nymo is the only Shaman signed for the raid on Monday so he
+  should be higher up in the list (currently on spot 19)"): `IO.CLASSES`
+  had only the 8 Alliance classes; **SHAMAN added (the guild does have
+  Shamans**, so never assume 8 classes). Officers read "no Shaman" when one is
+  missing. Only the officers' document's class rule: Onyxia (40) has none.
+  Tests `tests/v01917_no_in_before_lock_spec.lua`,
+  `tests/v01917_shaman_spec.lua`; pictures raids, raids-signed, raids-invite,
+  raids-multi. TESTING 282–284. The officer guide needs the click change on
+  release. Unverified in game.
 - **v0.19.16 (released 30 Dec on `main`, owner: "Release v0.19.16"; a request via the owner, 30 Dec: "if we get
   pop-ups for 'sign up to X raid' there should be a button to take them to
   that event"):** `SR.box.view` "View raid" (left of the answers, not in

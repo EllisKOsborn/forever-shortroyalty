@@ -1213,7 +1213,7 @@ function raids() {
     lineup.splice(0, lineup.length, ...L.slice(inv ? 13 : 0), ...rest);
   }
   // v0.19.8: "Mazhoka P." when the whole name doesn't fit (the addon measures it; here by letters).
-  const shortName = (m) => m.name.length > 16 ? { ...m, name: m.name.replace(/^(\S+)\s+(\S).*/, "$1 $2.") } : m;
+  const shortName = (m) => m.name.length > 22 ? { ...m, name: m.name.replace(/^(\S+)\s+(\S).*/, "$1 $2.") } : m;
   const DAYS = ["Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Mon"];
   const signedDay = (m) => `${Math.floor(m / 1440)} Dec`; // v0.19.8: the time is on the hover (and in wider windows)
   const signedFull = (m) => { const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mi = m % 60;
@@ -1232,24 +1232,24 @@ function raids() {
     <div class="abs dim" style="left:${RX}px;top:${t0 + 49}px;font-size:12px">Your answer</div>
     <div class="abs" style="left:${RX}px;top:${t0 + 66}px;display:flex;gap:8px">${btn("Sign up", "on")}${btn("Tentative")}${btn("Can't come")}<span style="width:4px"></span>
       <span class="menu" style="width:110px">${btn("Healer").replace("</span>", '<i class="arrow"></i></span>')}</span></div>
-    <div class="abs" style="left:${RX}px;top:${t0 + 98}px">You: <span class="good">Signed up</span> as Healer${inv ? "" : `  ·  <span class="good">You're in</span>`}</div>
+    <div class="abs" style="left:${RX}px;top:${t0 + 98}px">You: <span class="good">Signed up</span> as Healer</div>
     ${btn("Reserve loot  1/2", "primary", `style="position:absolute;right:0;top:${t0 + 95}px;width:140px;justify-content:center;height:22px"`)}
-    <div class="stats mid" style="left:${RX}px;top:${t0 + 122}px">${(inv ? [["22", "/20", "Coming"], ["4", "", "Tanks"], ["4", "", "Healers"], ["14", "", "DPS"], ["0", "", "Tentative"]] : [["18", "/40", "In"], ["3", "", "Tanks"], ["5", "", "Healers"], ["10", "", "DPS"], ["3", "", "Bench"]])
+    <div class="stats mid" style="left:${RX}px;top:${t0 + 122}px">${(inv ? [["22", "/20", "Coming"], ["4", "", "Tanks"], ["4", "", "Healers"], ["14", "", "DPS"], ["0", "", "Tentative"]] : [["22", "/40", "Coming"], ...["Tank", "Healer", "DPS"].map((k) => [String(lineup.filter((r) => r.role === k && r.st[0] === "Signed up").length), "", k === "DPS" ? k : k + "s"]), ["3", "", "Tentative"]])
       .map(([f, x, c]) => `<div><b class="display">${f}</b>${x ? `<em>${x}</em>` : ""}<span>${c}</span></div>`).join("")}</div>
-    <div class="abs dim small" style="left:${RX}px;right:0;top:${t0 + 194}px;line-height:1.4">${inv ? `0 can't come, <span class="spark">2 more than the raid holds (bench)</span>, Item level 54 to 66.` : `3 tentative, 4 can't come (<span class="bad">2 away</span>)${officer ? ', <span class="spark">4 raiders not answered</span>' : ""}, <span class="bad">3 not attuned</span>, <span class="spark">2 without the amulet in their bags</span>, Item level 52 to 75.`}</div>` +
+    <div class="abs dim small" style="left:${RX}px;right:0;top:${t0 + 194}px;line-height:1.4">${inv ? `0 can't come, <span class="spark">2 more than the raid holds (bench)</span>, Item level 54 to 66.` : `4 can't come (<span class="bad">2 away</span>)${officer ? ', <span class="spark">4 raiders not answered</span>' : ""}, <span class="bad">3 not attuned</span>, <span class="spark">2 without the amulet in their bags</span>, Item level 52 to 75.`}</div>` +
     (S.multi ? `<div class="abs" style="right:0;top:${LT - 24}px;display:flex;gap:4px"><span class="chip">Hyjal</span><span class="chip on">Onyxia</span></div>` : "") +
     `<div class="abs dim small" style="left:${RX}px;top:${LT - 20}px">${inv ? "Raid full after 20, 2 more would wait." : !officer ? "Listed in invite order." : `Missing: <span class="spark">1 tank, ${10 - lineup.filter((r) => r.n && r.role === "Healer").length} healers, ${26 - lineup.filter((r) => r.n && r.role === "DPS").length} DPS, no DPS Priest</span>.`}</div>` +
-    list([{ key: "i", t: "#", w: 26, r: 1 }, { key: "n", t: "Name", w: 144 }, { key: "s", t: "Status", w: 73 }, { key: "p", t: "Raid", w: 49 }, { key: "r", t: "Role", w: 41 }, { key: "k", t: "Rank", w: 63 }, { key: "d", t: "Signed", w: 56 }], lineup,
+    list([{ key: "i", t: "#", w: 26, r: 1 }, { key: "n", t: "Name", w: 193 }, { key: "s", t: "Status", w: 73 }, { key: "r", t: "Role", w: 41 }, { key: "k", t: "Rank", w: 63 }, { key: "d", t: "Signed", w: 56 }], lineup,
       (r, c) => c.key === "i" ? (r.n ? `<span class="${r.pick ? "" : "faint"}">${r.n}</span>` : "") : c.key === "n" ? (r.m.online ? dot("good") : "") + nm(shortName(r.m)) : c.key === "s" ? `<span class="${r.st[1]}">${r.st[0] === "Can't come" ? "Can't" : r.st[0]}</span>`
-        : c.key === "p" ? (r.place === "i" ? '<span class="good">In</span>' : r.place === "b" ? '<span class="acc">Bench</span>' : DASH) : c.key === "r" ? `<span class="${r.guess ? "faint" : ""}">${r.role === "Healer" ? "Heal" : r.role}</span>`
+        : c.key === "r" ? `<span class="${r.guess ? "faint" : ""}">${r.role === "Healer" ? "Heal" : r.role}</span>`
         : c.key === "k" ? `<span class="${["", "", "dim", "faint"][r.tier]}">${["Officer", "Raider", "Trial", "Member"][r.tier]}</span>`
         : r.signed != null ? signedDay(r.signed) : DASH,
       { click: true, rowAttr: (r) => r.n === 20 && inv ? 'style="border-bottom:1px solid var(--accent)"' : "", style: `--cellpad:4px;left:${RX}px;right:0;top:${LT}px;bottom:0` }) +
     (S.lineTip ? (() => { const r = lineup.slice(0, 9).find((x) => x.tier > 1 && x.signed != null) || lineup[5]; const at = lineup.indexOf(r);
       return `<div class="tip" style="display:block;position:absolute;background:#0c0a10;left:${RX + 110}px;top:${LT + 22 + at * 22 - 112}px;width:300px">
-        <div>${nm(r.m)}</div><div class="dim">${r.st[0]} as ${r.role}${r.place ? "  ·  " + (r.place === "i" ? "In" : "Bench") : ""}</div>
+        <div>${nm(r.m)}</div><div class="dim">${r.st[0]} as ${r.role}</div>
 <div class="dim">Signed up ${signedFull(r.signed)}</div>
-        <div class="acc">Click: In, then Bench, then undecided. Right-click: their character, or remove them.</div></div>`; })() : "");
+        <div class="acc">Click to open their character. Right-click for more.</div></div>`; })() : "");
 }
 
 // ---------------------------------------------------------------- loot (v0.9.0 Reserve+, mock-up)

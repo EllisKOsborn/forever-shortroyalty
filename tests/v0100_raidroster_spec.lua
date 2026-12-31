@@ -97,26 +97,6 @@ describe("v0.10.0 raid roster: In and Bench", function()
 		assert.is_nil(B.PlaceOf(B:Get(), e.id, EVE))
 		assert.equal(0, #SK.errors)
 	end)
-
-	it("officers click a name to go In, Bench, undecided; members open the character", function()
-		H.loadUI(SK)
-		SK.DB.officer[W.player.guid] = true
-		SK.MainFrame:Open("raids")
-		local RT = SK.RaidsTab
-		RT.selected = e.id
-		local row = { guid = CAT }
-		RT.lineup.opts.onClick(row, "LeftButton")
-		assert.equal("i", B.PlaceOf(B:Get(), e.id, CAT))
-		RT.lineup.opts.onClick({ guid = CAT, place = "i" }, "LeftButton")
-		assert.equal("b", B.PlaceOf(B:Get(), e.id, CAT))
-		RT.lineup.opts.onClick({ guid = CAT, place = "b" }, "LeftButton")
-		assert.is_nil(B.PlaceOf(B:Get(), e.id, CAT))
-		SK.DB.officer[W.player.guid] = nil
-		RT.lineup.opts.onClick({ guid = CAT }, "LeftButton")
-		assert.is_nil(B.PlaceOf(B:Get(), e.id, CAT))
-		assert.equal("character", SK.MainFrame.current)
-		assert.equal(0, #SK.errors)
-	end)
 end)
 
 describe("v0.10.0 Discord without a program", function()

@@ -22,8 +22,9 @@ local _, SK = ...
 local IO = SK:NewModule("InviteOrder")
 
 IO.EARLY = 72 * 3600
--- Alliance (the guild has no Horde side).
-IO.CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "MAGE", "WARLOCK", "DRUID" }
+-- Every class counts for "one of each". v0.19.17: Shamans were left out as a
+-- Horde class, but the guild has them.
+IO.CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "MAGE", "WARLOCK", "DRUID", "SHAMAN" }
 IO.CLASS_NAME = { WARRIOR = "Warrior", PALADIN = "Paladin", HUNTER = "Hunter", ROGUE = "Rogue", PRIEST = "Priest", MAGE = "Mage",
 	WARLOCK = "Warlock", DRUID = "Druid", SHAMAN = "Shaman" }
 IO.TIER_NAME = { [0] = "Officer", "Raider", "Trial Raider", "Member" }

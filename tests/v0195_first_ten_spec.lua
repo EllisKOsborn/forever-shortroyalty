@@ -44,7 +44,7 @@ describe("v0.19.5 the first 10 make a whole group", function()
 			for k = 1, 4 do rows[#rows + 1] = row(c .. k, c, "DPS", 1000 - i * 10 - k, c == "ROGUE" and 1 or 2) end
 		end
 		for k = 1, 5 do rows[#rows + 1] = row("Tank" .. k, "WARRIOR", "TANK", 200 - k) end
-		for k = 1, 5 do rows[#rows + 1] = row("Heal" .. k, "PRIEST", "HEALER", 200 - k) end
+		for k = 1, 5 do rows[#rows + 1] = row("Heal" .. k, k % 2 == 1 and "PRIEST" or "SHAMAN", "HEALER", 200 - k) end
 		local out = build(rows)
 		local seen, spots = {}, {}
 		for i = 1, 20 do
@@ -53,14 +53,14 @@ describe("v0.19.5 the first 10 make a whole group", function()
 			seen[r.class] = (seen[r.class] or 0) + 1
 			spots[r.invite.spot] = (spots[r.invite.spot] or 0) + 1
 			if i == 10 then
-				assert.equal(8, SK.Count(seen))
+				assert.equal(9, SK.Count(seen))
 				assert.same({ TANK = 1, OFFTANK = 1, HEALER = 2, DPS = 6 }, spots)
 			end
 		end
 		for _, c in ipairs(IO.CLASSES) do assert.is_true(seen[c] >= 2, c) end
 		assert.same({ TANK = 2, OFFTANK = 2, HEALER = 4, DPS = 12 }, spots)
 		assert.is_true(out.full)
-		-- Only Priests heal here: a DPS Priest would cost another class (v0.19.8).
+		-- Only Priests and Shamans heal here: a DPS Priest would cost another class (v0.19.8).
 		assert.same({ "no DPS Priest" }, out.missing)
 	end)
 

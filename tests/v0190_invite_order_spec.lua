@@ -32,7 +32,7 @@ describe("v0.19.0 what a raid needs", function()
 		assert.same({ TANK = 1, OFFTANK = 1, HEALER = 2, DPS = 6 }, ten.spots)
 		assert.equal(10, ten.size)
 		assert.equal(1, ten.classes.PALADIN)
-		assert.equal(8, SK.Count(ten.classes))
+		assert.equal(9, SK.Count(ten.classes)) -- v0.19.17: Shamans too
 		local two = IO.Needs("barrow", 2)
 		assert.same({ TANK = 2, OFFTANK = 2, HEALER = 4, DPS = 12 }, two.spots)
 		assert.equal(20, two.size)
@@ -146,10 +146,11 @@ describe("v0.19.0 the invitation order", function()
 		local out = build({ row("Tank", "WARRIOR", "TANK", 100), row("Heal", "PRIEST", "HEALER", 100) }, "barrow")
 		assert.is_false(out.full)
 		assert.same({ "1 DPS who can tank", "1 healer", "6 DPS", "no Paladin", "no Hunter", "no Rogue", "no DPS Priest",
-			"no Mage", "no Warlock", "no Druid" },
+			"no Mage", "no Warlock", "no Druid", "no Shaman" },
 			out.missing)
 		local rows = { row("T1", "WARRIOR", "TANK"), row("T2", "DRUID", "TANK"), row("H1", "PRIEST", "HEALER"), row("H2", "PALADIN", "HEALER"),
-			row("Shadow", "PRIEST", "DPS") } -- v0.19.8: a DPS Priest in every raid
+			row("Shadow", "PRIEST", "DPS"), -- v0.19.8: a DPS Priest in every raid
+			row("Sham", "SHAMAN", "DPS") } -- v0.19.17
 		for i = 1, 8 do rows[#rows + 1] = row("D" .. i, DPS4[(i - 1) % 4 + 1], "DPS", 100 - i) end
 		out = build(rows, "barrow")
 		assert.is_true(out.full)
@@ -167,6 +168,7 @@ describe("v0.19.0 the invitation order", function()
 		rows[#rows + 1] = row("Shadow", "PRIEST", "DPS", 4, { rankTier = 3 })
 		rows[#rows + 1] = row("Ret", "PALADIN", "DPS", 4, { rankTier = 3 })
 		rows[#rows + 1] = row("Holy", "PALADIN", "HEALER", 4, { rankTier = 3 })
+		rows[#rows + 1] = row("Sham", "SHAMAN", "DPS", 4, { rankTier = 3 })
 		local out = build(rows, "hyjal")
 		local r = byName(out.list)
 		for _, name in ipairs({ "Cat", "Shadow", "Ret", "Holy" }) do assert.is_true(r[name].invite.picked, name) end
@@ -176,10 +178,11 @@ describe("v0.19.0 the invitation order", function()
 	end)
 
 	it("keeps DPS spots for classes that can only be DPS", function()
-		-- Four hybrids ranked above the pure DPS classes: all eight still fit.
+		-- Four hybrids ranked above the pure DPS classes: every class still fits.
 		local rows = { row("Tank", "WARRIOR", "TANK", 90, { rankTier = 3 }), row("Tank2", "WARRIOR", "TANK", 90, { rankTier = 3 }),
 			row("HolyP", "PRIEST", "HEALER", 90, { rankTier = 3 }), row("HolyD", "DRUID", "HEALER", 90, { rankTier = 3 }),
-			row("HolyP2", "PRIEST", "HEALER", 89, { rankTier = 3 }), row("HolyD2", "DRUID", "HEALER", 89, { rankTier = 3 }) }
+			row("HolyP2", "PRIEST", "HEALER", 89, { rankTier = 3 }), row("HolyD2", "DRUID", "HEALER", 89, { rankTier = 3 }),
+			row("HolyS", "SHAMAN", "HEALER", 88, { rankTier = 3 }) }
 		for _, c in ipairs({ "WARRIOR", "PALADIN", "PRIEST", "DRUID" }) do rows[#rows + 1] = row("Dps" .. c, c, "DPS", 300, { lead = true }) end
 		for _, c in ipairs(DPS4) do for i = 1, 5 do rows[#rows + 1] = row(c .. i, c, "DPS", 80, { rankTier = 3 }) end end
 		local out = build(rows, "barrow")
@@ -200,7 +203,7 @@ describe("v0.19.0 the invitation order", function()
 
 	it("gives the same answer whatever order the sign-ups arrive in", function()
 		local rows = {}
-		for i = 1, 30 do rows[i] = row("P" .. i, IO.CLASSES[i % 8 + 1], i % 5 == 0 and "HEALER" or i % 7 == 0 and "TANK" or "DPS", 60 + i % 4,
+		for i = 1, 30 do rows[i] = row("P" .. i, IO.CLASSES[i % 9 + 1], i % 5 == 0 and "HEALER" or i % 7 == 0 and "TANK" or "DPS", 60 + i % 4,
 			{ rankTier = i % 3 + 1 }) end
 		local first = names(build(rows, "barrow", nil, 2).list)
 		local back = {}
@@ -389,7 +392,7 @@ describe("v0.19.0 the Raids page in invite order", function()
 		RT:Refresh()
 		local keys = {}
 		for _, c in ipairs(RT.INVITE_COLUMNS) do keys[#keys + 1] = c.key end
-		assert.same({ "n", "name", "status", "place", "role", "rank", "signed" }, keys)
+		assert.same({ "n", "name", "status", "role", "rank", "signed" }, keys)
 		assert.equal("#", RT.INVITE_COLUMNS[1].title)
 		local order = SK.InviteOrder.Build(B.LineUp(B:Get(), e, B.Ctx()), SK.InviteOrder.Needs("barrow", 2), e.at, {})
 		local want = {}
