@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.19.17 (not released yet): no "In" before the groups are locked, Shamans in the invite order
+## v0.19.17 (31 Dec 2026): no "In" before the groups are locked, Shamans in the invite order
 
 - **The Raid column (In / Bench) is gone from the Raids page.** Names get its
   room, so far fewer are shortened.
