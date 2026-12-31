@@ -50,8 +50,8 @@ bridged to the addon only by copy and paste.
   missing. Only the officers' document's class rule: Onyxia (40) has none.
   Tests `tests/v01917_no_in_before_lock_spec.lua`,
   `tests/v01917_shaman_spec.lua`; pictures raids, raids-signed, raids-invite,
-  raids-multi. TESTING 282–284. The officer guide needs the click change on
-  release. Unverified in game.
+  raids-multi. TESTING 282–284. Officer guide updated 31 Dec. Unverified in
+  game.
 - **v0.19.16 (released 30 Dec on `main`, owner: "Release v0.19.16"; a request via the owner, 30 Dec: "if we get
   pop-ups for 'sign up to X raid' there should be a button to take them to
   that event"):** `SR.box.view` "View raid" (left of the answers, not in
